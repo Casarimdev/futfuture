@@ -23,7 +23,11 @@ Primeiro mercado: futebol, futsal e fut7 em Taubaté e no Vale do Paraíba (São
 - **AppFUT:** feito para escolinha, completo, gratuito para a gestão, cobra R$ 2,15 a R$ 2,50 por Pix recebido. A maioria das escolas cadastradas não chega a usar de verdade, não tem Pix Automático e quase não tem presença no estado de SP.
 - **Next Fit:** sistema grande e genérico para academias, studios, lutas e escolas de esportes (mais de 18 mil negócios, muito investimento e influenciadores). Já tem cobrança recorrente, Pix Automático, WhatsApp e IA. Foi pensado para o aluno adulto que usa o próprio app; para escolinha de criança, não mostra cadastro de responsável nem nada específico de futebol.
 
+- **Tecnofit:** mesmo perfil do Next Fit (Curitiba, cerca de 10 mil clientes, forte em academias e box de cross, integração com o Wellhub). Tem Pix Automático. O app do aluno entra com o e-mail e o CPF do próprio aluno, ou seja, também é pensado para adulto.
+
 O maior concorrente de todos ainda é o caderno, a planilha e o WhatsApp.
+
+Dois sistemas grandes, com dinheiro, atendem "escolas de esportes" mas não se especializaram em escolinha de criança. Isso pode ser uma brecha ou um sinal de que o segmento paga pouco. As entrevistas precisam responder qual dos dois.
 
 **Onde ganhamos:** foco total em escolinha de criança (o responsável é o usuário principal, o treinador faz a chamada), simplicidade, coisas de futebol (categorias, campeonatos) e implantação presencial feita por quem conhece o futebol de base da região. Pix Automático é o mínimo esperado, não diferencial.
 
@@ -68,7 +72,7 @@ Nas primeiras 4 a 6 semanas, conversar com 25 a 30 donos de escolinha da região
 
 - **Seguir com força** se pelo menos 5 aceitarem ser piloto e 3 disserem que pagariam.
 - **Repensar** se menos de 3 em 25 mostrarem interesse de verdade.
-- Perguntas que não podem faltar: o que usa hoje, por que não o Next Fit ou o AppFUT, quanto pagaria, e se a escola tem CNPJ (e há quanto tempo).
+- Perguntas que não podem faltar: o que usa hoje, por que não o Next Fit, o Tecnofit ou o AppFUT, quanto pagaria, e se a escola tem CNPJ (e há quanto tempo).
 
 ## Fases
 
