@@ -61,7 +61,7 @@ Regras:
 
 **Escopo:**
 - Migração com `schools`, `school_members` e a função `is_member` (ver `docs/arquitetura.md`).
-- RLS ligado e políticas para as duas tabelas.
+- RLS ligado e políticas para as duas tabelas, com os `grant` explícitos para `authenticated` (o projeto não expõe tabelas novas automaticamente; ver "Isolamento por escola" em `docs/arquitetura.md`).
 - Política especial: um usuário autenticado pode criar uma escola e, na mesma operação, virar `owner` dela (função `create_school` com `security definer`, que faz os dois inserts).
 - Testes de RLS (`pnpm db:test`) com dois usuários e duas escolas.
 - `seed.sql` com duas escolas fictícias.
