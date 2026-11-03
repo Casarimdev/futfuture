@@ -1,0 +1,105 @@
+# CLAUDE.md
+
+Instruções para o Claude Code neste repositório. Leia este arquivo inteiro antes de qualquer tarefa.
+
+## O que é o FUTFuture
+
+Sistema de gestão para escolinhas esportivas (começando por futebol, futsal e fut7 na Grande São Paulo). O dono da escolinha cadastra turmas e alunos, cobra as mensalidades no automático e se comunica com os pais. Os pais pagam e acompanham o filho sem precisar instalar nada.
+
+Promessa do produto: **a escolinha recebendo a primeira mensalidade no mesmo dia em que começa a usar.**
+
+Contexto completo em `docs/produto.md`. Arquitetura e modelo de dados em `docs/arquitetura.md`. Tarefas em `docs/fase-1-tarefas.md`.
+
+## Como trabalhar neste repositório
+
+1. **Uma tarefa por vez.** O usuário vai pedir "faça a tarefa N" de `docs/fase-1-tarefas.md`. Faça só ela. Se perceber que precisa de algo de outra tarefa, pare e pergunte.
+2. **Antes de codar, mostre o plano** em poucas linhas: arquivos que vai criar ou mudar, migrações, testes. Espere o OK do usuário.
+3. **Uma branch por tarefa**: `tarefa-NN-nome-curto`. Commits pequenos e descritivos em português.
+4. **Toda tarefa termina com testes passando** (`pnpm test`) e lint limpo (`pnpm lint`). A tarefa só está pronta quando cumpre o "Pronto quando" escrito nela.
+5. **Ao terminar**, atualize o status da tarefa em `docs/fase-1-tarefas.md` e escreva um resumo do que mudou e do que ficou de fora.
+6. **Não invente requisito.** Se algo não está nos docs, pergunte. Não adicione bibliotecas sem justificar e pedir OK.
+
+## Regras de segurança (inegociáveis)
+
+Este sistema lida com **dinheiro de terceiros** e **dados de crianças**.
+
+- **Segredos nunca no código nem no Git.** Chaves de API, senhas e tokens só em `.env` (que está no `.gitignore`). Sempre atualize o `.env.example` com o nome da variável, nunca com o valor.
+- **Isolamento por escola é regra do banco**, via Row Level Security (RLS) do Postgres. Toda tabela com dados de escola tem `school_id` e política RLS. Toda tabela nova vem com teste que tenta ler e escrever dados de outra escola e **precisa falhar**.
+- **Requisições de usuário usam o token do usuário**, nunca a service role. A service role só pode ser usada em webhooks de pagamento e jobs agendados, em código isolado em `apps/api/src/system/`.
+- **Pagamentos só em sandbox** até ordem explícita do usuário. Nenhum código de pagamento é mergeado sem revisão linha a linha do usuário.
+- **Dinheiro sempre em centavos, inteiro** (`amount_cents`). Nunca float.
+- **Nada de dado real em desenvolvimento.** Seeds e testes usam nomes fictícios.
+- **Dados de menores:** coletar o mínimo. CPF, data de nascimento e dados médicos são opcionais, salvo quando o provedor de pagamento exigir. Nunca logar CPF, telefone ou dados médicos.
+- **Webhooks** sempre validam a assinatura do provedor e são idempotentes (o mesmo evento recebido duas vezes não pode baixar a cobrança duas vezes).
+
+## Stack
+
+| Camada | Tecnologia |
+| --- | --- |
+| Monorepo | pnpm workspaces |
+| App (Android, iPhone e web) | Expo + React Native + Expo Router, TypeScript estrito |
+| API | Node.js LTS + Fastify + TypeScript |
+| Validação e tipos compartilhados | Zod, em `packages/shared` |
+| Banco, login e arquivos | Supabase (Postgres com RLS, Auth, Storage) |
+| Migrações | SQL versionado em `supabase/migrations` (Supabase CLI) |
+| Testes | Vitest (api e shared), jest-expo + React Testing Library (app), Playwright (E2E na web) |
+| CI | GitHub Actions: lint, typecheck, testes |
+
+Estrutura:
+
+```
+apps/
+  app/        # Expo (telas do dono, do treinador e do responsável)
+  api/        # Fastify (regras de negócio, pagamentos, webhooks, jobs)
+packages/
+  shared/     # schemas Zod, tipos, regras puras (ex.: parser da importação)
+supabase/
+  migrations/ # SQL versionado
+  seed.sql    # dados fictícios
+docs/
+```
+
+## Convenções de código
+
+- **Código em inglês, interface em português.** Nomes de tabelas, colunas, variáveis e funções em inglês. Todo texto que o usuário vê em português do Brasil.
+- TypeScript `strict`. Sem `any`; se for inevitável, comente o motivo.
+- Regras de negócio puras (cálculo de vencimento, juros, sequência de presença, parser de planilha) ficam em `packages/shared`, sem dependência de banco, e com testes unitários.
+- Datas: armazenar em UTC (`timestamptz`); datas de calendário (vencimento, dia do treino) como `date`. Fuso de exibição: `America/Sao_Paulo`.
+- Telefones no formato E.164 (`+5511...`). CPF armazenado só com dígitos.
+- Mensagens de erro para o usuário dizem o que aconteceu e como resolver, sem jargão.
+
+## Glossário (português → código)
+
+| Domínio | No código |
+| --- | --- |
+| Escola / escolinha | `school` |
+| Dono, administrador, treinador | `school_member` com `role`: `owner`, `admin`, `coach` |
+| Turma | `class_group` |
+| Aluno / atleta | `student` |
+| Responsável (pai, mãe) | `guardian` |
+| Matrícula em turma | `enrollment` |
+| Mensalidade (configuração) | `tuition_plan` |
+| Cobrança | `invoice` |
+| Autorização do Pix Automático | `recurring_authorization` |
+| Chamada / presença | `attendance` |
+| Treino (ocorrência de uma turma num dia) | `session` |
+| Comunicado | `announcement` |
+| Consentimento LGPD | `consent` |
+
+## Comandos
+
+```bash
+pnpm install          # instala tudo
+pnpm dev              # sobe app e api em modo dev
+pnpm test             # todos os testes
+pnpm lint             # lint
+pnpm typecheck        # checagem de tipos
+pnpm db:migrate       # aplica migrações no Supabase de dev
+pnpm db:test          # testes de RLS
+```
+
+(Os comandos são criados na tarefa 1. Atualize esta seção se mudarem.)
+
+## Ambiente do desenvolvedor
+
+O desenvolvimento é feito em **Windows**, com Claude Code rodando no Git Bash. Use caminhos e scripts que funcionem no Windows (nada de `rm -rf` em scripts do `package.json`; prefira `rimraf`; nada de variável de ambiente inline como `FOO=bar cmd`, prefira `cross-env` ou arquivos `.env`). Veja `docs/setup-windows.md`.

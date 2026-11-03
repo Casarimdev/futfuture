@@ -1,0 +1,248 @@
+# Fase 1: tarefas
+
+Objetivo da Fase 1: **uma escolinha piloto cadastra seus alunos em minutos e recebe a mensalidade do mês pelo sistema.**
+
+Regras:
+- Faça as tarefas na ordem, salvo indicação. Uma branch e um PR por tarefa.
+- Antes de começar, mostre o plano e espere o OK.
+- Ao terminar, mude o status aqui e escreva um resumo no PR.
+- Tarefas marcadas com ⚠️ mexem com dinheiro ou permissões: revisão linha a linha do Lucas antes do merge.
+
+## Resumo
+
+| # | Tarefa | Depende de | Status |
+| --- | --- | --- | --- |
+| 1 | Estrutura do monorepo, ferramentas e CI | | a fazer |
+| 2 | ⚠️ Banco: escolas, membros e RLS com teste de isolamento | 1 | a fazer |
+| 3 | Login do dono | 2 | a fazer |
+| 4 | Onboarding passo 1: criar a escola | 3 | a fazer |
+| 5 | Turmas | 4 | a fazer |
+| 6 | Alunos e responsáveis | 5 | a fazer |
+| 7 | Importação de alunos por planilha ou lista colada | 6 | a fazer |
+| 8 | ⚠️ Mensalidade por aluno e geração mensal de cobranças | 6 | a fazer |
+| 9 | Painel financeiro e baixa manual | 8 | a fazer |
+| 10 | ⚠️ Interface de pagamento, provedor fake e webhook | 8 | a fazer |
+| 11 | ⚠️ Provedor real em sandbox: Pix comum | 10 + provedor escolhido | bloqueada |
+| 12 | ⚠️ Pix Automático | 11 | bloqueada |
+| 13 | Notificações e lembretes de cobrança | 8 | a fazer |
+| 14 | Chamada rápida | 5 | a fazer |
+| 15 | Comunicados | 13 | a fazer |
+| 16 | Página do responsável (sem instalar nada) e consentimento LGPD | 10, 13 | a fazer |
+| 17 | Onboarding completo em 3 passos | 4, 7, 8 | a fazer |
+| 18 | Testes E2E do fluxo principal | 17 | a fazer |
+
+---
+
+## 1. Estrutura do monorepo, ferramentas e CI
+
+**Objetivo:** projeto rodando no Windows com um comando, testes e lint funcionando, CI no GitHub.
+
+**Escopo:**
+- pnpm workspaces com `apps/app` (Expo + Expo Router + TypeScript), `apps/api` (Fastify + TypeScript), `packages/shared` (Zod).
+- ESLint, Prettier, `tsconfig` base com `strict`.
+- Vitest em `api` e `shared`; jest-expo em `app`.
+- Scripts na raiz: `dev`, `test`, `lint`, `typecheck`, `db:migrate`, `db:test`. Todos funcionando no Windows (usar `cross-env` e `rimraf` quando precisar).
+- `.gitattributes` com `* text=auto eol=lf`, `.gitignore`, `.env.example`.
+- GitHub Actions: install, lint, typecheck, test em cada PR.
+- Rota `GET /health` na API e uma tela "FUTFuture" no app.
+- Supabase CLI como dependência de desenvolvimento da raiz (`pnpm supabase ...`), com `supabase/config.toml` apontando para o projeto de dev.
+
+**Pronto quando:**
+- `pnpm install && pnpm dev` sobe app (web) e API no Windows.
+- `pnpm test`, `pnpm lint` e `pnpm typecheck` passam.
+- CI verde no primeiro PR.
+- Seção "Comandos" do `CLAUDE.md` atualizada.
+
+## 2. ⚠️ Banco: escolas, membros e RLS com teste de isolamento
+
+**Objetivo:** a base do isolamento por escola, provada por teste.
+
+**Escopo:**
+- Migração com `schools`, `school_members` e a função `is_member` (ver `docs/arquitetura.md`).
+- RLS ligado e políticas para as duas tabelas.
+- Política especial: um usuário autenticado pode criar uma escola e, na mesma operação, virar `owner` dela (função `create_school` com `security definer`, que faz os dois inserts).
+- Testes de RLS (`pnpm db:test`) com dois usuários e duas escolas.
+- `seed.sql` com duas escolas fictícias.
+
+**Pronto quando:**
+- Usuário A não lê, não altera e não apaga nada da escola B, provado por teste.
+- Usuário sem escola não vê nenhuma escola.
+- Só o `owner` gerencia membros.
+
+## 3. Login do dono
+
+**Objetivo:** dono cria conta e entra pelo app e pela web.
+
+**Escopo:**
+- Supabase Auth com e-mail e senha, e recuperação de senha.
+- Telas: criar conta, entrar, esqueci a senha. Textos em português.
+- Sessão persistente no app.
+- Após o login: sem escola → onboarding (tarefa 4); com escola → início.
+- Middleware na API que valida o token e cria o cliente Supabase com o token do usuário.
+
+**Pronto quando:**
+- Dá para criar conta, sair e entrar de novo no Android (Expo Go) e na web.
+- Rota protegida da API recusa requisição sem token (401) e aceita com token válido.
+
+## 4. Onboarding passo 1: criar a escola
+
+**Objetivo:** o dono cria a escola informando só o essencial.
+
+**Escopo:**
+- Tela com: nome da escola (obrigatório), telefone/WhatsApp (obrigatório), cidade e estado (opcionais). Nada de CPF, CNPJ, localização ou categorias aqui.
+- Chama `create_school`.
+- Tela inicial mínima com o nome da escola e os atalhos do Modo Essencial: Turmas, Alunos, Financeiro, Chamada, Comunicados.
+
+**Pronto quando:**
+- Do cadastro da conta até a tela inicial da escola em menos de 1 minuto.
+- Teste de componente da tela e teste da função no banco.
+
+## 5. Turmas
+
+**Escopo:**
+- Criar, editar, arquivar e listar turmas: nome, dias da semana, horário de início e fim. Categoria e limite de alunos opcionais.
+- Migração `class_groups` com RLS e teste de isolamento.
+
+**Pronto quando:**
+- Uma turma é criada em menos de 30 segundos, sem campo obrigatório além de nome, dias e horário.
+
+## 6. Alunos e responsáveis
+
+**Escopo:**
+- Migrações `guardians`, `students`, `enrollments` com RLS e testes de isolamento.
+- Cadastro de aluno: nome do aluno, turma, nome e telefone do responsável são obrigatórios. Data de nascimento, CPFs e e-mail opcionais.
+- Se o telefone do responsável já existe na escola, reaproveitar o responsável (irmãos).
+- Lista de alunos com busca e filtro por turma. Editar, inativar, trocar de turma.
+- Validação com Zod em `packages/shared` (telefone brasileiro → E.164).
+
+**Pronto quando:**
+- Cadastrar um aluno leva menos de 30 segundos.
+- Dois irmãos com o mesmo telefone ficam ligados ao mesmo responsável.
+
+## 7. Importação de alunos por planilha ou lista colada
+
+**Objetivo:** o dono sobe 80 alunos em minutos. Diferencial principal contra o concorrente.
+
+**Escopo:**
+- Parser em `packages/shared`, com testes unitários extensos, aceitando:
+  - CSV e XLSX (ex.: planilha exportada do Google Sheets ou Excel).
+  - Texto colado, uma pessoa por linha, como vem de uma lista do WhatsApp: `João Silva - (11) 91234-5678 - mãe Maria`.
+- Mapeamento de colunas com sugestão automática (nome do aluno, nome do responsável, telefone, turma, data de nascimento, valor da mensalidade).
+- Tela de prévia: linhas válidas, linhas com problema e o motivo, possibilidade de corrigir na própria tela.
+- Confirmação cria tudo de uma vez numa transação pela API e grava em `imports`.
+- Modelo de planilha para baixar.
+
+**Pronto quando:**
+- Importar 100 alunos de uma planilha leva menos de 3 minutos, do upload à confirmação.
+- Telefones em formatos variados (`11912345678`, `(11) 91234-5678`, `+55 11 9 1234-5678`) são reconhecidos.
+- Linha inválida não impede a importação das válidas.
+
+## 8. ⚠️ Mensalidade por aluno e geração mensal de cobranças
+
+**Escopo:**
+- Migrações `tuition_plans` e `invoices` com RLS e testes.
+- Definir mensalidade por aluno e "aplicar o mesmo valor para a turma inteira".
+- Desconto por percentual (irmão, bolsa, outro). Bolsa integral não gera cobrança.
+- Funções puras em `shared`: cálculo de vencimento do mês e valor com desconto, com testes (inclui fevereiro e dia 28).
+- Job `generate-monthly-invoices` idempotente. Rodar duas vezes não duplica.
+- Job `mark-overdue`.
+- Nesta tarefa as cobranças nascem sem provedor (`provider` nulo).
+
+**Pronto quando:**
+- Rodar o job duas vezes no mesmo dia gera exatamente uma cobrança por aluno ativo por mês.
+- Testes cobrem desconto, bolsa integral, aluno inativo e mudança de valor no meio do mês (vale a partir do mês seguinte).
+
+## 9. Painel financeiro e baixa manual
+
+**Escopo:**
+- Painel do mês: esperado, recebido, pendente, atrasado, com valores e quantidades.
+- Lista de cobranças filtrável por status e turma; a lista de atrasados mostra dias de atraso e telefone do responsável.
+- "Marcar como pago por fora" (dinheiro, Pix direto): vira `paid_manual`, sem taxa.
+- Cancelar cobrança.
+
+**Pronto quando:**
+- Os números do painel batem com a soma das cobranças, provado por teste.
+
+## 10. ⚠️ Interface de pagamento, provedor fake e webhook
+
+**Escopo:**
+- Interface `PaymentProvider` (ver `docs/arquitetura.md`).
+- `FakePaymentProvider` com QR Code e copia e cola fictícios e um comando ou rota de dev para simular pagamento.
+- Rota de webhook com validação de assinatura, gravação em `payment_events` e idempotência.
+- Ao gerar cobrança, criar a cobrança Pix no provedor configurado.
+- Código com service role isolado em `apps/api/src/system/`.
+
+**Pronto quando:**
+- Fluxo completo com o provedor fake: cobrança criada, pagamento simulado, webhook recebido, cobrança `paid`.
+- O mesmo webhook enviado duas vezes não processa duas vezes (teste).
+- Webhook com assinatura inválida é recusado (teste).
+
+## 11. ⚠️ Provedor real em sandbox: Pix comum
+
+**Bloqueada até o provedor ser escolhido.**
+
+**Escopo:** implementar `PaymentProvider` para o provedor escolhido em sandbox: conta por escola, cobrança Pix, webhook, split da nossa taxa.
+
+**Pronto quando:** o fluxo da tarefa 10 funciona contra o sandbox do provedor, com testes de contrato.
+
+## 12. ⚠️ Pix Automático
+
+**Bloqueada até a tarefa 11.**
+
+**Escopo:**
+- Primeira cobrança do responsável oferece "pagar e ativar o débito automático".
+- Tabela `recurring_authorizations`, job `charge-recurring`, tratamento de autorização recusada ou cancelada (volta para Pix comum).
+- Painel mostra, por turma, quantos responsáveis estão no automático.
+
+**Pronto quando:** em sandbox, um responsável autoriza uma vez e a cobrança do mês seguinte é paga sem ação dele.
+
+## 13. Notificações e lembretes de cobrança
+
+**Escopo:**
+- Interface `NotificationSender` com `FakeNotificationSender`.
+- Tabela `notification_log`.
+- Job `send-reminders`: cobrança criada, 3 dias antes, no dia, 1, 7 e 15 dias depois, pagamento confirmado. Sempre com o link de pagamento.
+- WhatsApp ligado por padrão; e-mail quando houver.
+- Painel "quem não recebeu": responsáveis cuja última notificação falhou.
+- Textos das mensagens em `shared`, revisados pelo Lucas.
+
+**Pronto quando:** com o sender fake, uma cobrança gera exatamente os lembretes previstos, sem duplicar, e pagamento confirmado interrompe os lembretes.
+
+## 14. Chamada rápida
+
+**Escopo:**
+- Migrações `sessions` e `attendance` com RLS e testes.
+- Job `generate-sessions`.
+- Tela de chamada no celular: lista da turma do treino de hoje, todos começam como presentes, um toque marca falta, segurar marca falta justificada. Salvar.
+- Cancelar um treino (chuva, feriado) com motivo.
+- Treinador (`coach`) consegue fazer chamada.
+
+**Pronto quando:** chamada de uma turma de 15 alunos em menos de 30 segundos. Funciona com conexão ruim (salva e sincroniza quando voltar a internet).
+
+## 15. Comunicados
+
+**Escopo:** escrever comunicado para uma ou mais turmas ou para a escola toda; envio pelo `NotificationSender`; histórico.
+
+**Pronto quando:** comunicado chega (no sender fake) a todos os responsáveis das turmas escolhidas, uma vez por responsável mesmo com dois filhos.
+
+## 16. Página do responsável e consentimento LGPD
+
+**Escopo:**
+- Link pessoal por responsável, com token seguro e expirável, enviado nas notificações.
+- Página web (sem instalar nada): cobranças abertas com Pix copia e cola e QR Code, histórico de pagamentos, presença do filho no mês.
+- No primeiro acesso, aceite dos termos e da política de privacidade, gravado em `consents`.
+- Textos de termos e privacidade como rascunho, marcados para revisão de advogado.
+
+**Pronto quando:** um responsável abre o link no celular, aceita os termos e paga (no provedor fake) em menos de 1 minuto. Link de um responsável não mostra nada de outro (teste).
+
+## 17. Onboarding completo em 3 passos
+
+**Escopo:** juntar as peças num fluxo guiado: (1) nome e telefone da escola, (2) importar ou adicionar alunos, (3) definir a mensalidade padrão e o dia de vencimento. Ao final, mostrar "suas cobranças de [mês] estão prontas" com a lista. Tudo pulável; nada bloqueia o uso do resto do app.
+
+**Pronto quando:** uma pessoa que nunca viu o app sai do cadastro com alunos e cobranças geradas em menos de 10 minutos.
+
+## 18. Testes E2E do fluxo principal
+
+**Escopo:** Playwright na versão web: criar conta → criar escola → importar planilha de exemplo → definir mensalidade → gerar cobranças → responsável paga pelo link (provedor fake) → painel mostra recebido.
+
+**Pronto quando:** o teste roda no CI e passa.

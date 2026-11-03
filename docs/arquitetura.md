@@ -1,0 +1,176 @@
+# Arquitetura
+
+## Visão geral
+
+```
+   App Expo (dono, treinador)        Página do responsável (web, sem login obrigatório*)
+              │                                   │
+              ▼                                   ▼
+   ┌───────────────────────────────────────────────────────────┐
+   │ Supabase Auth (login)                                     │
+   └───────────────────────────────────────────────────────────┘
+              │ token do usuário                  │ link assinado
+              ▼                                   ▼
+   ┌──────────────────────┐            ┌──────────────────────────┐
+   │ Supabase (Postgres)  │◀───────────│ API Fastify              │
+   │ RLS por school_id    │            │ regras, pagamentos, jobs │
+   └──────────────────────┘            └──────────────────────────┘
+                                              │        ▲
+                                              ▼        │ webhooks assinados
+                                   ┌──────────────────────────────┐
+                                   │ Provedor de pagamento (Pix)  │
+                                   │ Provedor de WhatsApp / e-mail│
+                                   └──────────────────────────────┘
+```
+
+\* O responsável acessa por um link pessoal com token de uso limitado. Login completo do responsável fica para a Fase 2.
+
+### Quem fala com quem
+
+- **Leituras e escritas simples do app** (listar turmas, cadastrar aluno) podem ir direto ao Supabase com o token do usuário. O RLS garante o isolamento.
+- **Tudo que envolve dinheiro, terceiros ou regra complexa** passa pela API: criar cobrança, autorizar Pix Automático, importar planilha, enviar notificação, receber webhook.
+- A API recebe o token do usuário e cria o cliente Supabase **com esse token**, para o RLS valer também nela.
+- A **service role** só existe em `apps/api/src/system/` (webhooks e jobs). Todo uso dela filtra `school_id` explicitamente e tem teste.
+
+## Modelo de dados (Fase 1)
+
+Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at timestamptz default now()` e, quando é dado de escola, `school_id uuid not null references schools`.
+
+### Escola e acesso
+
+| Tabela | Colunas principais | Observações |
+| --- | --- | --- |
+| `schools` | `name`, `document` (CPF ou CNPJ, só dígitos, opcional no início), `document_type` (`cpf`/`cnpj`), `phone`, `city`, `state`, `timezone` (padrão `America/Sao_Paulo`), `payment_account_id` (conta no provedor, nulo até ativar) | Criada no passo 1 do onboarding |
+| `school_members` | `school_id`, `user_id` (auth.users), `role` (`owner`/`admin`/`coach`) | Base de todas as políticas RLS. Único por (`school_id`, `user_id`) |
+
+### Turmas, alunos e responsáveis
+
+| Tabela | Colunas principais | Observações |
+| --- | --- | --- |
+| `class_groups` | `name`, `weekdays smallint[]` (0 = domingo), `start_time`, `end_time`, `category` (texto livre, opcional), `capacity` (opcional), `active` | Categoria nunca é obrigatória |
+| `guardians` | `name`, `phone` (E.164, **obrigatório**), `email` (opcional), `document` (CPF, opcional), `user_id` (nulo até ter login) | Um responsável pode ter vários alunos |
+| `students` | `name`, `birth_date` (opcional), `guardian_id`, `document` (opcional), `active`, `notes` | Dados médicos ficam para a Fase 2, em tabela separada com acesso restrito |
+| `enrollments` | `student_id`, `class_group_id`, `start_date`, `end_date` (nulo = ativo) | Histórico de turmas do aluno |
+
+### Mensalidades e cobranças
+
+| Tabela | Colunas principais | Observações |
+| --- | --- | --- |
+| `tuition_plans` | `student_id`, `amount_cents`, `due_day` (1 a 28), `discount_percent` (0 a 100), `discount_reason` (`sibling`, `scholarship`, `other`), `start_month` (date, dia 1), `active` | Um plano ativo por aluno. `due_day` limitado a 28 para evitar o problema de fevereiro |
+| `invoices` | `student_id`, `guardian_id`, `reference_month` (date, dia 1), `amount_cents`, `due_date`, `status`, `method`, `provider`, `provider_charge_id`, `paid_at`, `paid_amount_cents` | Única por (`student_id`, `reference_month`) para mensalidades. Ver estados abaixo |
+| `recurring_authorizations` | `guardian_id`, `provider`, `provider_authorization_id`, `status` (`pending`/`active`/`cancelled`/`rejected`), `max_amount_cents` | Uma autorização de Pix Automático por responsável e escola |
+| `payment_events` | `provider`, `provider_event_id` (único), `type`, `payload jsonb`, `processed_at` | Log de webhooks. A unicidade de `provider_event_id` garante idempotência |
+
+**Estados de uma cobrança (`invoices.status`):**
+
+```
+pending ──(pagamento confirmado)──▶ paid
+   │
+   ├──(passou do vencimento)──▶ overdue ──(pagamento)──▶ paid
+   │
+   ├──(dono marca pago por fora)──▶ paid_manual
+   │
+   └──(dono cancela)──▶ cancelled
+```
+
+`method`: `pix_automatic`, `pix`, `manual`. Valores sempre em centavos.
+
+### Presença e comunicação
+
+| Tabela | Colunas principais | Observações |
+| --- | --- | --- |
+| `sessions` | `class_group_id`, `date`, `cancelled` (bool), `cancel_reason` | Um treino de uma turma num dia. Gerado a partir dos `weekdays` da turma. Base da sequência de presença (Fase 2) |
+| `attendance` | `session_id`, `student_id`, `status` (`present`/`absent`/`excused`), `marked_by` | Único por (`session_id`, `student_id`) |
+| `announcements` | `title`, `body`, `class_group_ids uuid[]` (vazio = escola toda), `sent_at`, `created_by` | |
+| `notification_log` | `channel` (`whatsapp`/`email`), `guardian_id`, `kind` (`invoice_created`, `reminder_before`, `due_today`, `overdue`, `paid`, `announcement`), `related_id`, `status` (`queued`/`sent`/`delivered`/`failed`), `error`, `cost_cents` | Alimenta o painel "quem não recebeu" |
+
+### LGPD e importação
+
+| Tabela | Colunas principais | Observações |
+| --- | --- | --- |
+| `consents` | `guardian_id`, `terms_version`, `accepted_at`, `channel` (`link`/`app`), `ip_hash` | Consentimento do responsável para tratar os dados do filho |
+| `imports` | `kind` (`students`), `source` (`csv`/`xlsx`/`paste`), `rows_total`, `rows_ok`, `rows_error`, `errors jsonb`, `created_by` | Registro de cada importação. Não guarda o arquivo original |
+
+## Isolamento por escola (RLS)
+
+Toda tabela com `school_id` tem RLS ligado e políticas baseadas em `school_members`:
+
+```sql
+-- função auxiliar
+create function is_member(sid uuid, roles text[] default array['owner','admin','coach'])
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from school_members m
+    where m.school_id = sid and m.user_id = auth.uid() and m.role = any(roles)
+  );
+$$;
+
+-- exemplo de política
+alter table students enable row level security;
+create policy students_select on students for select using (is_member(school_id));
+create policy students_write  on students for all
+  using (is_member(school_id, array['owner','admin']))
+  with check (is_member(school_id, array['owner','admin']));
+```
+
+Regras de papel na Fase 1:
+
+| Ação | owner | admin | coach |
+| --- | --- | --- | --- |
+| Ver turmas e alunos | sim | sim | só das suas turmas (Fase 2; na Fase 1, todas) |
+| Cadastrar e editar alunos e turmas | sim | sim | não |
+| Ver e mexer no financeiro | sim | sim | não |
+| Fazer chamada | sim | sim | sim |
+| Enviar comunicado | sim | sim | sim, só para suas turmas |
+| Gerenciar membros e dados de pagamento da escola | sim | não | não |
+
+**Teste obrigatório para toda tabela:** criar duas escolas com usuários diferentes e provar que o usuário da escola A não lê, não insere, não altera e não apaga nada da escola B.
+
+## Pagamentos
+
+### Interface única, provedor trocável
+
+```ts
+// packages/shared ou apps/api/src/payments/provider.ts
+interface PaymentProvider {
+  createSchoolAccount(input: SchoolAccountInput): Promise<{ accountId: string }>;
+  createPixCharge(input: PixChargeInput): Promise<{ chargeId: string; qrCode: string; copyPaste: string; expiresAt: Date }>;
+  createRecurringAuthorization(input: RecurringAuthInput): Promise<{ authorizationId: string; qrCode: string; copyPaste: string }>;
+  chargeRecurring(input: RecurringChargeInput): Promise<{ chargeId: string }>;
+  cancelCharge(chargeId: string): Promise<void>;
+  parseWebhook(headers: Record<string, string>, rawBody: string): PaymentWebhookEvent; // valida assinatura ou lança erro
+}
+```
+
+- Primeira implementação: **`FakePaymentProvider`**, que simula tudo localmente e permite disparar webhooks de teste. Todo o fluxo é construído e testado com ele.
+- Depois: implementação do provedor escolhido (Asaas, Efí ou Woovi) **em sandbox**.
+- Cada escola recebe numa conta própria no provedor. Nossa taxa sai por split. **O FUTFuture nunca guarda saldo de escola.**
+
+### Webhook
+
+1. Validar assinatura (falhou → 401, nada é gravado).
+2. Inserir em `payment_events`; se `provider_event_id` já existe, responder 200 e parar (idempotência).
+3. Atualizar a cobrança numa transação.
+4. Enfileirar notificação "pagamento confirmado".
+
+## Jobs agendados
+
+| Job | Quando | O que faz |
+| --- | --- | --- |
+| `generate-monthly-invoices` | Diário, 03:00 (America/Sao_Paulo) | Cria as cobranças do mês para planos ativos que ainda não têm cobrança. Idempotente pela unicidade (`student_id`, `reference_month`) |
+| `charge-recurring` | Diário | Para responsáveis com Pix Automático ativo, agenda o débito no provedor com a antecedência que ele exigir |
+| `mark-overdue` | Diário, 00:30 | `pending` com vencimento passado vira `overdue` |
+| `send-reminders` | Diário, 09:00 | Lembretes 3 dias antes, no dia e 1, 7 e 15 dias depois |
+| `generate-sessions` | Semanal | Cria os `sessions` das próximas semanas a partir das turmas |
+
+Na Fase 1, os jobs podem rodar com um agendador simples na API (ex.: `node-cron`) ou com Supabase Scheduled Functions. Todo job é idempotente e registra o que fez.
+
+## Notificações
+
+Mesmo padrão dos pagamentos: interface `NotificationSender` com `FakeNotificationSender` (grava em `notification_log` e imprime no console) e depois o provedor real de WhatsApp (API oficial do WhatsApp Business, via provedor) e e-mail.
+
+## Decisões em aberto
+
+- Provedor de pagamento: aguardando propostas (Asaas, Efí, Woovi). Tarefa 10 depende disso.
+- Provedor de WhatsApp: escolher junto com o de pagamento.
+- Hospedagem da API: decidir na tarefa 1 (opções: Render, Railway, Fly.io).

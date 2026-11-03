@@ -1,0 +1,31 @@
+# FUTFuture
+
+Gestão de escolinhas esportivas: turmas, alunos, mensalidades no Pix Automático, chamada e comunicação com os pais.
+
+## Começando
+
+1. Siga o `docs/setup-windows.md` para instalar as ferramentas.
+2. Copie `.env.example` para `.env` e preencha com as chaves do seu projeto Supabase de desenvolvimento.
+3. Rode:
+
+```bash
+pnpm install
+pnpm db:migrate
+pnpm dev
+```
+
+## Documentação
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `CLAUDE.md` | Regras do projeto para o Claude Code (e para qualquer pessoa que for codar) |
+| `docs/produto.md` | O que estamos construindo, para quem e por quê |
+| `docs/arquitetura.md` | Estrutura, modelo de dados, isolamento por escola, pagamentos |
+| `docs/fase-1-tarefas.md` | Tarefas da Fase 1, em ordem, com critério de pronto |
+| `docs/setup-windows.md` | Como preparar a máquina Windows |
+
+## Como trabalhamos
+
+- Uma tarefa por vez, uma branch e um PR por tarefa.
+- Testes e lint passando antes de qualquer merge.
+- Código de pagamento e de permissões sempre revisado linha a linha.
