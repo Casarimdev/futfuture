@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.expo/
+web-build/
+coverage/
+pnpm-lock.yaml
+supabase/.temp/
+apps/app/expo-env.d.ts
+
+# documentação e tokens escritos à mão: não reformatar
+*.md
+design/tokens.json
