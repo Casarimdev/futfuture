@@ -2,6 +2,8 @@
 
 Registro das conversas com donos, professores e pais de escolinhas. Serve para checar o "Critério para continuar" de `docs/produto.md`.
 
+Roteiro com as 12 perguntas: [Roteiro de entrevista: donos de escolinha](https://claude.ai/artifact/3LRJpfAsZCDvtBGoUxLAWp).
+
 Regras:
 - Anotar o que a pessoa disse, do jeito que disse. Interpretação vai na coluna "Leitura".
 - Sem dados pessoais além do papel da pessoa e da escolinha.
@@ -50,7 +52,7 @@ Leitura:
 - Primeira escolinha sem sistema, e com apresentação direta ao dono. É a conversa mais importante até agora.
 - O Copa Fácil é o app de campeonatos mais usado no Brasil (nota 4,9 com cerca de 39 mil avaliações na App Store, assinatura de R$ 20,90 a R$ 30,90 por mês). Campeonato sozinho, como negócio, enfrenta um concorrente barato e popular. Como parte do FUTFuture, ligado aos alunos já cadastrados, pode ser diferente.
 
-Perguntas para o dono (ver roteiro no chat de 03/11):
+Perguntas para o dono: usar o roteiro de 12 perguntas (link no topo). Pontos específicos dele:
 - Como controla alunos, presença e cobrança hoje? Quanto tempo isso toma por mês?
 - Quantos alunos, quantas turmas, quantos professores?
 - Como os pais pagam? Quantos atrasam?
