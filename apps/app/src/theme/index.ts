@@ -1,5 +1,7 @@
 export {
   createTheme,
+  focusRing,
+  line,
   type ColorName,
   type ColorScheme,
   type Theme,
