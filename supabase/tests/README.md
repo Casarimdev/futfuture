@@ -1,4 +1,25 @@
 # Testes de banco
 
 Testes de isolamento (RLS) que rodam contra o projeto Supabase de desenvolvimento com `pnpm db:test`.
-Ficam fora do `pnpm test` e do CI porque precisam das chaves do `.env`. Os primeiros chegam na tarefa 2.
+Ficam fora do `pnpm test` e do CI porque precisam das chaves do `.env`.
+
+## Como rodar
+
+1. Aplique as migrações no projeto de dev: `pnpm db:migrate` (pede a senha do banco).
+2. Confira no `.env` da raiz: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`.
+3. `pnpm db:test`.
+
+## O que os testes fazem
+
+- Criam usuários fictícios (`rls-<papel>-<uuid>@example.test`, senha aleatória) com a secret key e entram com cada um usando a publishable key. Assim cada requisição usa o token do usuário e o RLS vale de verdade.
+- A secret key serve só para preparar e conferir os dados (ler sem RLS para provar que nada mudou) e para limpar.
+- No fim (`afterAll`), apagam as escolas e os usuários que criaram. Se um teste for interrompido no meio, pode sobrar usuário `rls-...@example.test` no projeto de dev; é seguro apagar pelo painel do Supabase.
+
+## Regra para tabelas novas
+
+Toda tabela com `school_id` ganha aqui um teste com duas escolas e usuários diferentes provando que o usuário da escola A não lê, não insere, não altera e não apaga nada da escola B.
+
+Arquivos:
+
+- `helpers.ts`: clientes (admin, anon, usuário logado), criação e limpeza de usuários e escolas.
+- `schools-and-members.test.ts`: `schools`, `school_members`, `create_school` e a proteção do último owner.
