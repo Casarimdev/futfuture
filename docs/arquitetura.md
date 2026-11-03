@@ -113,6 +113,12 @@ create policy students_write  on students for all
   with check (is_member(school_id, array['owner','admin']));
 ```
 
+**Configuração do projeto Supabase:** "Automatically expose new tables" está **desligado** e "Enable automatic RLS" está **ligado**. Por isso:
+
+- Toda tabela nasce com RLS ligado e sem acesso nenhum. Mesmo assim, a migração escreve `enable row level security` explicitamente (fica documentado e vale em qualquer ambiente).
+- Toda migração que cria tabela faz os `grant` necessários de forma explícita, só para os papéis que precisam: em geral `grant select, insert, update, delete on <tabela> to authenticated;`. Nunca `grant` para `anon`, salvo decisão registrada aqui (a página do responsável passa pela API, não pelo `anon`).
+- Funções chamadas pelo app (ex.: `create_school`) recebem `grant execute ... to authenticated` e `revoke execute ... from public, anon`.
+
 Regras de papel na Fase 1:
 
 | Ação | owner | admin | coach |
