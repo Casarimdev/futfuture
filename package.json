@@ -11,7 +11,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
-    "db:migrate": "supabase db push",
+    "db:migrate": "supabase db push --remote",
     "db:test": "dotenv -e .env -- vitest run --root supabase/tests --passWithNoTests",
     "supabase": "supabase"
   },
