@@ -14,7 +14,7 @@ Regras:
 | # | Tarefa | Depende de | Status |
 | --- | --- | --- | --- |
 | 1 | Estrutura do monorepo, ferramentas e CI | | feita |
-| 2 | ⚠️ Banco: escolas, membros e RLS com teste de isolamento | 1 | a fazer |
+| 2 | ⚠️ Banco: escolas, membros e RLS com teste de isolamento | 1 | feita |
 | 3 | Tema e componentes-base | 1 | a fazer |
 | 4 | Login do dono | 2, 3 | a fazer |
 | 5 | Onboarding passo 1: criar a escola | 4 | a fazer |

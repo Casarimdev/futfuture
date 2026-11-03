@@ -10,13 +10,15 @@
     "test": "pnpm -r test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p supabase/tests",
     "db:migrate": "supabase db push --remote",
     "db:test": "dotenv -e .env -- vitest run --root supabase/tests --passWithNoTests",
     "supabase": "supabase"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@supabase/supabase-js": "^2.118.0",
+    "@types/node": "^26.6.6",
     "cross-env": "^10.1.0",
     "dotenv-cli": "^11.1.0",
     "eslint": "^10.14.0",
