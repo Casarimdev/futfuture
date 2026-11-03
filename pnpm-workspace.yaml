@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Pacotes autorizados a rodar scripts de instalação (o pnpm bloqueia os outros).
+allowBuilds:
+  esbuild: true
