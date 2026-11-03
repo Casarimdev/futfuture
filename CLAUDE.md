@@ -4,11 +4,11 @@ Instruções para o Claude Code neste repositório. Leia este arquivo inteiro an
 
 ## O que é o FUTFuture
 
-Sistema de gestão para escolinhas esportivas (começando por futebol, futsal e fut7 na Grande São Paulo). O dono da escolinha cadastra turmas e alunos, cobra as mensalidades no automático e se comunica com os pais. Os pais pagam e acompanham o filho sem precisar instalar nada.
+Sistema de gestão para escolinhas esportivas (começando por futebol, futsal e fut7 em Taubaté e no Vale do Paraíba). O dono da escolinha cadastra turmas e alunos, cobra as mensalidades no automático e se comunica com os pais. Os pais pagam e acompanham o filho sem precisar instalar nada.
 
 Promessa do produto: **a escolinha recebendo a primeira mensalidade no mesmo dia em que começa a usar.**
 
-Contexto completo em `docs/produto.md`. Arquitetura e modelo de dados em `docs/arquitetura.md`. Tarefas em `docs/fase-1-tarefas.md`.
+Contexto completo em `docs/produto.md`. Arquitetura e modelo de dados em `docs/arquitetura.md`. Visual em `docs/design-system.md`. Tarefas em `docs/fase-1-tarefas.md`.
 
 ## Como trabalhar neste repositório
 
@@ -67,6 +67,14 @@ docs/
 - Datas: armazenar em UTC (`timestamptz`); datas de calendário (vencimento, dia do treino) como `date`. Fuso de exibição: `America/Sao_Paulo`.
 - Telefones no formato E.164 (`+5511...`). CPF armazenado só com dígitos.
 - Mensagens de erro para o usuário dizem o que aconteceu e como resolver, sem jargão.
+
+## Visual
+
+- Siga `docs/design-system.md`. Os valores (cores, fontes, espaços, raios) vêm de `design/tokens.json`, através do tema em `apps/app/src/theme/` (criado na tarefa 3).
+- **Nunca escreva cor hexadecimal, fonte ou tamanho direto num componente.** Use o tema e os componentes-base.
+- Status de cobrança sempre com palavra e ícone, nunca só a cor. Laranja só para a sequência de presença.
+- Telas do responsável usam a cor da escola (`SchoolThemeProvider`); telas do dono e do treinador usam o azul do FUTFuture.
+- Se uma tela precisar de algo que o design system não tem, pergunte antes de inventar.
 
 ## Glossário (português → código)
 

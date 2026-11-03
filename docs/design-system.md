@@ -1,0 +1,120 @@
+# Design system
+
+Sistema visual do FUTFuture. Vale para o app (Android, iPhone), a versão web e o site.
+
+**Fonte da verdade dos valores:** `design/tokens.json` (cores claro e escuro, tipografia, espaçamentos, raios, tamanhos). O código nunca escreve uma cor, fonte ou tamanho "na mão": tudo vem do tema gerado a partir desse arquivo (tarefa 3).
+
+## Para quem desenhamos
+
+- **Dono e treinador**, muitas vezes na beira do campo, no sol, com uma mão ocupada e um Android simples.
+- **Responsável (pai, mãe)**, que abre um link pelo WhatsApp e quer pagar e saber do filho em poucos segundos.
+
+Na dúvida, escolha o que se lê melhor no sol e se resolve com menos toques.
+
+## Princípios
+
+1. **Uma tarefa por tela.** Cada tela tem um botão principal, e só um.
+2. **Ler no sol.** Fundo claro por padrão. Texto com contraste de 4,5:1 ou mais; botões e números importantes com 7:1 sempre que possível.
+3. **Cada cor tem um significado só.** Azul é o FUTFuture e as ações. Laranja é a sequência de presença. Verde, âmbar e vermelho são status de pagamento. Nunca troque esses papéis.
+4. **A escola em primeiro plano para o pai.** Nas telas do responsável e do aluno aparecem a cor e o escudo da escolinha. O FUTFuture aparece só como "feito com FUTFuture" no rodapé.
+5. **Sem poluição.** Menu com poucos itens; o resto aparece quando o dono ativa.
+
+## Cores (tema claro)
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `brand` | #1D4ED8 | Botão principal, item ativo, links, barras de progresso (telas do dono e do treinador) |
+| `brand-strong` | #1E40AF | Botão pressionado, cabeçalho do dono |
+| `on-brand` | #FFFFFF | Texto sobre `brand` |
+| `brand-tint` | #DBEAFE | Destaque leve, item selecionado, aviso informativo |
+| `ink` | #0F172A | Texto principal e valores em dinheiro |
+| `ink-muted` | #475569 | Legendas, datas, rótulos. Nunca para dinheiro |
+| `surface` | #F4F6FA | Fundo das telas |
+| `surface-raised` | #FFFFFF | Cartões, listas, barra de navegação, campos |
+| `border` | #E2E8F0 | Divisórias decorativas |
+| `border-strong` | #64748B | Borda de campos e botões secundários |
+| `focus` | #1D4ED8 | Anel de foco de 2px |
+| `school` | cor escolhida pela escola (padrão #1D4ED8) | Só nas telas do responsável e do aluno |
+| `on-school` | #FFFFFF ou `ink` | Texto sobre `school`, escolhido pelo contraste |
+| `streak` | #EA580C | Só a sequência de presença (foguinho, barras da meta) |
+| `streak-text` | #C2410C | Número e texto da sequência |
+| `success` / `success-tint` | #15803D / #DCFCE7 | Status Pago |
+| `warning` / `warning-tint` | #B45309 / #FEF3C7 | Status Pendente |
+| `danger` / `danger-tint` | #B91C1C / #FEE2E2 | Status Atrasado e erros |
+
+O tema escuro existe como opção do usuário, nunca como padrão. Os valores dele estão em `design/tokens.json`.
+
+### Regras de cor
+
+- `surface` como fundo de tela, `surface-raised` para cartões. Sem sombras: o cartão se separa do fundo pela cor.
+- **Cor da escola:** nas telas do responsável e do aluno, `school` substitui `brand` no cabeçalho, no escudo e no botão principal. Se a cor escolhida não der 4,5:1 com branco, `on-school` passa a ser `ink`. Nunca use `school` nas telas do dono.
+- **Status de cobrança** sempre como chip com palavra e ícone, nunca só a cor:
+
+| Status (`invoices.status`) | Chip | Cores | Ícone |
+| --- | --- | --- | --- |
+| `paid` | Pago | `success` sobre `success-tint` | check |
+| `paid_manual` | Pago por fora | `success` sobre `success-tint` | check |
+| `pending` | Pendente | `warning` sobre `warning-tint` | relógio |
+| `overdue` | Atrasado | `danger` sobre `danger-tint` | alerta |
+| `cancelled` | Cancelada | `ink-muted` sobre `surface`, borda `border-strong` | x |
+
+- Laranja (`streak`) só na sequência de presença. Em mais nada.
+
+## Tipografia
+
+- **Inter** (`sans`) em toda a interface. Números tabulares (`fontVariant: ['tabular-nums']`) onde houver valores ou datas em coluna.
+- **Barlow Condensed** (`display`, peso 700) só para números grandes: total recebido, valor da mensalidade, contagem da sequência. Nunca em texto corrido nem em botões.
+
+| Estilo | Fonte | Tamanho / altura | Peso | Uso |
+| --- | --- | --- | --- | --- |
+| `display-xl` | Barlow Condensed | 44 / 44 | 700 | Total do mês no painel financeiro |
+| `display-lg` | Barlow Condensed | 36 / 38 | 700 | Valor da mensalidade na tela do responsável, número da sequência |
+| `display-md` | Barlow Condensed | 28 / 30 | 700 | Números de destaque em cartões menores |
+| `title` | Inter | 22 / 28 | 700 | Título da tela |
+| `heading` | Inter | 17 / 24 | 700 | Título de cartão e de seção |
+| `body` | Inter | 16 / 24 | 400 | Texto corrido e itens de lista (nunca abaixo de 16) |
+| `body-strong` | Inter | 16 / 24 | 600 | Nomes em listas |
+| `label` | Inter | 14 / 20 | 600 | Botões, chips, rótulos de campo |
+| `caption` | Inter | 13 / 18 | 400 | Datas e informações de apoio |
+| `micro` | Inter | 12 / 16 | 600 | Rótulos da barra de navegação. Menor tamanho permitido |
+
+As duas fontes vêm do Google Fonts. No app, carregue com `expo-font` (`@expo-google-fonts/inter` e `@expo-google-fonts/barlow-condensed`).
+
+## Espaço, toque e raios
+
+- Espaçamentos: `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-5` 20, `space-6` 24, `space-8` 32, `space-10` 40.
+- Margem lateral das telas e padding de cartões: `space-4`. Entre seções: `space-6`.
+- Toda área tocável tem pelo menos `size-touch` (44). Botão principal: `size-button` (52), largura total no celular. Ícones: `size-icon` (24).
+- Raios: `radius-sm` 8 (campos), `radius-md` 12 (botões), `radius-lg` 16 (cartões), `radius-pill` 999 (chips e barras).
+
+## Componentes-base
+
+| Componente | Regras |
+| --- | --- |
+| Botão principal | Fundo `brand` (ou `school` nas telas do responsável), texto `on-brand` em `label` peso 700, altura `size-button`, `radius-md`. Um por tela. Estados: pressionado (`brand-strong`), desabilitado, carregando |
+| Botão secundário | Fundo `surface-raised`, borda 1px `border-strong`, texto `ink` |
+| Chip de status | `radius-pill`, `label`, palavra + ícone, cores da tabela de status |
+| Cartão | `surface-raised`, `radius-lg`, padding `space-4`, sem borda nem sombra |
+| Linha de lista | Nome em `body-strong`, detalhe em `caption`, ação à direita com área de `size-touch`, divisória em `border` |
+| Campo de texto | Fundo `surface-raised`, borda `border-strong`, `radius-sm`, rótulo em `label` acima, erro em `danger` abaixo |
+| Barra de navegação | No máximo 5 itens, ícone `size-icon` + rótulo `micro`, item ativo em `brand` com peso 700 |
+| Valor em dinheiro | Sempre `R$ 150,00`, em `ink`, números tabulares. Formatação em `packages/shared` |
+
+## Texto e voz
+
+- Português do Brasil, simples, como se fala na beira do campo. Trate a pessoa por "você".
+- Botões dizem o que acontece: "Cobrar", "Salvar chamada", "Pagar com Pix". Nunca "OK" ou "Enviar" solto.
+- Dinheiro: `R$ 1.250,00`. Datas por extenso curto: "10 de novembro", "sexta, 18h".
+- Erros dizem o que houve e como resolver: "Não encontramos esse telefone. Confira o DDD e tente de novo."
+- Sem emoji na interface. Sem jargão (nada de "webhook", "sincronizar", "token").
+- A sequência celebra, não culpa: "12 treinos seguidos", "Faltam 2 treinos para bater a meta". Nunca "Você perdeu a sequência".
+
+## Ícones
+
+- Lucide (`lucide-react-native` no app), traço de 2px, tamanho `size-icon`.
+- O foguinho da sequência é o único ícone preenchido, sempre em `streak`.
+- Ícone sozinho, sem texto, só na barra superior e sempre com rótulo de acessibilidade.
+
+## Marca
+
+Ainda não existe logotipo. Até ele existir, o nome **FUTFuture** é escrito em Barlow Condensed peso 700, na cor `brand`.

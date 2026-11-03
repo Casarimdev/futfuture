@@ -7,6 +7,7 @@ Regras:
 - Antes de começar, mostre o plano e espere o OK.
 - Ao terminar, mude o status aqui e escreva um resumo no PR.
 - Tarefas marcadas com ⚠️ mexem com dinheiro ou permissões: revisão linha a linha do Lucas antes do merge.
+- Toda tela usa o tema e os componentes-base da tarefa 3, seguindo `docs/design-system.md`. Nada de cor, fonte ou tamanho escritos na mão.
 
 ## Resumo
 
@@ -14,22 +15,23 @@ Regras:
 | --- | --- | --- | --- |
 | 1 | Estrutura do monorepo, ferramentas e CI | | a fazer |
 | 2 | ⚠️ Banco: escolas, membros e RLS com teste de isolamento | 1 | a fazer |
-| 3 | Login do dono | 2 | a fazer |
-| 4 | Onboarding passo 1: criar a escola | 3 | a fazer |
-| 5 | Turmas | 4 | a fazer |
-| 6 | Alunos e responsáveis | 5 | a fazer |
-| 7 | Importação de alunos por planilha ou lista colada | 6 | a fazer |
-| 8 | ⚠️ Mensalidade por aluno e geração mensal de cobranças | 6 | a fazer |
-| 9 | Painel financeiro e baixa manual | 8 | a fazer |
-| 10 | ⚠️ Interface de pagamento, provedor fake e webhook | 8 | a fazer |
-| 11 | ⚠️ Provedor real em sandbox: Pix comum | 10 + provedor escolhido | bloqueada |
-| 12 | ⚠️ Pix Automático | 11 | bloqueada |
-| 13 | Notificações e lembretes de cobrança | 8 | a fazer |
-| 14 | Chamada rápida | 5 | a fazer |
-| 15 | Comunicados | 13 | a fazer |
-| 16 | Página do responsável (sem instalar nada) e consentimento LGPD | 10, 13 | a fazer |
-| 17 | Onboarding completo em 3 passos | 4, 7, 8 | a fazer |
-| 18 | Testes E2E do fluxo principal | 17 | a fazer |
+| 3 | Tema e componentes-base | 1 | a fazer |
+| 4 | Login do dono | 2, 3 | a fazer |
+| 5 | Onboarding passo 1: criar a escola | 4 | a fazer |
+| 6 | Turmas | 5 | a fazer |
+| 7 | Alunos e responsáveis | 6 | a fazer |
+| 8 | Importação de alunos por planilha ou lista colada | 7 | a fazer |
+| 9 | ⚠️ Mensalidade por aluno e geração mensal de cobranças | 7 | a fazer |
+| 10 | Painel financeiro, baixa manual e exportação de dados | 9 | a fazer |
+| 11 | ⚠️ Interface de pagamento, provedor fake e webhook | 9 | a fazer |
+| 12 | ⚠️ Provedor real em sandbox: Pix comum | 11 + provedor escolhido | bloqueada |
+| 13 | ⚠️ Pix Automático | 12 | bloqueada |
+| 14 | Notificações e lembretes de cobrança | 9 | a fazer |
+| 15 | Chamada rápida | 6 | a fazer |
+| 16 | Comunicados | 14 | a fazer |
+| 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
+| 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
+| 19 | Testes E2E do fluxo principal | 18 | a fazer |
 
 ---
 
@@ -69,7 +71,25 @@ Regras:
 - Usuário sem escola não vê nenhuma escola.
 - Só o `owner` gerencia membros.
 
-## 3. Login do dono
+## 3. Tema e componentes-base
+
+**Objetivo:** o visual do FUTFuture pronto para usar em qualquer tela, sem ninguém escrever cor ou tamanho na mão.
+
+**Escopo:**
+- Tema em `apps/app/src/theme/` gerado a partir de `design/tokens.json` (claro e escuro; claro é o padrão). Um teste falha se os valores do tema e do JSON divergirem.
+- Fontes Inter e Barlow Condensed com `expo-font` (`@expo-google-fonts/inter`, `@expo-google-fonts/barlow-condensed`). Ícones com `lucide-react-native` (e `react-native-svg`). Essas bibliotecas já estão aprovadas.
+- Funções puras em `packages/shared`, com testes: `formatBRL(cents)` (`15000` → `R$ 150,00`, `125000` → `R$ 1.250,00`) e `contrastRatio(hexA, hexB)` com `pickOnColor(hex)` (devolve branco ou `ink` para garantir 4,5:1).
+- `SchoolThemeProvider`: recebe a cor da escola e troca `brand` por `school` nas telas do responsável, usando `pickOnColor` para o texto.
+- Componentes: `Screen`, `Button` (principal e secundário; estados pressionado, desabilitado e carregando), `StatusChip` (os 5 status de cobrança), `Card`, `ListRow`, `TextField`, `Money`, `TabBar`. Regras em `docs/design-system.md`.
+- Tela de catálogo só em desenvolvimento (`/dev/componentes`) mostrando todos os componentes nos dois temas.
+- Regra de lint ou teste que falha se aparecer cor hexadecimal fora de `apps/app/src/theme/`.
+
+**Pronto quando:**
+- O catálogo abre na web e no Android (Expo Go) com as fontes certas.
+- Testes de componente cobrem os estados do botão e os 5 chips (palavra e ícone, não só cor).
+- `pickOnColor` devolve `ink` para uma cor clara (ex.: #FACC15) e branco para uma escura (ex.: #1D4ED8), provado por teste.
+
+## 4. Login do dono
 
 **Objetivo:** dono cria conta e entra pelo app e pela web.
 
@@ -77,14 +97,14 @@ Regras:
 - Supabase Auth com e-mail e senha, e recuperação de senha.
 - Telas: criar conta, entrar, esqueci a senha. Textos em português.
 - Sessão persistente no app.
-- Após o login: sem escola → onboarding (tarefa 4); com escola → início.
+- Após o login: sem escola → onboarding (tarefa 5); com escola → início.
 - Middleware na API que valida o token e cria o cliente Supabase com o token do usuário.
 
 **Pronto quando:**
 - Dá para criar conta, sair e entrar de novo no Android (Expo Go) e na web.
 - Rota protegida da API recusa requisição sem token (401) e aceita com token válido.
 
-## 4. Onboarding passo 1: criar a escola
+## 5. Onboarding passo 1: criar a escola
 
 **Objetivo:** o dono cria a escola informando só o essencial.
 
@@ -97,7 +117,7 @@ Regras:
 - Do cadastro da conta até a tela inicial da escola em menos de 1 minuto.
 - Teste de componente da tela e teste da função no banco.
 
-## 5. Turmas
+## 6. Turmas
 
 **Escopo:**
 - Criar, editar, arquivar e listar turmas: nome, dias da semana, horário de início e fim. Categoria e limite de alunos opcionais.
@@ -106,7 +126,7 @@ Regras:
 **Pronto quando:**
 - Uma turma é criada em menos de 30 segundos, sem campo obrigatório além de nome, dias e horário.
 
-## 6. Alunos e responsáveis
+## 7. Alunos e responsáveis
 
 **Escopo:**
 - Migrações `guardians`, `students`, `enrollments` com RLS e testes de isolamento.
@@ -119,7 +139,7 @@ Regras:
 - Cadastrar um aluno leva menos de 30 segundos.
 - Dois irmãos com o mesmo telefone ficam ligados ao mesmo responsável.
 
-## 7. Importação de alunos por planilha ou lista colada
+## 8. Importação de alunos por planilha ou lista colada
 
 **Objetivo:** o dono sobe 80 alunos em minutos. Diferencial principal contra o concorrente.
 
@@ -137,7 +157,7 @@ Regras:
 - Telefones em formatos variados (`11912345678`, `(11) 91234-5678`, `+55 11 9 1234-5678`) são reconhecidos.
 - Linha inválida não impede a importação das válidas.
 
-## 8. ⚠️ Mensalidade por aluno e geração mensal de cobranças
+## 9. ⚠️ Mensalidade por aluno e geração mensal de cobranças
 
 **Escopo:**
 - Migrações `tuition_plans` e `invoices` com RLS e testes.
@@ -152,18 +172,20 @@ Regras:
 - Rodar o job duas vezes no mesmo dia gera exatamente uma cobrança por aluno ativo por mês.
 - Testes cobrem desconto, bolsa integral, aluno inativo e mudança de valor no meio do mês (vale a partir do mês seguinte).
 
-## 9. Painel financeiro e baixa manual
+## 10. Painel financeiro, baixa manual e exportação de dados
 
 **Escopo:**
 - Painel do mês: esperado, recebido, pendente, atrasado, com valores e quantidades.
 - Lista de cobranças filtrável por status e turma; a lista de atrasados mostra dias de atraso e telefone do responsável.
 - "Marcar como pago por fora" (dinheiro, Pix direto): vira `paid_manual`, sem taxa.
 - Cancelar cobrança.
+- **Exportar dados:** um botão que baixa planilhas (CSV) com alunos, responsáveis, turmas e cobranças da escola. Os dados são da escola e ela leva quando quiser.
 
 **Pronto quando:**
 - Os números do painel batem com a soma das cobranças, provado por teste.
+- A exportação traz só dados da própria escola (teste) e abre certo no Excel e no Google Sheets (acentos e vírgula decimal).
 
-## 10. ⚠️ Interface de pagamento, provedor fake e webhook
+## 11. ⚠️ Interface de pagamento, provedor fake e webhook
 
 **Escopo:**
 - Interface `PaymentProvider` (ver `docs/arquitetura.md`).
@@ -177,26 +199,27 @@ Regras:
 - O mesmo webhook enviado duas vezes não processa duas vezes (teste).
 - Webhook com assinatura inválida é recusado (teste).
 
-## 11. ⚠️ Provedor real em sandbox: Pix comum
+## 12. ⚠️ Provedor real em sandbox: Pix comum
 
 **Bloqueada até o provedor ser escolhido.**
 
 **Escopo:** implementar `PaymentProvider` para o provedor escolhido em sandbox: conta por escola, cobrança Pix, webhook, split da nossa taxa.
 
-**Pronto quando:** o fluxo da tarefa 10 funciona contra o sandbox do provedor, com testes de contrato.
+**Pronto quando:** o fluxo da tarefa 11 funciona contra o sandbox do provedor, com testes de contrato.
 
-## 12. ⚠️ Pix Automático
+## 13. ⚠️ Pix Automático
 
-**Bloqueada até a tarefa 11.**
+**Bloqueada até a tarefa 12.**
 
 **Escopo:**
 - Primeira cobrança do responsável oferece "pagar e ativar o débito automático".
 - Tabela `recurring_authorizations`, job `charge-recurring`, tratamento de autorização recusada ou cancelada (volta para Pix comum).
 - Painel mostra, por turma, quantos responsáveis estão no automático.
+- **Elegibilidade:** só empresa (CNPJ) pode receber por Pix Automático, e alguns provedores exigem CNPJ com 6 meses ou mais (confirmar a regra do provedor escolhido). Escola que não se encaixa não vê a opção quebrada: fica no Pix comum com lembretes, e o painel explica em uma frase o que falta para ativar.
 
 **Pronto quando:** em sandbox, um responsável autoriza uma vez e a cobrança do mês seguinte é paga sem ação dele.
 
-## 13. Notificações e lembretes de cobrança
+## 14. Notificações e lembretes de cobrança
 
 **Escopo:**
 - Interface `NotificationSender` com `FakeNotificationSender`.
@@ -208,7 +231,7 @@ Regras:
 
 **Pronto quando:** com o sender fake, uma cobrança gera exatamente os lembretes previstos, sem duplicar, e pagamento confirmado interrompe os lembretes.
 
-## 14. Chamada rápida
+## 15. Chamada rápida
 
 **Escopo:**
 - Migrações `sessions` e `attendance` com RLS e testes.
@@ -219,29 +242,30 @@ Regras:
 
 **Pronto quando:** chamada de uma turma de 15 alunos em menos de 30 segundos. Funciona com conexão ruim (salva e sincroniza quando voltar a internet).
 
-## 15. Comunicados
+## 16. Comunicados
 
 **Escopo:** escrever comunicado para uma ou mais turmas ou para a escola toda; envio pelo `NotificationSender`; histórico.
 
 **Pronto quando:** comunicado chega (no sender fake) a todos os responsáveis das turmas escolhidas, uma vez por responsável mesmo com dois filhos.
 
-## 16. Página do responsável e consentimento LGPD
+## 17. Página do responsável, cor da escola e consentimento LGPD
 
 **Escopo:**
 - Link pessoal por responsável, com token seguro e expirável, enviado nas notificações.
 - Página web (sem instalar nada): cobranças abertas com Pix copia e cola e QR Code, histórico de pagamentos, presença do filho no mês.
+- Em Configurações, o dono escolhe a cor da escola e envia o escudo (opcional). A página do responsável usa o `SchoolThemeProvider` da tarefa 3; sem cor escolhida, usa o azul padrão. Rodapé discreto "feito com FUTFuture".
 - No primeiro acesso, aceite dos termos e da política de privacidade, gravado em `consents`.
 - Textos de termos e privacidade como rascunho, marcados para revisão de advogado.
 
-**Pronto quando:** um responsável abre o link no celular, aceita os termos e paga (no provedor fake) em menos de 1 minuto. Link de um responsável não mostra nada de outro (teste).
+**Pronto quando:** um responsável abre o link no celular, aceita os termos e paga (no provedor fake) em menos de 1 minuto. Link de um responsável não mostra nada de outro (teste). Com uma cor de escola clara (ex.: amarelo), o texto do botão continua legível (teste).
 
-## 17. Onboarding completo em 3 passos
+## 18. Onboarding completo em 3 passos
 
 **Escopo:** juntar as peças num fluxo guiado: (1) nome e telefone da escola, (2) importar ou adicionar alunos, (3) definir a mensalidade padrão e o dia de vencimento. Ao final, mostrar "suas cobranças de [mês] estão prontas" com a lista. Tudo pulável; nada bloqueia o uso do resto do app.
 
 **Pronto quando:** uma pessoa que nunca viu o app sai do cadastro com alunos e cobranças geradas em menos de 10 minutos.
 
-## 18. Testes E2E do fluxo principal
+## 19. Testes E2E do fluxo principal
 
 **Escopo:** Playwright na versão web: criar conta → criar escola → importar planilha de exemplo → definir mensalidade → gerar cobranças → responsável paga pelo link (provedor fake) → painel mostra recebido.
 

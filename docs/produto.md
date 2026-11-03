@@ -10,7 +10,7 @@ Sistema de gestão para escolinhas esportivas que faz a escola receber as mensal
 - **Treinador**: faz a chamada e se comunica com a turma.
 - **Responsável (pai, mãe)**: paga a mensalidade e acompanha o filho.
 
-Primeiro mercado: futebol, futsal e fut7 na Grande São Paulo.
+Primeiro mercado: futebol, futsal e fut7 em Taubaté e no Vale do Paraíba (São José dos Campos, Jacareí, Pindamonhangaba, Caçapava), onde o Lucas tem contatos no futebol de base.
 
 ## O problema
 
@@ -20,7 +20,12 @@ Primeiro mercado: futebol, futsal e fut7 na Grande São Paulo.
 
 ## Concorrência
 
-O principal concorrente é o AppFUT: completo, gratuito para a gestão, cobra R$ 2,15 a R$ 2,50 por Pix recebido. Mas a maioria das escolas cadastradas não chega a usar de verdade, e eles quase não têm presença em São Paulo. As lacunas que encontramos viraram nossos diferenciais.
+- **AppFUT:** feito para escolinha, completo, gratuito para a gestão, cobra R$ 2,15 a R$ 2,50 por Pix recebido. A maioria das escolas cadastradas não chega a usar de verdade, não tem Pix Automático e quase não tem presença no estado de SP.
+- **Next Fit:** sistema grande e genérico para academias, studios, lutas e escolas de esportes (mais de 18 mil negócios, muito investimento e influenciadores). Já tem cobrança recorrente, Pix Automático, WhatsApp e IA. Foi pensado para o aluno adulto que usa o próprio app; para escolinha de criança, não mostra cadastro de responsável nem nada específico de futebol.
+
+O maior concorrente de todos ainda é o caderno, a planilha e o WhatsApp.
+
+**Onde ganhamos:** foco total em escolinha de criança (o responsável é o usuário principal, o treinador faz a chamada), simplicidade, coisas de futebol (categorias, campeonatos) e implantação presencial feita por quem conhece o futebol de base da região. Pix Automático é o mínimo esperado, não diferencial.
 
 **Regra:** paridade de funcionalidades com o AppFUT ao longo das fases, sem copiar código, textos, telas, nome ou marca. Identidade própria.
 
@@ -34,7 +39,10 @@ O principal concorrente é o AppFUT: completo, gratuito para a gestão, cobra R$
 | Cadeia de pré-requisitos antes de usar | **Onboarding em 3 passos**: nome da escola, alunos, mensalidade |
 | Menu com 30 itens no primeiro dia | **Modo Essencial** com poucos itens; o resto aparece quando o dono ativa |
 | Não cria escola pelo app | Cadastro completo pelo celular |
-| Nenhuma presença em SP | Implantação presencial nas primeiras escolinhas |
+| Aluno adulto confirmando presença no app (Next Fit) | **Treinador faz a chamada** em segundos; o pai só acompanha |
+| Sem identidade da escola | **Cor e escudo da escola** nas telas do pai |
+| Sistema que prende os dados | **Exportar tudo em planilha** quando quiser |
+| Ninguém presente na região | **Implantação presencial** nas primeiras escolinhas do Vale do Paraíba |
 
 ## Decisões de produto já tomadas
 
@@ -44,19 +52,29 @@ O principal concorrente é o AppFUT: completo, gratuito para a gestão, cobra R$
   - Pai e aluno veem só a sequência e a meta do próprio filho. Ranking da turma só para a escola.
   - Presença marcada pelo treinador na chamada. A plataforma lembra o treinador e avisa o dono quando a chamada não foi feita.
   - Prêmios definidos e pagos pela escola ou patrocinador, nunca pela plataforma.
-- **Campeonatos (Fase 3):** inscrição de atletas por planilha padronizada e validação automática de idade por categoria.
+- **Campeonatos (Fase 3):** inscrição de atletas por planilha padronizada e validação automática de idade por categoria. Ideia a validar: organizar ou digitalizar uma copa regional como porta de entrada para conhecer todas as escolinhas da região.
+- **Pix Automático só para escola com CNPJ.** É regra do Banco Central (o recebedor precisa ser empresa), e alguns provedores exigem CNPJ com 6 meses. Escola no CPF usa Pix comum com lembretes, e isso precisa ser bom também.
 
 ## Modelo de receita (hipótese a validar)
 
 - Sem mensalidade fixa para a escola.
 - Taxa por mensalidade recebida (hipótese: R$ 1,99), com lembretes por WhatsApp incluídos.
 - Implantação gratuita para as 10 primeiras escolas.
+- Conta de referência: uma escola com 60 alunos rende uns R$ 120 por mês. Validar nas entrevistas se faz sentido somar uma mensalidade fixa pequena.
+
+## Critério para continuar (validação)
+
+Nas primeiras 4 a 6 semanas, conversar com 25 a 30 donos de escolinha da região.
+
+- **Seguir com força** se pelo menos 5 aceitarem ser piloto e 3 disserem que pagariam.
+- **Repensar** se menos de 3 em 25 mostrarem interesse de verdade.
+- Perguntas que não podem faltar: o que usa hoje, por que não o Next Fit ou o AppFUT, quanto pagaria, e se a escola tem CNPJ (e há quanto tempo).
 
 ## Fases
 
 | Fase | Conteúdo | Portão para a próxima |
 | --- | --- | --- |
-| 1 · Essencial | Escola, turmas, alunos com importação, Pix Automático e Pix comum, avisos por WhatsApp, painel financeiro, chamada, comunicados, tela do pai sem instalar nada | 3 escolinhas piloto recebendo pelo sistema por 2 meses seguidos |
+| 1 · Essencial | Escola, turmas, alunos com importação, Pix Automático e Pix comum, avisos por WhatsApp, painel financeiro com exportação, chamada, comunicados, tela do pai sem instalar nada e com a cor da escola | 3 escolinhas piloto recebendo pelo sistema por 2 meses seguidos |
 | 2 · Rotina completa | Cobrança avulsa, matrícula por link, aulas experimentais, contratos, convocações, carteirinhas, site da escola, treinadores, sequência de presença | 20 escolinhas pagando, maioria das mensalidades no Pix Automático |
 | 3 · Rede | Campeonatos com importação e validação de idade, parcerias, eventos, loja, mapa, várias unidades | Organizadores de campeonato parceiros |
 | 4 · Inteligência e outros esportes | Ações prontas com IA, IA do treinador, planos por frequência (vôlei, beach tennis, natação) | |

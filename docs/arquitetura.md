@@ -40,7 +40,7 @@ Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at tim
 
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
-| `schools` | `name`, `document` (CPF ou CNPJ, só dígitos, opcional no início), `document_type` (`cpf`/`cnpj`), `phone`, `city`, `state`, `timezone` (padrão `America/Sao_Paulo`), `payment_account_id` (conta no provedor, nulo até ativar) | Criada no passo 1 do onboarding |
+| `schools` | `name`, `document` (CPF ou CNPJ, só dígitos, opcional no início), `document_type` (`cpf`/`cnpj`), `phone`, `city`, `state`, `timezone` (padrão `America/Sao_Paulo`), `brand_color` (hex, opcional), `logo_path` (Storage, opcional), `payment_account_id` (conta no provedor, nulo até ativar) | Criada no passo 1 do onboarding |
 | `school_members` | `school_id`, `user_id` (auth.users), `role` (`owner`/`admin`/`coach`) | Base de todas as políticas RLS. Único por (`school_id`, `user_id`) |
 
 ### Turmas, alunos e responsáveis
@@ -171,6 +171,7 @@ Mesmo padrão dos pagamentos: interface `NotificationSender` com `FakeNotificati
 
 ## Decisões em aberto
 
-- Provedor de pagamento: aguardando propostas (Asaas, Efí, Woovi). Tarefa 10 depende disso.
+- Provedor de pagamento: aguardando propostas (Asaas, Efí, Woovi). A tarefa 12 depende disso. Perguntar a cada um a regra de CNPJ para o Pix Automático.
 - Provedor de WhatsApp: escolher junto com o de pagamento.
 - Hospedagem da API: decidir na tarefa 1 (opções: Render, Railway, Fly.io).
+- Pix Automático só para escola com CNPJ (`document_type = cnpj`); a regra exata de tempo de CNPJ depende do provedor.
