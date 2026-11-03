@@ -255,6 +255,7 @@ Regras:
 - Link pessoal por responsável, com token seguro e expirável, enviado nas notificações.
 - Página web (sem instalar nada): cobranças abertas com Pix copia e cola e QR Code, histórico de pagamentos, presença do filho no mês.
 - Em Configurações, o dono escolhe a cor da escola e envia o escudo (opcional). A página do responsável usa o `SchoolThemeProvider` da tarefa 3; sem cor escolhida, usa o azul padrão. Rodapé discreto "feito com FUTFuture".
+- Cor da escola muito clara (ex.: amarelo): o texto já fica legível (`pickOnColor`), mas o botão some sobre o fundo branco. Quando o contraste entre `school` e `surface-raised` for menor que 3:1, o botão principal e o cabeçalho ganham borda em `border-strong` (teste com #FACC15).
 - No primeiro acesso, aceite dos termos e da política de privacidade, gravado em `consents`.
 - Textos de termos e privacidade como rascunho, marcados para revisão de advogado.
 
