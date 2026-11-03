@@ -27,6 +27,8 @@ Primeiro mercado: futebol, futsal e fut7 em Taubaté e no Vale do Paraíba (São
 
 - **Canchero:** focado em escolinha de futebol, lançando agora (nov/2026, cerca de 200 seguidores, ligado a uma agência de marketing). Promete alunos e responsáveis, turmas, quadras, cobranças, avaliação técnica e comportamental, e horas dos professores para pagamento. Teste grátis de 7 dias, o que sugere mensalidade fixa. Mesmo discurso de "gestão de quem entende de campo".
 
+- **LEP (lepapp.com.br):** empresa de **Lorena (SP), no Vale do Paraíba**. App genérico de agendamento e cobrança (barbearia, clínica, academia, aula particular, escola de esportes), com 10 mil+ downloads e nota 4,9. Tem cobrança automática por WhatsApp, Pix, cartão e boleto, split para professores, turmas, presença e mensalidades, além de um app de torneios (LEP Torneios). **Pelo menos 2 escolinhas de Taubaté já usam** (depoimentos vistos em nov/2026). É o concorrente mais relevante para o nosso primeiro mercado.
+
 O maior concorrente de todos ainda é o caderno, a planilha e o WhatsApp.
 
 Dois sistemas grandes, com dinheiro, atendem "escolas de esportes" mas não se especializaram em escolinha de criança. Isso pode ser uma brecha ou um sinal de que o segmento paga pouco. As entrevistas precisam responder qual dos dois.
@@ -74,7 +76,7 @@ Nas primeiras 4 a 6 semanas, conversar com 25 a 30 donos de escolinha da região
 
 - **Seguir com força** se pelo menos 5 aceitarem ser piloto e 3 disserem que pagariam.
 - **Repensar** se menos de 3 em 25 mostrarem interesse de verdade.
-- Perguntas que não podem faltar: o que usa hoje, por que não o Next Fit, o Tecnofit, o AppFUT ou o Canchero; se avaliação técnica do aluno e controle de horas dos professores fazem falta, quanto pagaria, e se a escola tem CNPJ (e há quanto tempo).
+- Perguntas que não podem faltar: o que usa hoje, por que não o LEP, o Next Fit, o Tecnofit, o AppFUT ou o Canchero; se avaliação técnica do aluno e controle de horas dos professores fazem falta, quanto pagaria, e se a escola tem CNPJ (e há quanto tempo).
 
 ## Fases
 
