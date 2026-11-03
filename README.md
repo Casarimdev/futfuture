@@ -25,6 +25,7 @@ A API sobe em `http://localhost:3333` (teste com `/health`) e o app na web em `h
 | `CLAUDE.md` | Regras do projeto para o Claude Code (e para qualquer pessoa que for codar) |
 | `docs/produto.md` | O que estamos construindo, para quem e por quê |
 | `docs/arquitetura.md` | Estrutura, modelo de dados, isolamento por escola, pagamentos |
+| `docs/entrevistas.md` | Registro das conversas de validação com escolinhas |
 | `docs/design-system.md` | Cores, fontes, componentes e voz do produto |
 | `design/tokens.json` | Valores do design system (fonte da verdade do tema) |
 | `docs/fase-1-tarefas.md` | Tarefas da Fase 1, em ordem, com critério de pronto |
