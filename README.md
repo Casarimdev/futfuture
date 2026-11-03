@@ -10,9 +10,13 @@ Gestão de escolinhas esportivas: turmas, alunos, mensalidades no Pix Automátic
 
 ```bash
 pnpm install
+pnpm supabase login
+pnpm supabase link --project-ref <id-do-projeto-de-dev>
 pnpm db:migrate
 pnpm dev
 ```
+
+A API sobe em `http://localhost:3333` (teste com `/health`) e o app na web em `http://localhost:8081`.
 
 ## Documentação
 
