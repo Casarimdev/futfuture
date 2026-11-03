@@ -97,6 +97,7 @@ Regras:
 - Supabase Auth com e-mail e senha, e recuperação de senha.
 - Telas: criar conta, entrar, esqueci a senha. Textos em português.
 - Sessão persistente no app.
+- O Expo só lê o `.env` da pasta `apps/app`, e o nosso fica na raiz. Fazer as variáveis `EXPO_PUBLIC_` do `.env` da raiz chegarem ao app sem duplicar o arquivo e sem nunca levar a `SUPABASE_SECRET_KEY` para o app.
 - Após o login: sem escola → onboarding (tarefa 5); com escola → início.
 - Middleware na API que valida o token e cria o cliente Supabase com o token do usuário.
 
