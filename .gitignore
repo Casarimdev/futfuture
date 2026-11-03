@@ -24,3 +24,10 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+
+# expo / metro
+apps/app/expo-env.d.ts
+apps/app/ios/
+apps/app/android/
+.metro-health-check*
+*.tsbuildinfo
