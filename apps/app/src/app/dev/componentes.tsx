@@ -1,0 +1,204 @@
+import { Redirect } from 'expo-router';
+import { CalendarCheck, House, Settings, Users, Wallet } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import {
+  Button,
+  Card,
+  ListRow,
+  Money,
+  Screen,
+  StatusChip,
+  TabBar,
+  Text,
+  TextField,
+  type InvoiceStatus,
+  type TabBarItem,
+} from '../../components';
+import { SchoolThemeProvider, ThemeProvider, useTheme, type ColorScheme } from '../../theme';
+import { sampleSchoolColors } from '../../theme/devSamples';
+
+// Catálogo dos componentes-base nos dois temas. Só existe em desenvolvimento.
+export default function ComponentCatalogRoute() {
+  if (!__DEV__) {
+    return <Redirect href="/" />;
+  }
+  return <ComponentCatalog />;
+}
+
+// Largura de um celular pequeno: na web larga as duas colunas ficam lado a lado; no celular, uma embaixo da outra.
+const COLUMN_MIN_WIDTH = 320;
+
+const statuses: InvoiceStatus[] = ['paid', 'paid_manual', 'pending', 'overdue', 'cancelled'];
+
+const tabs: TabBarItem[] = [
+  { key: 'inicio', label: 'Início', Icon: House },
+  { key: 'alunos', label: 'Alunos', Icon: Users },
+  { key: 'chamada', label: 'Chamada', Icon: CalendarCheck },
+  { key: 'financeiro', label: 'Financeiro', Icon: Wallet },
+  { key: 'ajustes', label: 'Ajustes', Icon: Settings },
+];
+
+function ComponentCatalog() {
+  const theme = useTheme();
+  return (
+    <Screen>
+      <Text variant="title" accessibilityRole="header">
+        Componentes
+      </Text>
+      <View style={[styles.columns, { gap: theme.space[4] }]}>
+        {(['light', 'dark'] as const).map((scheme) => (
+          <ThemeProvider key={scheme} scheme={scheme}>
+            <ThemeColumn scheme={scheme} />
+          </ThemeProvider>
+        ))}
+      </View>
+    </Screen>
+  );
+}
+
+function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
+  const theme = useTheme();
+  const [activeTab, setActiveTab] = useState('inicio');
+  const [name, setName] = useState('');
+
+  return (
+    <View
+      style={[
+        styles.column,
+        {
+          backgroundColor: theme.colors.surface,
+          borderRadius: theme.radius.lg,
+          padding: theme.space[4],
+          gap: theme.space[6],
+        },
+      ]}
+    >
+      <Text variant="heading" accessibilityRole="header">
+        {scheme === 'light' ? 'Tema claro' : 'Tema escuro'}
+      </Text>
+
+      <Section title="Tipografia">
+        <Text variant="displayXl">44</Text>
+        <Text variant="displayLg">12 treinos</Text>
+        <Text variant="displayMd">R$ 150</Text>
+        <Text variant="title">Título da tela</Text>
+        <Text variant="heading">Título de cartão</Text>
+        <Text>Texto corrido em body, nunca abaixo de 16.</Text>
+        <Text variant="bodyStrong">Nome em lista</Text>
+        <Text variant="label">Rótulo de campo</Text>
+        <Text variant="caption" color="inkMuted">
+          sexta, 18h
+        </Text>
+        <Text variant="micro" color="inkMuted">
+          Rótulo da navegação
+        </Text>
+      </Section>
+
+      <Section title="Botões">
+        <Button label="Cobrar" onPress={() => undefined} />
+        <Button label="Ver alunos" variant="secondary" onPress={() => undefined} />
+        <Button label="Cobrar" disabled onPress={() => undefined} />
+        <Button label="Cobrar" loading onPress={() => undefined} />
+      </Section>
+
+      <Section title="Status de cobrança">
+        <View style={[styles.wrap, { gap: theme.space[2] }]}>
+          {statuses.map((status) => (
+            <StatusChip key={status} status={status} />
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Cartão e lista">
+        <Card>
+          <Text variant="heading">Sub-11 · terça e quinta</Text>
+          <View>
+            <ListRow
+              title="Ana Souza Teste"
+              detail="Vence 10 de novembro"
+              right={<StatusChip status="paid" />}
+            />
+            <ListRow
+              title="Bruno Lima Teste"
+              detail="Vence 10 de novembro"
+              right={<StatusChip status="pending" />}
+            />
+            <ListRow
+              title="Caio Rocha Teste"
+              detail="Venceu 5 de novembro"
+              right={<Money cents={15000} />}
+              divider={false}
+            />
+          </View>
+        </Card>
+      </Section>
+
+      <Section title="Campos">
+        <TextField
+          label="Nome do aluno"
+          value={name}
+          onChangeText={setName}
+          placeholder="Ex.: Ana Souza"
+        />
+        <TextField
+          label="Telefone do responsável"
+          defaultValue="1299"
+          keyboardType="phone-pad"
+          error="Esse telefone está incompleto. Confira o DDD e tente de novo."
+        />
+      </Section>
+
+      <Section title="Dinheiro">
+        <Text variant="caption" color="inkMuted">
+          Recebido em novembro
+        </Text>
+        <Money cents={1250000} variant="displayXl" />
+        <Money cents={15000} />
+      </Section>
+
+      <Section title="Barra de navegação">
+        <TabBar items={tabs} activeKey={activeTab} onChange={setActiveTab} />
+      </Section>
+
+      <Section title="Cor da escola (telas do responsável)">
+        {(['light', 'dark'] as const).map((sample) => (
+          <SchoolThemeProvider key={sample} schoolColor={sampleSchoolColors[sample]}>
+            <SchoolSample />
+          </SchoolThemeProvider>
+        ))}
+      </Section>
+    </View>
+  );
+}
+
+function SchoolSample() {
+  const theme = useTheme();
+  return (
+    <Card>
+      <Text variant="caption" color="inkMuted">
+        {`Escola com a cor ${theme.colors.school}`}
+      </Text>
+      <Money cents={15000} variant="displayLg" />
+      <Button label="Pagar com Pix" onPress={() => undefined} />
+    </Card>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: theme.space[3] }}>
+      <Text variant="label" color="inkMuted">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  columns: { flexDirection: 'row', flexWrap: 'wrap' },
+  column: { flexGrow: 1, flexBasis: COLUMN_MIN_WIDTH },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap' },
+});

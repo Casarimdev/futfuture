@@ -1,18 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Screen, Text } from '../components';
 
-// Tela provisória. Cores, fontes e tamanhos chegam com o tema (tarefa 3).
 export default function HomeScreen() {
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header">FUTFuture</Text>
-    </View>
+    <Screen>
+      <Text variant="displayLg" color="brand" accessibilityRole="header">
+        FUTFuture
+      </Text>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
