@@ -25,6 +25,8 @@ Primeiro mercado: futebol, futsal e fut7 em Taubaté e no Vale do Paraíba (São
 
 - **Tecnofit:** mesmo perfil do Next Fit (Curitiba, cerca de 10 mil clientes, forte em academias e box de cross, integração com o Wellhub). Tem Pix Automático. O app do aluno entra com o e-mail e o CPF do próprio aluno, ou seja, também é pensado para adulto.
 
+- **Canchero:** focado em escolinha de futebol, lançando agora (nov/2026, cerca de 200 seguidores, ligado a uma agência de marketing). Promete alunos e responsáveis, turmas, quadras, cobranças, avaliação técnica e comportamental, e horas dos professores para pagamento. Teste grátis de 7 dias, o que sugere mensalidade fixa. Mesmo discurso de "gestão de quem entende de campo".
+
 O maior concorrente de todos ainda é o caderno, a planilha e o WhatsApp.
 
 Dois sistemas grandes, com dinheiro, atendem "escolas de esportes" mas não se especializaram em escolinha de criança. Isso pode ser uma brecha ou um sinal de que o segmento paga pouco. As entrevistas precisam responder qual dos dois.
@@ -72,7 +74,7 @@ Nas primeiras 4 a 6 semanas, conversar com 25 a 30 donos de escolinha da região
 
 - **Seguir com força** se pelo menos 5 aceitarem ser piloto e 3 disserem que pagariam.
 - **Repensar** se menos de 3 em 25 mostrarem interesse de verdade.
-- Perguntas que não podem faltar: o que usa hoje, por que não o Next Fit, o Tecnofit ou o AppFUT, quanto pagaria, e se a escola tem CNPJ (e há quanto tempo).
+- Perguntas que não podem faltar: o que usa hoje, por que não o Next Fit, o Tecnofit, o AppFUT ou o Canchero; se avaliação técnica do aluno e controle de horas dos professores fazem falta, quanto pagaria, e se a escola tem CNPJ (e há quanto tempo).
 
 ## Fases
 
