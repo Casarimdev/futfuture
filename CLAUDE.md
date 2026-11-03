@@ -98,15 +98,21 @@ docs/
 
 ```bash
 pnpm install          # instala tudo
-pnpm dev              # sobe app e api em modo dev
-pnpm test             # todos os testes
-pnpm lint             # lint
-pnpm typecheck        # checagem de tipos
-pnpm db:migrate       # aplica migrações no Supabase de dev
-pnpm db:test          # testes de RLS
+pnpm dev              # sobe a API (http://localhost:3333) e o app na web (http://localhost:8081)
+pnpm test             # todos os testes (Vitest em api e shared, jest-expo no app)
+pnpm lint             # ESLint + checagem do Prettier
+pnpm format           # aplica o Prettier (docs .md e design/tokens.json ficam de fora)
+pnpm typecheck        # checagem de tipos em todos os pacotes
+pnpm db:migrate       # aplica supabase/migrations no projeto de dev linkado (supabase db push)
+pnpm db:test          # testes de RLS em supabase/tests contra o projeto de dev (lê o .env; fora do CI)
+pnpm supabase ...     # Supabase CLI do projeto (ex.: pnpm supabase link --project-ref <id>)
 ```
 
-(Os comandos são criados na tarefa 1. Atualize esta seção se mudarem.)
+Para rodar um pacote só: `pnpm --filter @futfuture/api test` (ou `@futfuture/app`, `@futfuture/shared`). No celular, rode `pnpm --filter @futfuture/app start` e leia o QR Code com o Expo Go.
+
+Dependências que rodam script de instalação precisam ser liberadas em `allowBuilds` no `pnpm-workspace.yaml`.
+
+(Atualize esta seção se os comandos mudarem.)
 
 ## Ambiente do desenvolvedor
 
