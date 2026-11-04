@@ -1,5 +1,11 @@
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 
@@ -7,7 +13,7 @@ interface ScreenProps {
   children: ReactNode;
   /** Rola o conteúdo quando passa da altura da tela. Padrão: sim. */
   scroll?: boolean;
-  /** Barra fixa acima do conteúdo que rola (ex.: TopBar). */
+  /** Barra presa no topo, na coluna do conteúdo (ex.: TopBar). */
   header?: ReactNode;
 }
 
@@ -15,37 +21,59 @@ interface ScreenProps {
  * Fundo `surface`, área segura e margem lateral `space-4`; entre seções, `space-6`.
  * Em tela mais larga que `size-content-max` (web no computador), o conteúdo fica centralizado
  * nessa largura; no celular ocupa a largura toda.
+ *
+ * O `header` (ex.: TopBar) fica na mesma coluna do conteúdo (mesma largura e mesmo recuo) e
+ * preso no topo enquanto o conteúdo rola por baixo; só então ganha a borda inferior.
  */
 export function Screen({ children, scroll = true, header }: ScreenProps) {
   const theme = useTheme();
+  const [scrolled, setScrolled] = useState(false);
   const content = {
-    padding: theme.space[4],
+    paddingHorizontal: theme.space[4],
+    paddingBottom: theme.space[4],
+    // Com a barra, o respiro de cima fica dentro dela (para valer também quando ela gruda no topo).
+    paddingTop: header ? 0 : theme.space[4],
     gap: theme.space[6],
     width: '100%' as const,
     maxWidth: theme.size.contentMax,
     alignSelf: 'center' as const,
   };
+  const headerBar = header ? (
+    <View
+      testID="screen-header"
+      style={{
+        backgroundColor: theme.colors.surface,
+        paddingVertical: theme.space[2],
+        borderBottomWidth: theme.line.border,
+        // A borda existe sempre (nada pula); só aparece com o conteúdo rolado por baixo.
+        borderBottomColor: scrolled ? theme.colors.border : theme.colors.surface,
+      }}
+    >
+      {header}
+    </View>
+  ) : null;
+
+  function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    const next = event.nativeEvent.contentOffset.y > 0;
+    if (next !== scrolled) setScrolled(next);
+  }
+
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
-      {header ? (
-        <View
-          style={{
-            paddingHorizontal: theme.space[4],
-            paddingTop: theme.space[2],
-            width: '100%',
-            maxWidth: theme.size.contentMax,
-            alignSelf: 'center',
-          }}
-        >
-          {header}
-        </View>
-      ) : null}
       {scroll ? (
-        <ScrollView contentContainerStyle={content} testID="screen-content">
+        <ScrollView
+          contentContainerStyle={content}
+          testID="screen-content"
+          stickyHeaderIndices={header ? [0] : undefined}
+          onScroll={header ? handleScroll : undefined}
+          scrollEventThrottle={16}
+        >
+          {headerBar}
           {children}
         </ScrollView>
       ) : (
         <View style={[styles.fill, content]} testID="screen-content">
+          {headerBar}
           {children}
         </View>
       )}

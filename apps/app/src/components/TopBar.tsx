@@ -40,12 +40,7 @@ export function TopBar({ title, fallbackHref = '/inicio', action }: TopBarProps)
   }
 
   return (
-    <View
-      style={[
-        styles.bar,
-        { backgroundColor: theme.colors.surface, gap: theme.space[2], minHeight: theme.size.touch },
-      ]}
-    >
+    <View style={[styles.bar, { gap: theme.space[2], minHeight: theme.size.touch }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Voltar"
@@ -56,7 +51,12 @@ export function TopBar({ title, fallbackHref = '/inicio', action }: TopBarProps)
         style={[
           styles.center,
           touch,
-          { borderRadius: theme.radius.md },
+          {
+            borderRadius: theme.radius.md,
+            // A área de toque passa do ícone; a margem negativa põe a seta (o desenho) na mesma
+            // linha da borda esquerda do conteúdo.
+            marginLeft: -(theme.size.touch - theme.size.icon) / 2,
+          },
           focusRing(theme, backFocused),
         ]}
       >

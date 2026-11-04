@@ -106,4 +106,29 @@ describe('DayPicker', () => {
     );
     expect(screen.getByText('Escolha pelo menos um dia de treino.')).toBeOnTheScreen();
   });
+
+  it('grade de larguras iguais: os chips da segunda linha têm a largura dos da primeira', async () => {
+    await renderWithTheme(<DayPicker label="Dias de treino" value={[1]} onChange={jest.fn()} />);
+
+    // 4 colunas e 3 vãos de space-2 (8): (344 - 24) / 4 = 80.
+    await fireEvent(screen.getByTestId('day-grid'), 'layout', {
+      nativeEvent: { layout: { width: 344, height: 100, x: 0, y: 0 } },
+    });
+    const widths = screen
+      .getAllByRole('checkbox')
+      .map((chip) => StyleSheet.flatten(chip.props.style).width);
+    expect(widths).toEqual([80, 80, 80, 80, 80, 80, 80]);
+  });
+
+  it('conteúdo do chip centralizado na vertical, marcado ou não', async () => {
+    await renderWithTheme(<DayPicker label="Dias de treino" value={[1]} onChange={jest.fn()} />);
+
+    for (const name of ['segunda-feira', 'terça-feira']) {
+      expect(chipStyle(name)).toMatchObject({
+        alignItems: 'center',
+        alignContent: 'center',
+        justifyContent: 'center',
+      });
+    }
+  });
 });
