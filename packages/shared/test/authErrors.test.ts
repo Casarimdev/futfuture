@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   authErrorMessage,
+  PASSWORD_RULE_MESSAGE,
   isPasswordResetDeliveryError,
   NETWORK_ERROR_MESSAGE,
   UNKNOWN_ERROR_MESSAGE,
@@ -25,6 +26,10 @@ describe('authErrorMessage', () => {
     const message = authErrorMessage({ code });
     expect(message).not.toBe(UNKNOWN_ERROR_MESSAGE);
     expect(message).not.toMatch(/token|webhook|jwt|otp/i);
+  });
+
+  it('senha fraca recusada pelo Supabase vira a mesma dica do campo', () => {
+    expect(authErrorMessage({ code: 'weak_password', status: 422 })).toBe(PASSWORD_RULE_MESSAGE);
   });
 
   it('reconhece falta de internet', () => {

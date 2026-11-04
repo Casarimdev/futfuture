@@ -1,3 +1,5 @@
+import { PASSWORD_RULE_MESSAGE } from './auth';
+
 /** O que o Supabase Auth devolve num erro (`AuthError`): sem depender da biblioteca aqui. */
 export interface AuthErrorLike {
   code?: string;
@@ -10,8 +12,8 @@ const messages: Record<string, string> = {
   user_already_exists:
     'Já existe uma conta com esse e-mail. Toque em "Entrar" ou recupere a senha.',
   email_exists: 'Já existe uma conta com esse e-mail. Toque em "Entrar" ou recupere a senha.',
-  weak_password:
-    'Essa senha é fácil de adivinhar. Use pelo menos 8 caracteres, misturando letras e números.',
+  // A senha não segue a regra do painel (tamanho, letras e números): a mesma dica do campo.
+  weak_password: PASSWORD_RULE_MESSAGE,
   same_password: 'A nova senha precisa ser diferente da anterior.',
   email_not_confirmed: 'Falta confirmar seu e-mail. Digite o código que enviamos.',
   otp_expired: 'Esse código não vale mais. Peça um novo e tente de novo.',

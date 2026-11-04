@@ -1,5 +1,7 @@
-import { PASSWORD_RESET_SENT_MESSAGE } from '@futfuture/shared';
+import { PASSWORD_RESET_SENT_MESSAGE, PASSWORD_RULE_MESSAGE } from '@futfuture/shared';
 import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { StyleSheet } from 'react-native';
+import { createTheme } from '../src/theme';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
@@ -82,15 +84,42 @@ describe('Entrar', () => {
 });
 
 describe('Criar conta', () => {
-  it('recusa senha curta', async () => {
+  it('mostra a regra da senha embaixo do campo', async () => {
+    await renderApp('/criar-conta');
+
+    expect(await screen.findByText(PASSWORD_RULE_MESSAGE)).toBeOnTheScreen();
+  });
+
+  it.each(['1234', 'senhasemnumero'])(
+    'recusa a senha %j sem chamar o servidor',
+    async (password) => {
+      await renderApp('/criar-conta');
+
+      await fill('E-mail', 'dono@escolinha.test');
+      await fill('Senha', password);
+      await press('Criar conta');
+
+      // Vira erro (em vermelho) no lugar da dica, com o mesmo texto.
+      expect(screen.getAllByText(PASSWORD_RULE_MESSAGE)).toHaveLength(1);
+      const message = screen.getByText(PASSWORD_RULE_MESSAGE);
+      expect(StyleSheet.flatten(message.props.style).color).toBe(createTheme().colors.danger);
+      expect(supabase.auth.signUp).not.toHaveBeenCalled();
+    },
+  );
+
+  it('senha fraca recusada pelo Supabase mostra a mesma regra', async () => {
+    supabase.auth.signUp.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: authError('weak_password', 422),
+    } as never);
     await renderApp('/criar-conta');
 
     await fill('E-mail', 'dono@escolinha.test');
-    await fill('Senha', '1234');
+    await fill('Senha', 'bola1234');
     await press('Criar conta');
 
-    expect(screen.getByText('A senha precisa ter pelo menos 8 caracteres.')).toBeOnTheScreen();
-    expect(supabase.auth.signUp).not.toHaveBeenCalled();
+    // Dica do campo + mensagem do formulário.
+    expect(await screen.findAllByText(PASSWORD_RULE_MESSAGE)).toHaveLength(2);
   });
 
   it('com a confirmação desligada, cria e vai para o onboarding', async () => {
@@ -189,6 +218,8 @@ describe('Esqueci a senha', () => {
     });
     const app = await renderApp('/esqueci-a-senha');
     await requestCode('dono@escolinha.test');
+    // Passo 2: a regra da senha aparece embaixo do campo.
+    expect(await screen.findByText(PASSWORD_RULE_MESSAGE)).toBeOnTheScreen();
 
     await fill('Código', '654321');
     await fill('Senha nova', 'nova-senha-1');
@@ -217,7 +248,7 @@ describe('Esqueci a senha', () => {
     await requestCode('dono@escolinha.test');
 
     await fill('Código', '654321');
-    await fill('Senha nova', 'mesma-senha');
+    await fill('Senha nova', 'mesma-senha-1');
     await press('Salvar senha nova');
 
     expect(
