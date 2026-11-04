@@ -26,3 +26,19 @@ export {
   PASSWORD_RESET_SENT_MESSAGE,
   type AuthErrorLike,
 } from './authErrors';
+export {
+  BRAZIL_STATES,
+  PHONE_INVALID_MESSAGE,
+  toBrazilE164,
+  phoneSchema,
+  stateSchema,
+  createSchoolSchema,
+  type CreateSchoolInput,
+  type CreateSchoolData,
+} from './school';
+export {
+  ALREADY_OWNER_HINT,
+  isAlreadyOwnerError,
+  createSchoolErrorMessage,
+  type DbErrorLike,
+} from './schoolErrors';
