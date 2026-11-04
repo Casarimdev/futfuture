@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { healthResponseSchema } from '@futfuture/shared';
 import { buildApp } from '../src/app';
+import { fakeAuth } from './fakeAuth';
 
 describe('GET /health', () => {
-  const app = buildApp();
+  const app = buildApp({ auth: fakeAuth() });
 
   afterAll(async () => {
     await app.close();
