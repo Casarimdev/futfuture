@@ -10,6 +10,9 @@ describe('catálogo /dev/componentes', () => {
     // 5 chips na seção de status em cada tema
     expect(screen.getAllByLabelText('Status: Atrasado')).toHaveLength(2);
     expect(screen.getAllByText('Pagar com Pix')).toHaveLength(4);
+    // Barra superior e dias da semana, nos dois temas
+    expect(screen.getAllByRole('button', { name: 'Voltar' })).toHaveLength(4);
+    expect(screen.getAllByRole('checkbox', { name: 'segunda-feira' })).toHaveLength(4);
   });
 
   it('troca o item ativo da barra de navegação', async () => {

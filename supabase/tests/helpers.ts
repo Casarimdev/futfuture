@@ -115,3 +115,52 @@ export async function adminGetMembers(schoolId: string): Promise<Member[]> {
 
 /** Código do Postgres para "permission denied" / violação de RLS. */
 export const PERMISSION_DENIED = '42501';
+
+export interface ClassGroup {
+  id: string;
+  school_id: string;
+  name: string;
+  weekdays: number[];
+  start_time: string;
+  end_time: string;
+  category: string | null;
+  capacity: number | null;
+  active: boolean;
+}
+
+/** Turma válida com os campos obrigatórios; `overrides` troca o que o teste precisar. */
+export function classGroupRow(schoolId: string, overrides: Record<string, unknown> = {}) {
+  return {
+    school_id: schoolId,
+    name: 'Sub-9 (teste)',
+    weekdays: [1, 3],
+    start_time: '18:00',
+    end_time: '19:00',
+    ...overrides,
+  };
+}
+
+/** Cria uma turma com o token do usuário (passa pelo RLS). */
+export async function createClassGroup(
+  user: TestUser,
+  schoolId: string,
+  overrides: Record<string, unknown> = {},
+): Promise<ClassGroup> {
+  const { data, error } = await user.client
+    .from('class_groups')
+    .insert(classGroupRow(schoolId, overrides))
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as ClassGroup;
+}
+
+/** Lê uma turma sem RLS, para conferir que nada mudou. */
+export async function adminGetClassGroup(id: string): Promise<ClassGroup | null> {
+  const { data, error } = await admin.from('class_groups').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as ClassGroup | null;
+}
+
+/** Código do Postgres para violação de check. */
+export const CHECK_VIOLATION = '23514';

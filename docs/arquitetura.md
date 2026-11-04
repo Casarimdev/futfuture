@@ -59,7 +59,7 @@ Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at tim
 
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
-| `class_groups` | `name`, `weekdays smallint[]` (0 = domingo), `start_time`, `end_time`, `category` (texto livre, opcional), `capacity` (opcional), `active` | Categoria nunca é obrigatória |
+| `class_groups` | `name`, `weekdays smallint[]` (0 = domingo), `start_time`, `end_time` (`time`, no relógio da escola), `category` (texto livre, opcional), `capacity` (opcional, 1 a 999), `active` | Categoria nunca é obrigatória. Turma não se apaga pelo app, se arquiva (`active = false`): matrículas e chamadas apontam para ela. Dias válidos (`is_valid_weekdays`): 1 a 7, sem repetir. Fim sempre depois do início. Na tela, a semana começa na segunda |
 | `guardians` | `name`, `phone` (E.164, **obrigatório**), `email` (opcional), `document` (CPF, opcional), `user_id` (nulo até ter login) | Um responsável pode ter vários alunos |
 | `students` | `name`, `birth_date` (opcional), `guardian_id`, `document` (opcional), `active`, `notes` | Dados médicos ficam para a Fase 2, em tabela separada com acesso restrito |
 | `enrollments` | `student_id`, `class_group_id`, `start_date`, `end_date` (nulo = ativo) | Histórico de turmas do aluno |
