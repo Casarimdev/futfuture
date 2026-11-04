@@ -11,6 +11,7 @@ export {
   resetPasswordSchema,
   fieldErrors,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_RULE_MESSAGE,
   OTP_CODE_LENGTH,
   type SignInInput,
   type SignUpInput,

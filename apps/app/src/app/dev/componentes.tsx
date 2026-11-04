@@ -142,6 +142,11 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           placeholder="Ex.: Ana Souza"
         />
         <TextField
+          label="Senha"
+          secureTextEntry
+          hint="Use pelo menos 8 caracteres, com letras e números."
+        />
+        <TextField
           label="Telefone do responsável"
           defaultValue="1299"
           keyboardType="phone-pad"

@@ -4,7 +4,7 @@ import {
   fieldErrors,
   isPasswordResetDeliveryError,
   otpCodeSchema,
-  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULE_MESSAGE,
   PASSWORD_RESET_SENT_MESSAGE,
   resetPasswordSchema,
   type ResetPasswordInput,
@@ -159,7 +159,7 @@ export default function ForgotPasswordScreen() {
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
-        placeholder={`Pelo menos ${PASSWORD_MIN_LENGTH} caracteres`}
+        hint={PASSWORD_RULE_MESSAGE}
         onSubmitEditing={handleSavePassword}
       />
       <Button label="Salvar senha nova" onPress={handleSavePassword} loading={loading} />

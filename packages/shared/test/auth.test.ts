@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   fieldErrors,
+  PASSWORD_RULE_MESSAGE,
   otpCodeSchema,
   resetPasswordSchema,
   signInSchema,
@@ -13,14 +14,25 @@ describe('signUpSchema', () => {
     expect(result).toEqual({ email: 'dono@escolinha.test', password: 'bola-1234' });
   });
 
-  it('recusa senha com menos de 8 caracteres', () => {
-    const result = signUpSchema.safeParse({ email: 'dono@escolinha.test', password: '1234567' });
+  it('usa a mensagem combinada com o painel', () => {
+    expect(PASSWORD_RULE_MESSAGE).toBe('Use pelo menos 8 caracteres, com letras e números.');
+  });
+
+  it.each([
+    ['curta', 'bola123'],
+    ['só letras', 'bolabolabola'],
+    ['só números', '12345678'],
+    ['sem letra nem número', '!!!!!!!!'],
+  ])('recusa senha %s', (_case, password) => {
+    const result = signUpSchema.safeParse({ email: 'dono@escolinha.test', password });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(fieldErrors(result.error)).toEqual({
-        password: 'A senha precisa ter pelo menos 8 caracteres.',
-      });
+      expect(fieldErrors(result.error)).toEqual({ password: PASSWORD_RULE_MESSAGE });
     }
+  });
+
+  it.each(['bola1234', 'Escolinha2026', 'a1b2c3d4!'])('aceita %j', (password) => {
+    expect(signUpSchema.safeParse({ email: 'dono@escolinha.test', password }).success).toBe(true);
   });
 
   it('diz o que falta quando os campos estão vazios', () => {
@@ -66,7 +78,7 @@ describe('resetPasswordSchema', () => {
     const result = resetPasswordSchema.safeParse({
       email: 'dono@escolinha.test',
       code: '12',
-      password: 'curta',
+      password: 'curta1',
     });
     expect(result.success).toBe(false);
     if (!result.success) {

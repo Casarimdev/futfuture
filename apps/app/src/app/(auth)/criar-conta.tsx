@@ -1,7 +1,7 @@
 import {
   authErrorMessage,
   fieldErrors,
-  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULE_MESSAGE,
   signUpSchema,
   type SignUpInput,
 } from '@futfuture/shared';
@@ -49,9 +49,7 @@ export default function SignUpScreen() {
         FUTFuture
       </Text>
       <Text variant="title">Criar conta</Text>
-      <Text color="inkMuted">
-        {`Use o e-mail que você mais confere. A senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`}
-      </Text>
+      <Text color="inkMuted">Use o e-mail que você mais confere.</Text>
       <TextField
         label="E-mail"
         value={email}
@@ -67,6 +65,7 @@ export default function SignUpScreen() {
         value={password}
         onChangeText={setPassword}
         error={errors.password}
+        hint={PASSWORD_RULE_MESSAGE}
         secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"

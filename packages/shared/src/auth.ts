@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
-/** Mesmo valor de "Minimum password length" no painel do Supabase (Authentication › Email). */
+/**
+ * Mesma regra do painel do Supabase (Authentication › Email): "Minimum password length" 8 e
+ * "Password requirements" letras e números.
+ */
 export const PASSWORD_MIN_LENGTH = 8;
+
+/** Dica embaixo do campo de senha e erro quando a senha não segue a regra. */
+export const PASSWORD_RULE_MESSAGE = `Use pelo menos ${PASSWORD_MIN_LENGTH} caracteres, com letras e números.`;
 
 /** Tamanho do código enviado por e-mail (Authentication › Email OTP length). */
 export const OTP_CODE_LENGTH = 6;
@@ -16,7 +22,10 @@ export const emailSchema = z
 export const passwordSchema = z
   .string()
   .min(1, 'Digite sua senha.')
-  .min(PASSWORD_MIN_LENGTH, `A senha precisa ter pelo menos ${PASSWORD_MIN_LENGTH} caracteres.`);
+  .min(PASSWORD_MIN_LENGTH, PASSWORD_RULE_MESSAGE)
+  // "Letras e números" do Supabase: pelo menos uma letra (a-z, A-Z) e um dígito.
+  .regex(/[a-zA-Z]/, PASSWORD_RULE_MESSAGE)
+  .regex(/[0-9]/, PASSWORD_RULE_MESSAGE);
 
 export const otpCodeSchema = z
   .string()
