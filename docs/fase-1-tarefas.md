@@ -24,7 +24,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 | 1 | Estrutura do monorepo, ferramentas e CI | | feita |
 | 2 | ⚠️ Banco: escolas, membros e RLS com teste de isolamento | 1 | feita |
 | 3 | Tema e componentes-base | 1 | feita |
-| 4 | Login do dono | 2, 3 | a fazer |
+| 4 | Login do dono | 2, 3 | em revisão |
 | 5 | Onboarding passo 1: criar a escola | 4 | a fazer |
 | 6 | Turmas | 5 | a fazer |
 | 7 | Alunos e responsáveis | 6 | a fazer |
