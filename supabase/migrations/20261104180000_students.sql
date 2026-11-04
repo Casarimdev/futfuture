@@ -133,9 +133,20 @@ as $$
 declare
   v_active boolean;
 begin
-  if tg_op = 'UPDATE' and old.end_date is not null and new.end_date is null then
-    raise exception 'Esta matrícula já foi encerrada. Para voltar, matricule o aluno de novo.'
-      using errcode = 'P0001', hint = 'enrollment_closed';
+  -- O histórico (lido pela sequência de presença) não se reescreve: matrícula encerrada não
+  -- reabre nem muda de data; e encerrar grava sempre hoje, qualquer que seja a data enviada.
+  if tg_op = 'UPDATE' then
+    if old.end_date is not null then
+      if new.end_date is distinct from old.end_date then
+        raise exception 'Esta matrícula já foi encerrada. Para voltar, matricule o aluno de novo.'
+          using errcode = 'P0001', hint = 'enrollment_closed';
+      end if;
+      return new;
+    end if;
+    if new.end_date is not null then
+      new.end_date := pg_catalog.greatest(new.start_date, public.school_today(new.school_id));
+      return new;
+    end if;
   end if;
 
   if tg_op = 'INSERT' and new.start_date is null then
