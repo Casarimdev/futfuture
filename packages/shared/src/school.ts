@@ -1,0 +1,92 @@
+import { z } from 'zod';
+
+/** As 27 unidades da federação, pela sigla. */
+export const BRAZIL_STATES = [
+  'AC',
+  'AL',
+  'AP',
+  'AM',
+  'BA',
+  'CE',
+  'DF',
+  'ES',
+  'GO',
+  'MA',
+  'MT',
+  'MS',
+  'MG',
+  'PA',
+  'PB',
+  'PR',
+  'PE',
+  'PI',
+  'RJ',
+  'RN',
+  'RS',
+  'RO',
+  'RR',
+  'SC',
+  'SP',
+  'SE',
+  'TO',
+] as const;
+
+export const PHONE_INVALID_MESSAGE =
+  'Esse telefone parece incompleto. Digite com o DDD, ex.: (12) 99123-4567.';
+
+/**
+ * Telefone brasileiro em E.164 (`+5512991234567`), ou `null` se não for um número válido.
+ * Aceita com ou sem máscara, com `+55`/`55` na frente ou com o 0 de longa distância.
+ */
+export function toBrazilE164(input: string): string | null {
+  let digits = input.replace(/\D/g, '');
+  if ((input.trim().startsWith('+') || digits.length >= 12) && digits.startsWith('55')) {
+    digits = digits.slice(2);
+  } else if (digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  // DDD sem zero (11 a 99) + fixo de 8 dígitos ou celular de 9 começando por 9.
+  if (!/^[1-9][1-9]([2-8][0-9]{7}|9[0-9]{8})$/.test(digits)) {
+    return null;
+  }
+  return `+55${digits}`;
+}
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .min(1, 'Digite o telefone ou WhatsApp da escola.')
+  .transform((phone, ctx) => {
+    const e164 = toBrazilE164(phone);
+    if (!e164) {
+      ctx.addIssue({ code: 'custom', message: PHONE_INVALID_MESSAGE });
+      return z.NEVER;
+    }
+    return e164;
+  });
+
+/** Texto opcional: vazio vira `null`. */
+const optionalText = z
+  .string()
+  .trim()
+  .transform((value) => (value === '' ? null : value));
+
+export const stateSchema = optionalText.pipe(
+  z
+    .string()
+    .transform((value) => value.toUpperCase())
+    .refine((value) => (BRAZIL_STATES as readonly string[]).includes(value), {
+      message: 'Digite a sigla do estado com 2 letras, ex.: SP.',
+    })
+    .nullable(),
+);
+
+export const createSchoolSchema = z.object({
+  name: z.string().trim().min(1, 'Digite o nome da escola.'),
+  phone: phoneSchema,
+  city: optionalText,
+  state: stateSchema,
+});
+
+export type CreateSchoolInput = z.input<typeof createSchoolSchema>;
+export type CreateSchoolData = z.output<typeof createSchoolSchema>;
