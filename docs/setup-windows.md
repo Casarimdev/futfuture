@@ -44,8 +44,9 @@ Para não depender do Docker no Windows, use um projeto Supabase gratuito só pa
 4. A chave **secret** (`sb_secret_...`) vai **só** em `SUPABASE_SECRET_KEY`, usada pela API (`apps/api/src/system`) e pelos testes de RLS. Nunca no app, nunca no Git.
 5. Depois da tarefa 1, conecte o CLI: `pnpm supabase login` e `pnpm supabase link --project-ref <id-do-projeto>`.
 6. Configure o login (Authentication), como na tarefa 4:
-   - Sign In / Providers → Email: ligado; **Confirm email desligado** (só no dev); tamanho mínimo da senha **8**. "Allow new users to sign up" ligado.
+   - Sign In / Providers → Email: ligado; **Confirm email desligado** (só no dev, até o domínio ser verificado no Resend); tamanho mínimo da senha **8**; requisitos da senha **letras e números**; **"Require current password when updating" desligado** (senão o "Esqueci a senha" não funciona). "Allow new users to sign up" ligado.
    - Emails → Templates → **Reset Password** e **Confirm signup**: o texto mostra o código `{{ .Token }}` (não o link), em português.
+   - Emails → SMTP Settings: SMTP próprio com o **Resend** (a chave do Resend fica só no painel do Supabase, nunca no repositório). Com o remetente de teste do Resend, os e-mails só chegam no e-mail do dono da conta do Resend. Antes do primeiro piloto: verificar o domínio próprio no Resend e ligar a confirmação de e-mail.
    - URL Configuration → Site URL: `http://localhost:8081`.
    - Project Settings → JWT Keys: de preferência as chaves assimétricas (padrão em projetos novos).
 
