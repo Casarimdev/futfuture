@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import {
   Button,
   Card,
+  DayPicker,
   ListRow,
   Money,
   Screen,
@@ -12,6 +13,7 @@ import {
   TabBar,
   Text,
   TextField,
+  TopBar,
   type InvoiceStatus,
   type TabBarItem,
 } from '../../components';
@@ -61,6 +63,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const theme = useTheme();
   const [activeTab, setActiveTab] = useState('inicio');
   const [name, setName] = useState('');
+  const [days, setDays] = useState<number[]>([1, 3]);
 
   return (
     <View
@@ -132,6 +135,32 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
             />
           </View>
         </Card>
+      </Section>
+
+      <Section title="Linha tocável">
+        <Card>
+          <ListRow
+            title="Sub-9 manhã"
+            detail="Ter e Qui, 8h às 9h · Sub-9"
+            onPress={() => undefined}
+          />
+          <ListRow title="Arquivadas (2)" divider={false} onPress={() => undefined} />
+        </Card>
+      </Section>
+
+      <Section title="Barra superior">
+        <TopBar title="Turmas" />
+        <TopBar title="Aluno" action={{ label: 'Editar', onPress: () => undefined }} />
+      </Section>
+
+      <Section title="Dias da semana">
+        <DayPicker label="Dias de treino" value={days} onChange={setDays} />
+        <DayPicker
+          label="Dias de treino"
+          value={[]}
+          onChange={() => undefined}
+          error="Escolha pelo menos um dia de treino."
+        />
       </Section>
 
       <Section title="Campos">
