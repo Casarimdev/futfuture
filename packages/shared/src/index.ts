@@ -42,3 +42,4 @@ export {
   createSchoolErrorMessage,
   type DbErrorLike,
 } from './schoolErrors';
+export { formatPhoneInput, formatStateInput, PHONE_MAX_DIGITS } from './phoneInput';

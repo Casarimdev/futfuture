@@ -54,6 +54,20 @@ describe('Criar a escola', () => {
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
+  it('formata o telefone enquanto digita e o estado em maiúsculas', async () => {
+    await openOnboarding();
+
+    await fill('Telefone ou WhatsApp', '+55 12 99123-4567');
+    expect(screen.getByLabelText('Telefone ou WhatsApp')).toHaveDisplayValue('(12) 99123-4567');
+    await fill('Telefone ou WhatsApp', '(12) 99123-45678');
+    expect(screen.getByLabelText('Telefone ou WhatsApp')).toHaveDisplayValue('(12) 99123-4567');
+    await fill('Telefone ou WhatsApp', '1231234567');
+    expect(screen.getByLabelText('Telefone ou WhatsApp')).toHaveDisplayValue('(12) 3123-4567');
+
+    await fill('Estado (opcional)', 'spx');
+    expect(screen.getByLabelText('Estado (opcional)')).toHaveDisplayValue('SP');
+  });
+
   it('cria a escola com o telefone em E.164 e abre o início', async () => {
     supabase.rpc.mockResolvedValueOnce({ data: created, error: null, status: 200 });
     const app = await openOnboarding();
