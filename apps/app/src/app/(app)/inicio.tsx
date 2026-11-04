@@ -1,10 +1,19 @@
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { Button, Card, ListRow, Screen, Text } from '../../components';
 import { useAuth } from '../../auth/AuthProvider';
 
-/** Atalhos do Modo Essencial, na ordem da tela. Cada tarefa liga o seu à tela dela. */
-const SHORTCUTS = ['Turmas', 'Alunos', 'Chamada', 'Financeiro', 'Comunicados'] as const;
+/**
+ * Atalhos do Modo Essencial, na ordem da tela. Cada tarefa liga o seu à tela dela
+ * (`href`); sem `href`, o atalho aparece como "Em breve".
+ */
+const SHORTCUTS: readonly { label: string; href?: Href }[] = [
+  { label: 'Turmas', href: '/turmas' },
+  { label: 'Alunos' },
+  { label: 'Chamada' },
+  { label: 'Financeiro' },
+  { label: 'Comunicados' },
+];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -15,17 +24,30 @@ export default function HomeScreen() {
         {school?.name ?? 'FUTFuture'}
       </Text>
       <Card>
-        {SHORTCUTS.map((label, index) => (
-          // Ainda sem tela: sem seta e sem toque; a leitura de tela avisa.
-          <View
-            key={label}
-            accessible
-            accessibilityLabel={`${label}, ainda não disponível`}
-            accessibilityState={{ disabled: true }}
-          >
-            <ListRow title={label} detail="Em breve" divider={index < SHORTCUTS.length - 1} />
-          </View>
-        ))}
+        {SHORTCUTS.map(({ label, href }, index) => {
+          const divider = index < SHORTCUTS.length - 1;
+          if (href) {
+            return (
+              <ListRow
+                key={label}
+                title={label}
+                divider={divider}
+                onPress={() => router.push(href)}
+              />
+            );
+          }
+          return (
+            // Ainda sem tela: sem seta e sem toque; a leitura de tela avisa.
+            <View
+              key={label}
+              accessible
+              accessibilityLabel={`${label}, ainda não disponível`}
+              accessibilityState={{ disabled: true }}
+            >
+              <ListRow title={label} detail="Em breve" divider={divider} />
+            </View>
+          );
+        })}
       </Card>
       <Button label="Sair" variant="secondary" onPress={signOut} />
       {__DEV__ ? (

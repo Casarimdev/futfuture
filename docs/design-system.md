@@ -96,8 +96,10 @@ As duas fontes vêm do Google Fonts. No app, carregue com `expo-font` (`@expo-go
 | Botão secundário | Fundo `surface-raised`, borda 1px `border-strong`, texto `ink` |
 | Chip de status | `radius-pill`, `label`, palavra + ícone, cores da tabela de status |
 | Cartão | `surface-raised`, `radius-lg`, padding `space-4`, sem borda nem sombra |
-| Linha de lista | Nome em `body-strong`, detalhe em `caption`, ação à direita com área de `size-touch`, divisória em `border` |
+| Linha de lista | Nome em `body-strong`, detalhe em `caption`, ação à direita com área de `size-touch`, divisória em `border`. Tocável (`onPress`): a linha inteira é um botão para o leitor de tela, com seta `ChevronRight` em `ink-muted` à direita e fundo `surface` enquanto pressionada |
 | Campo de texto | Fundo `surface-raised`, borda `border-strong`, `radius-sm`, rótulo em `label` acima, erro em `danger` abaixo |
+| Barra superior (`TopBar`) | Nas telas internas (o início e as telas de login não usam). Seta `ArrowLeft` em `ink` à esquerda com área de 44×44 e rótulo de acessibilidade "Voltar"; título em `title` ao lado (cabeçalho para o leitor de tela); à direita, espaço para uma ação opcional em texto (`label` peso 700, `brand`, área `size-touch`). A ação principal da tela continua sendo o botão principal, logo abaixo da barra. Sem tela anterior (link aberto direto), a seta leva ao início ou à tela pai |
+| Dias da semana (`DayPicker`) | Chips `radius-pill` com a sigla, na ordem da tela: segunda primeiro (no banco, 0 = domingo). Marcado: fundo `brand-tint`, borda 2px `brand`, texto `brand` em `label` peso 700 e ícone check, nunca só a cor. Desmarcado: `surface-raised`, borda 1px `border-strong`, texto `ink`. Cada chip tem pelo menos 44×44 e não muda de tamanho ao marcar (duas linhas fixas: Seg a Qui, Sex a Dom). Leitor de tela: caixa de seleção com o nome completo ("segunda-feira") e o estado marcado/desmarcado |
 | Barra de navegação | No máximo 5 itens, ícone `size-icon` + rótulo `micro`, item ativo em `brand` com peso 700 |
 | Valor em dinheiro | Sempre `R$ 150,00`, em `ink`, números tabulares. Formatação em `packages/shared` |
 

@@ -1,4 +1,4 @@
-import { screen } from 'expo-router/testing-library';
+import { fireEvent, screen } from 'expo-router/testing-library';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
@@ -19,11 +19,11 @@ describe('Início', () => {
     expect(await screen.findByRole('header', { name: 'Escolinha Bola de Ouro' })).toBeOnTheScreen();
   });
 
-  it('mostra os atalhos do Modo Essencial, na ordem, como ainda não disponíveis', async () => {
-    await renderApp('/');
+  it('Turmas abre a lista de turmas; os outros atalhos seguem como ainda não disponíveis', async () => {
+    const app = await renderApp('/');
     await screen.findByText('Escolinha Bola de Ouro');
 
-    const labels = ['Turmas', 'Alunos', 'Chamada', 'Financeiro', 'Comunicados'];
+    const labels = ['Alunos', 'Chamada', 'Financeiro', 'Comunicados'];
     const rows = screen.getAllByLabelText(/, ainda não disponível$/);
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual(
       labels.map((label) => `${label}, ainda não disponível`),
@@ -32,5 +32,11 @@ describe('Início', () => {
       expect(row).toBeDisabled();
     }
     expect(screen.getAllByText('Em breve')).toHaveLength(labels.length);
+
+    const classGroups = screen.getByRole('button', { name: 'Turmas' });
+    expect(classGroups).toBeEnabled();
+    await fireEvent.press(classGroups);
+    expect(await screen.findByRole('header', { name: 'Turmas' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/turmas');
   });
 });
