@@ -1,18 +1,128 @@
-import { Button, Screen, Text } from '../components';
-import { useAuth } from '../auth/AuthProvider';
+import {
+  createSchoolErrorMessage,
+  createSchoolSchema,
+  fieldErrors,
+  formatPhoneInput,
+  formatStateInput,
+  isAlreadyOwnerError,
+  NETWORK_ERROR_MESSAGE,
+  type CreateSchoolInput,
+} from '@futfuture/shared';
+import { useState } from 'react';
+import { Button, Screen, Text, TextField } from '../components';
+import { useAuth, type SchoolSummary } from '../auth/AuthProvider';
+import { FormMessage } from '../auth/FormMessage';
+import { supabase } from '../lib/supabase';
 
-// Provisória: a tarefa 5 troca esta tela pelo cadastro da escola.
+type Errors = Partial<Record<keyof CreateSchoolInput, string>>;
+
+/** Onboarding, passo 1: a escola com o mínimo. O layout leva ao início quando ela existe. */
 export default function OnboardingScreen() {
-  const { signOut } = useAuth();
+  const { checkSchoolNow, setSchoolCreated, signOut } = useAuth();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function createSchool() {
+    const parsed = createSchoolSchema.safeParse({ name, phone, city, state });
+    if (!parsed.success) {
+      setErrors(fieldErrors<keyof CreateSchoolInput>(parsed.error));
+      return;
+    }
+    setErrors({});
+
+    // Confere de novo antes de criar: a escola pode já existir (outro aparelho, ou uma
+    // tentativa anterior que deu certo mas cuja resposta se perdeu na rede).
+    try {
+      if (await checkSchoolNow()) return;
+    } catch {
+      setFormError(NETWORK_ERROR_MESSAGE);
+      return;
+    }
+
+    const { data, error, status } = await supabase.rpc('create_school', {
+      p_name: parsed.data.name,
+      p_phone: parsed.data.phone,
+      p_city: parsed.data.city,
+      p_state: parsed.data.state,
+    });
+    if (error) {
+      if (isAlreadyOwnerError(error)) {
+        // O banco já tem a escola deste dono: vai para ela.
+        await checkSchoolNow().catch(() => setFormError(NETWORK_ERROR_MESSAGE));
+        return;
+      }
+      setFormError(createSchoolErrorMessage(error, status));
+      return;
+    }
+    const school = data as SchoolSummary;
+    setSchoolCreated({ id: school.id, name: school.name });
+  }
+
+  async function handleSubmit() {
+    if (loading) return;
+    setFormError(null);
+    setLoading(true);
+    try {
+      await createSchool();
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <Screen>
       <Text variant="displayLg" color="brand" accessibilityRole="header">
         FUTFuture
       </Text>
       <Text variant="title">Vamos criar sua escola</Text>
-      <Text>
-        Sua conta está pronta. O próximo passo é cadastrar a escola, e ele chega em breve.
-      </Text>
+      <Text color="inkMuted">Só o essencial agora. O resto você completa depois.</Text>
+      <TextField
+        label="Nome da escola"
+        value={name}
+        onChangeText={setName}
+        error={errors.name}
+        autoCapitalize="words"
+        autoComplete="organization"
+        textContentType="organizationName"
+      />
+      <TextField
+        label="Telefone ou WhatsApp"
+        value={phone}
+        // Máscara enquanto digita; aceita colar com +55 (sem maxLength, que cortaria o colado).
+        onChangeText={(next) => setPhone((previous) => formatPhoneInput(next, previous))}
+        error={errors.phone}
+        hint="Com DDD, ex.: (12) 99123-4567."
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        textContentType="telephoneNumber"
+      />
+      <TextField
+        label="Cidade (opcional)"
+        value={city}
+        onChangeText={setCity}
+        error={errors.city}
+        autoCapitalize="words"
+        textContentType="addressCity"
+      />
+      <TextField
+        label="Estado (opcional)"
+        value={state}
+        // autoCapitalize não vale na web nem ao colar: a função garante as 2 letras maiúsculas.
+        onChangeText={(next) => setState(formatStateInput(next))}
+        error={errors.state}
+        hint="Sigla, ex.: SP"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        textContentType="addressState"
+        onSubmitEditing={handleSubmit}
+      />
+      <FormMessage message={formError} tone="error" />
+      <Button label="Criar escola" onPress={handleSubmit} loading={loading} />
       <Button label="Sair" variant="secondary" onPress={signOut} />
     </Screen>
   );
