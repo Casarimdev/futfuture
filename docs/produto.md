@@ -21,6 +21,7 @@ Primeiro mercado: futebol, futsal e fut7 em Taubaté e no Vale do Paraíba (São
 ## Concorrência
 
 - **AppFUT:** feito para escolinha, completo, gratuito para a gestão, cobra R$ 2,15 a R$ 2,50 por Pix recebido. A maioria das escolas cadastradas não chega a usar de verdade, não tem Pix Automático e quase não tem presença no estado de SP.
+- **AppFUT, atualização (site visto em 04/11/2026):** evoluiu bastante desde a primeira análise. Diz ter 699 escolas e 13,5 mil alunos cadastrados, em 24 estados. Agora tem régua de cobrança por WhatsApp (até 8 mensagens; WhatsApp pago à parte, R$ 0,35 a R$ 0,45 por mensagem), app do responsável, assistente de IA que responde sobre os dados da escola, CRM de aula experimental, biblioteca de treinos em 3D e avaliação de atletas. Continua sem mensalidade fixa, com taxa por Pix.
 - **Next Fit:** sistema grande e genérico para academias, studios, lutas e escolas de esportes (mais de 18 mil negócios, muito investimento e influenciadores). Já tem cobrança recorrente, Pix Automático, WhatsApp e IA. Foi pensado para o aluno adulto que usa o próprio app; para escolinha de criança, não mostra cadastro de responsável nem nada específico de futebol.
 
 - **Tecnofit:** mesmo perfil do Next Fit (Curitiba, cerca de 10 mil clientes, forte em academias e box de cross, integração com o Wellhub). Tem Pix Automático. O app do aluno entra com o e-mail e o CPF do próprio aluno, ou seja, também é pensado para adulto.
