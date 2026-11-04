@@ -7,6 +7,8 @@ interface ScreenProps {
   children: ReactNode;
   /** Rola o conteúdo quando passa da altura da tela. Padrão: sim. */
   scroll?: boolean;
+  /** Barra fixa acima do conteúdo que rola (ex.: TopBar). */
+  header?: ReactNode;
 }
 
 /**
@@ -14,7 +16,7 @@ interface ScreenProps {
  * Em tela mais larga que `size-content-max` (web no computador), o conteúdo fica centralizado
  * nessa largura; no celular ocupa a largura toda.
  */
-export function Screen({ children, scroll = true }: ScreenProps) {
+export function Screen({ children, scroll = true, header }: ScreenProps) {
   const theme = useTheme();
   const content = {
     padding: theme.space[4],
@@ -25,6 +27,19 @@ export function Screen({ children, scroll = true }: ScreenProps) {
   };
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
+      {header ? (
+        <View
+          style={{
+            paddingHorizontal: theme.space[4],
+            paddingTop: theme.space[2],
+            width: '100%',
+            maxWidth: theme.size.contentMax,
+            alignSelf: 'center',
+          }}
+        >
+          {header}
+        </View>
+      ) : null}
       {scroll ? (
         <ScrollView contentContainerStyle={content} testID="screen-content">
           {children}
