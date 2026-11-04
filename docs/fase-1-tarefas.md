@@ -9,6 +9,14 @@ Regras:
 - Tarefas marcadas com ⚠️ mexem com dinheiro ou permissões: revisão linha a linha do Lucas antes do merge.
 - Toda tela usa o tema e os componentes-base da tarefa 3, seguindo `docs/design-system.md`. Nada de cor, fonte ou tamanho escritos na mão.
 
+## Ordem atual (nov/2026): primeiro a demo de gestão
+
+As conversas com escolinhas mostraram dor maior em **organizar alunos e chamada** do que em cobrança (a cobrança ainda não foi confirmada com quem decide). Então a próxima leva é uma demo que dá para mostrar ao dono:
+
+**4 → 5 → 6 → 7 → 8 → 15** (login, criar escola, turmas, alunos e responsáveis, importação, chamada).
+
+As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do provedor. A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (foto de criança exige consentimento do responsável e acesso restrito).
+
 ## Resumo
 
 | # | Tarefa | Depende de | Status |
