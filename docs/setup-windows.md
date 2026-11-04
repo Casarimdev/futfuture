@@ -40,9 +40,14 @@ Para não depender do Docker no Windows, use um projeto Supabase gratuito só pa
 
 1. Crie uma conta em supabase.com.
 2. Crie um projeto chamado `futfuture-dev` (região São Paulo, se disponível).
-3. Em Project Settings → API, copie a URL e a `anon key` para o `.env`.
-4. A `service_role key` vai **só** no `.env` da API. Nunca no app, nunca no Git.
+3. Em Project Settings → API Keys, copie a URL e a chave **publishable** (`sb_publishable_...`) para o `.env` da raiz, em `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` e também em `EXPO_PUBLIC_SUPABASE_URL`/`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (o app só recebe as `EXPO_PUBLIC_`).
+4. A chave **secret** (`sb_secret_...`) vai **só** em `SUPABASE_SECRET_KEY`, usada pela API (`apps/api/src/system`) e pelos testes de RLS. Nunca no app, nunca no Git.
 5. Depois da tarefa 1, conecte o CLI: `pnpm supabase login` e `pnpm supabase link --project-ref <id-do-projeto>`.
+6. Configure o login (Authentication), como na tarefa 4:
+   - Sign In / Providers → Email: ligado; **Confirm email desligado** (só no dev); tamanho mínimo da senha **8**. "Allow new users to sign up" ligado.
+   - Emails → Templates → **Reset Password** e **Confirm signup**: o texto mostra o código `{{ .Token }}` (não o link), em português.
+   - URL Configuration → Site URL: `http://localhost:8081`.
+   - Project Settings → JWT Keys: de preferência as chaves assimétricas (padrão em projetos novos).
 
 **Nunca use esse projeto para dados reais.** Para produção haverá outro projeto, criado depois.
 
