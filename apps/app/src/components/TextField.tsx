@@ -8,9 +8,11 @@ interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderText
   label: string;
   /** Mensagem de erro abaixo, em `danger`: o que houve e como resolver. */
   error?: string;
+  /** Dica abaixo do campo, em `caption` e `ink-muted` (ex.: a regra da senha). Some quando há erro. */
+  hint?: string;
 }
 
-export function TextField({ label, error, onFocus, onBlur, ...props }: TextFieldProps) {
+export function TextField({ label, error, hint, onFocus, onBlur, ...props }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -18,7 +20,7 @@ export function TextField({ label, error, onFocus, onBlur, ...props }: TextField
       <Text variant="label">{label}</Text>
       <TextInput
         accessibilityLabel={label}
-        accessibilityHint={error}
+        accessibilityHint={error ?? hint}
         allowFontScaling
         placeholderTextColor={theme.colors.inkMuted}
         {...props}
@@ -47,6 +49,10 @@ export function TextField({ label, error, onFocus, onBlur, ...props }: TextField
       {error ? (
         <Text variant="caption" color="danger" accessibilityLiveRegion="polite">
           {error}
+        </Text>
+      ) : hint ? (
+        <Text variant="caption" color="inkMuted">
+          {hint}
         </Text>
       ) : null}
     </View>
