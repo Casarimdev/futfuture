@@ -25,8 +25,8 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 | 2 | ⚠️ Banco: escolas, membros e RLS com teste de isolamento | 1 | feita |
 | 3 | Tema e componentes-base | 1 | feita |
 | 4 | Login do dono | 2, 3 | feita |
-| 5 | Onboarding passo 1: criar a escola | 4 | em revisão |
-| 6 | Turmas | 5 | a fazer |
+| 5 | Onboarding passo 1: criar a escola | 4 | feita |
+| 6 | Turmas | 5 | em revisão |
 | 7 | Alunos e responsáveis | 6 | a fazer |
 | 8 | Importação de alunos por planilha ou lista colada | 7 | a fazer |
 | 9 | ⚠️ Mensalidade por aluno e geração mensal de cobranças | 7 | a fazer |
@@ -146,6 +146,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 - Cadastro de aluno: nome do aluno, turma, nome e telefone do responsável são obrigatórios. Data de nascimento, CPFs e e-mail opcionais.
 - Se o telefone do responsável já existe na escola, reaproveitar o responsável (irmãos).
 - Lista de alunos com busca e filtro por turma. Editar, inativar, trocar de turma.
+- Arquivar uma turma que tem alunos ativos precisa avisar antes: "Esta turma tem 12 alunos. Mova os alunos antes ou arquive mesmo assim?" (na tarefa 6 a turma arquiva sem perguntar, porque ainda não há alunos).
 - Validação com Zod em `packages/shared` (telefone brasileiro → E.164).
 
 **Pronto quando:**
