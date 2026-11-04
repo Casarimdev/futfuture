@@ -164,3 +164,104 @@ export async function adminGetClassGroup(id: string): Promise<ClassGroup | null>
 
 /** Código do Postgres para violação de check. */
 export const CHECK_VIOLATION = '23514';
+
+/** Código do Postgres para violação de chave estrangeira. */
+export const FOREIGN_KEY_VIOLATION = '23503';
+
+/** Telefone fictício em E.164, diferente a cada chamada. */
+export function fakePhone(): string {
+  const digits = String(Math.floor(Math.random() * 100_000_000)).padStart(8, '0');
+  return `+55129${digits}`;
+}
+
+export interface Guardian {
+  id: string;
+  school_id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  document: string | null;
+}
+
+export interface Student {
+  id: string;
+  school_id: string;
+  name: string;
+  birth_date: string | null;
+  guardian_id: string;
+  document: string | null;
+  active: boolean;
+}
+
+export interface Enrollment {
+  id: string;
+  school_id: string;
+  student_id: string;
+  class_group_id: string;
+  start_date: string;
+  end_date: string | null;
+}
+
+/** Parâmetros do create_student com os obrigatórios; `overrides` troca o que o teste precisar. */
+export function createStudentArgs(
+  schoolId: string,
+  classGroupId: string,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    p_school_id: schoolId,
+    p_name: 'Aluno (teste)',
+    p_guardian_name: 'Responsável (teste)',
+    p_guardian_phone: fakePhone(),
+    p_class_group_id: classGroupId,
+    ...overrides,
+  };
+}
+
+/** Cadastra um aluno pelo create_student, com o token do usuário. */
+export async function createStudent(
+  user: TestUser,
+  schoolId: string,
+  classGroupId: string,
+  overrides: Record<string, unknown> = {},
+): Promise<Student> {
+  const { data, error } = await user.client.rpc(
+    'create_student',
+    createStudentArgs(schoolId, classGroupId, overrides),
+  );
+  if (error) throw error;
+  return data as Student;
+}
+
+/** Lê um aluno sem RLS. */
+export async function adminGetStudent(id: string): Promise<Student | null> {
+  const { data, error } = await admin.from('students').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as Student | null;
+}
+
+/** Lê um responsável sem RLS. */
+export async function adminGetGuardian(id: string): Promise<Guardian | null> {
+  const { data, error } = await admin.from('guardians').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as Guardian | null;
+}
+
+/** Matrículas de um aluno sem RLS, da mais antiga para a mais nova. */
+export async function adminGetEnrollments(studentId: string): Promise<Enrollment[]> {
+  const { data, error } = await admin
+    .from('enrollments')
+    .select('*')
+    .eq('student_id', studentId)
+    .order('created_at');
+  if (error) throw error;
+  return data as Enrollment[];
+}
+
+/** Ids das turmas com matrícula aberta do aluno, em ordem. */
+export async function adminOpenClassGroupIds(studentId: string): Promise<string[]> {
+  return (await adminGetEnrollments(studentId))
+    .filter((enrollment) => enrollment.end_date === null)
+    .map((enrollment) => enrollment.class_group_id)
+    .sort();
+}
