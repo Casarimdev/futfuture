@@ -49,7 +49,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 3 | Tema e componentes-base | 1 | feita |
 | 4 | Login do dono | 2, 3 | feita |
 | 5 | Onboarding passo 1: criar a escola | 4 | feita |
-| 6 | Turmas | 5 | em revisão |
+| 6 | Turmas | 5 | feita |
 | 7 | Alunos e responsáveis | 6 | a fazer |
 | 8 | Importação de alunos por planilha ou lista colada | 7 | a fazer |
 | 9 | ⚠️ Mensalidade por aluno e geração mensal de cobranças | 7 | a fazer |
