@@ -609,6 +609,39 @@ describe('matrícula aberta só para aluno ativo em turma ativa (qualquer caminh
     expect(await adminOpenClassGroupIds(student.id)).toEqual([]);
   });
 
+  it.each([
+    ['no passado', '2000-01-01'],
+    ['no futuro', '2099-12-31'],
+  ])('encerrar por update direto com data %s grava hoje', async (_label, endDate) => {
+    const student = await createStudent(userA, schoolA.id, groupA1.id);
+    const { error } = await userA.client
+      .from('enrollments')
+      .update({ end_date: endDate })
+      .eq('student_id', student.id);
+    expect(error).toBeNull();
+    expect(await adminGetEnrollments(student.id)).toEqual([
+      expect.objectContaining({ end_date: todayInSaoPaulo() }),
+    ]);
+  });
+
+  it('a data de uma matrícula encerrada não muda', async () => {
+    const student = await createStudent(userA, schoolA.id, groupA1.id);
+    await userA.client.rpc('remove_student_from_class_group', {
+      p_student_id: student.id,
+      p_class_group_id: groupA1.id,
+    });
+    for (const endDate of ['2000-01-01', '2099-12-31']) {
+      const { error } = await userA.client
+        .from('enrollments')
+        .update({ end_date: endDate })
+        .eq('student_id', student.id);
+      expect(error?.hint).toBe('enrollment_closed');
+    }
+    expect(await adminGetEnrollments(student.id)).toEqual([
+      expect.objectContaining({ end_date: todayInSaoPaulo() }),
+    ]);
+  });
+
   it('arquivar turma por update direto encerra as matrículas abertas dela', async () => {
     const group = await createClassGroup(userA, schoolA.id, { name: 'Arquivar direto (teste)' });
     const student = await createStudent(userA, schoolA.id, group.id);
@@ -708,15 +741,6 @@ describe('regras no banco', () => {
     expect(error?.code).toBe(CHECK_VIOLATION);
     // O PostgREST manda o detalhe do check (com a linha); o app nunca o mostra nem loga.
     expect(error?.message).not.toMatch(/\d{8,}/);
-  });
-
-  it('matrícula não termina antes de começar', async () => {
-    const student = await createStudent(userA, schoolA.id, groupA1.id);
-    const { error } = await userA.client
-      .from('enrollments')
-      .update({ end_date: '2000-01-01' })
-      .eq('student_id', student.id);
-    expect(error?.code).toBe(CHECK_VIOLATION);
   });
 });
 
