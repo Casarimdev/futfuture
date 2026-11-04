@@ -2,6 +2,8 @@ import {
   createSchoolErrorMessage,
   createSchoolSchema,
   fieldErrors,
+  formatPhoneInput,
+  formatStateInput,
   isAlreadyOwnerError,
   NETWORK_ERROR_MESSAGE,
   type CreateSchoolInput,
@@ -91,7 +93,8 @@ export default function OnboardingScreen() {
       <TextField
         label="Telefone ou WhatsApp"
         value={phone}
-        onChangeText={setPhone}
+        // Máscara enquanto digita; aceita colar com +55 (sem maxLength, que cortaria o colado).
+        onChangeText={(next) => setPhone((previous) => formatPhoneInput(next, previous))}
         error={errors.phone}
         hint="Com DDD, ex.: (12) 99123-4567."
         keyboardType="phone-pad"
@@ -109,12 +112,12 @@ export default function OnboardingScreen() {
       <TextField
         label="Estado (opcional)"
         value={state}
-        onChangeText={setState}
+        // autoCapitalize não vale na web nem ao colar: a função garante as 2 letras maiúsculas.
+        onChangeText={(next) => setState(formatStateInput(next))}
         error={errors.state}
         hint="Sigla, ex.: SP"
         autoCapitalize="characters"
         autoCorrect={false}
-        maxLength={2}
         textContentType="addressState"
         onSubmitEditing={handleSubmit}
       />
