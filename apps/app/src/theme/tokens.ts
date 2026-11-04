@@ -63,7 +63,7 @@ export const space = {
 
 export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
 
-export const size = { touch: 44, button: 52, icon: 24 } as const;
+export const size = { touch: 44, button: 52, icon: 24, contentMax: 480 } as const;
 
 export const typeScale = {
   displayXl: { family: 'display', fontSize: 44, lineHeight: 44, fontWeight: 700 },

@@ -84,6 +84,7 @@ As duas fontes vêm do Google Fonts. No app, carregue com `expo-font` (`@expo-go
 
 - Espaçamentos: `space-1` 4, `space-2` 8, `space-3` 12, `space-4` 16, `space-5` 20, `space-6` 24, `space-8` 32, `space-10` 40.
 - Margem lateral das telas e padding de cartões: `space-4`. Entre seções: `space-6`.
+- Largura do conteúdo: no máximo `size-content-max` (480). Em tela mais larga (web no computador), o conteúdo da tela fica centralizado nessa largura, com o fundo `surface` dos lados; no celular ocupa a largura toda. Quem aplica é o componente `Screen`.
 - Toda área tocável tem pelo menos `size-touch` (44). Botão principal: `size-button` (52), largura total no celular. Ícones: `size-icon` (24).
 - Raios: `radius-sm` 8 (campos), `radius-md` 12 (botões), `radius-lg` 16 (cartões), `radius-pill` 999 (chips e barras).
 
