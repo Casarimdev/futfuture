@@ -7,14 +7,17 @@ export interface AuthErrorLike {
 
 const messages: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha não conferem. Confira e tente de novo.',
-  user_already_exists: 'Já existe uma conta com esse e-mail. Toque em "Entrar" ou recupere a senha.',
+  user_already_exists:
+    'Já existe uma conta com esse e-mail. Toque em "Entrar" ou recupere a senha.',
   email_exists: 'Já existe uma conta com esse e-mail. Toque em "Entrar" ou recupere a senha.',
-  weak_password: 'Essa senha é fácil de adivinhar. Use pelo menos 8 caracteres, misturando letras e números.',
+  weak_password:
+    'Essa senha é fácil de adivinhar. Use pelo menos 8 caracteres, misturando letras e números.',
   same_password: 'A nova senha precisa ser diferente da anterior.',
   email_not_confirmed: 'Falta confirmar seu e-mail. Digite o código que enviamos.',
   otp_expired: 'Esse código não vale mais. Peça um novo e tente de novo.',
   email_address_invalid: 'Esse e-mail parece incompleto. Confira e tente de novo.',
-  signup_disabled: 'O cadastro de contas novas está fechado no momento. Fale com o suporte do FUTFuture.',
+  signup_disabled:
+    'O cadastro de contas novas está fechado no momento. Fale com o suporte do FUTFuture.',
   over_email_send_rate_limit:
     'Já enviamos vários e-mails em pouco tempo. Espere alguns minutos e tente de novo.',
   over_request_rate_limit: 'Muitas tentativas seguidas. Espere um minuto e tente de novo.',
