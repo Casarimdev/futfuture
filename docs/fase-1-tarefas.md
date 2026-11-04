@@ -41,6 +41,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
 | 20 | Revisão visual antes da demo | 15 | a fazer |
+| 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
 
 ---
 
@@ -298,4 +299,12 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 - Bibliotecas candidatas (pedir OK): `react-native-reanimated` (já vem no Expo), e o que mais a proposta precisar.
 
 **Pronto quando:** o catálogo mostra antes e depois; o Lucas aprova; contraste continua 4,5:1 ou mais; nada fica mais lento num Android simples.
+
+## 21. Link direto e recarregar a página mantêm a tela
+
+**Problema (visto na tarefa 6):** na web, abrir um link direto para uma tela interna (ex.: `/turmas`) ou recarregar a página leva sempre para `/inicio`. O app decide o destino só pela porta de entrada (`/`) e perde o endereço pedido.
+
+**Escopo:** guardar o endereço pedido enquanto o app confere a sessão e a escola, e ir para ele quando a pessoa tiver acesso; sem acesso, seguir a regra atual (entrar, onboarding ou início). Teste para: recarregar em `/turmas` logado com escola; link para `/turmas` sem sessão (entra e volta para `/turmas`); link para tela que não existe.
+
+**Pronto quando:** recarregar qualquer tela interna na web mantém a pessoa nela.
 
