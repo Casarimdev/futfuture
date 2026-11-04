@@ -1,7 +1,7 @@
 import { WEEKDAYS, type Weekday } from '@futfuture/shared';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { focusRing, useTheme } from '../theme';
 import { Text } from './Text';
 
@@ -15,8 +15,8 @@ interface DayPickerProps {
   error?: string;
 }
 
-// Duas linhas fixas (Seg a Qui, Sex a Dom): a largura de cada chip não depende de estar
-// marcado, então nada muda de lugar quando o dono toca.
+// Grade de duas linhas (Seg a Qui, Sex a Dom) com 4 colunas de largura igual: os chips da
+// segunda linha têm a mesma largura dos da primeira, e nada muda de tamanho ao marcar.
 const ROWS = [WEEKDAYS.slice(0, 4), WEEKDAYS.slice(4)];
 const SLOTS_PER_ROW = 4;
 
@@ -26,6 +26,13 @@ const SLOTS_PER_ROW = 4;
  */
 export function DayPicker({ label, value, onChange, error }: DayPickerProps) {
   const theme = useTheme();
+  const gap = theme.space[2];
+  // Largura da grade, medida na tela: cada coluna é (largura - vãos) / 4. Antes da medida
+  // (primeiro quadro), as colunas dividem o espaço com flex.
+  const [gridWidth, setGridWidth] = useState<number | null>(null);
+  const columnWidth =
+    gridWidth === null ? null : (gridWidth - gap * (SLOTS_PER_ROW - 1)) / SLOTS_PER_ROW;
+  const column = columnWidth === null ? styles.slot : { width: columnWidth };
 
   function toggle(day: number) {
     onChange(
@@ -36,19 +43,24 @@ export function DayPicker({ label, value, onChange, error }: DayPickerProps) {
   return (
     <View style={{ gap: theme.space[1] }}>
       <Text variant="label">{label}</Text>
-      <View style={{ gap: theme.space[2] }}>
+      <View
+        style={{ gap }}
+        onLayout={(event) => setGridWidth(event.nativeEvent.layout.width)}
+        testID="day-grid"
+      >
         {ROWS.map((row, index) => (
-          <View key={index} style={[styles.row, { gap: theme.space[2] }]}>
+          <View key={index} style={[styles.row, { gap }]}>
             {row.map((day) => (
               <DayChip
                 key={day.value}
                 day={day}
                 checked={value.includes(day.value)}
                 onPress={() => toggle(day.value)}
+                column={column}
               />
             ))}
             {Array.from({ length: SLOTS_PER_ROW - row.length }, (_, i) => (
-              <View key={`vazio-${i}`} style={styles.slot} />
+              <View key={`vazio-${i}`} style={column} />
             ))}
           </View>
         ))}
@@ -66,10 +78,13 @@ function DayChip({
   day,
   checked,
   onPress,
+  column,
 }: {
   day: Weekday;
   checked: boolean;
   onPress: () => void;
+  /** Largura da coluna da grade (medida, ou flex antes da medida). */
+  column: ViewStyle;
 }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
@@ -84,7 +99,7 @@ function DayChip({
       onBlur={() => setFocused(false)}
       testID={`day-${day.value}`}
       style={[
-        styles.slot,
+        column,
         styles.chip,
         {
           minHeight: theme.size.touch,
@@ -116,5 +131,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   slot: { flex: 1, flexBasis: 0 },
   // Em tela muito estreita (ou fonte grande), o check vai para cima do texto em vez de vazar.
-  chip: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
+  // alignContent centraliza as linhas na vertical (com flexWrap, o padrão as cola no topo).
+  chip: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    alignContent: 'center',
+    justifyContent: 'center',
+  },
 });
