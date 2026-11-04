@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  CHECK_VIOLATION,
   admin,
   adminGetMembers,
   cleanup,
@@ -8,8 +9,6 @@ import {
   type School,
   type TestUser,
 } from './helpers';
-
-const CHECK_VIOLATION = '23514';
 
 const schoolIds: string[] = [];
 
