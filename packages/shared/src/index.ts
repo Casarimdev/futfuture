@@ -43,3 +43,20 @@ export {
   type DbErrorLike,
 } from './schoolErrors';
 export { formatPhoneInput, formatStateInput, PHONE_MAX_DIGITS } from './phoneInput';
+export {
+  WEEKDAYS,
+  weekdayDisplayIndex,
+  CLASS_GROUP_NAME_MAX,
+  CLASS_GROUP_CAPACITY_MAX,
+  formatTimeInput,
+  toTimeInput,
+  parseTime,
+  classGroupSchema,
+  formatHour,
+  formatSchedule,
+  sortClassGroups,
+  classGroupErrorMessage,
+  type Weekday,
+  type ClassGroupInput,
+  type ClassGroupData,
+} from './classGroup';
