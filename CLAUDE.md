@@ -70,7 +70,7 @@ docs/
 
 ## Visual
 
-- Siga `docs/design-system.md`. Os valores (cores, fontes, espaços, raios) vêm de `design/tokens.json`, através do tema em `apps/app/src/theme/` (criado na tarefa 3).
+- Siga `docs/design-system.md` e a direção visual escolhida em `docs/design-direcao-a.md` (esta prevalece onde houver conflito). Os valores (cores, fontes, espaços, raios) vêm de `design/tokens.json`, através do tema em `apps/app/src/theme/` (criado na tarefa 3).
 - **Nunca escreva cor hexadecimal, fonte ou tamanho direto num componente.** Use o tema e os componentes-base.
 - Status de cobrança sempre com palavra e ícone, nunca só a cor. Laranja só para a sequência de presença.
 - Telas do responsável usam a cor da escola (`SchoolThemeProvider`); telas do dono e do treinador usam o azul do FUTFuture.

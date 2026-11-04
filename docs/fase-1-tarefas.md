@@ -13,7 +13,7 @@ Regras:
 
 As conversas com escolinhas mostraram dor maior em **organizar alunos e chamada** do que em cobrança (a cobrança ainda não foi confirmada com quem decide). Então a próxima leva é uma demo que dá para mostrar ao dono:
 
-**4 → 5 → 6 → 7 → 8 → 15 → 20** (login, criar escola, turmas, alunos e responsáveis, importação, chamada e o redesign antes de mostrar aos donos).
+**4 → 5 → 6 → 22 → 7 → 8 → 15 → 20** (login, criar escola, turmas, a fundação visual da direção A, alunos e responsáveis, importação, chamada e o acabamento visual antes de mostrar aos donos).
 
 As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do provedor. A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (foto de criança exige consentimento do responsável e acesso restrito).
 
@@ -40,8 +40,9 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 | 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
-| 20 | Redesign: direção visual, web de verdade e app | 15 | a fazer |
+| 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | a fazer |
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
+| 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 6 | a fazer |
 
 ---
 
@@ -284,20 +285,19 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 
 **Pronto quando:** o teste roda no CI e passa.
 
-## 20. Redesign: direção visual, web de verdade e app
+## 20. Acabamento visual da direção A
 
-**Objetivo:** o FUTFuture ter cara de produto, não de protótipo, no computador e no celular, antes de ser mostrado aos donos. Sem perder o que importa na beira do campo (ler no sol, tocar com uma mão, Android simples).
+**Direção escolhida:** A · Placar (04/11/2026). Regras em `docs/design-direcao-a.md`. A base (tema, moldura, componentes) entra antes, na tarefa 22; esta tarefa fecha as telas que dependem de dados das tarefas 7, 8 e 15.
 
-**Contexto (avaliação do Lucas depois da tarefa 6):** tudo funciona, mas o visual está "muito básico", "com cara de IA", sem interação, e a web é só a tela do celular centralizada no meio de uma página vazia. Ele quer um site de verdade, com layout próprio para computador.
+**Escopo:**
+- Início completo do dono como no canvas: quatro cartões de resumo, treinos de hoje (com o andamento da chamada do treino que está acontecendo), sumidos dos treinos com "Mandar mensagem aos pais", maiores sequências. O que depender de financeiro aparece só quando o financeiro existir.
+- Início vazio com "primeiros passos" (criar a primeira turma, importar a planilha de alunos, fazer a primeira chamada), com barra de progresso; some quando os três estiverem feitos.
+- Busca "Buscar aluno ou turma" (Ctrl K na web), como em `docs/design-direcao-a.md`.
+- Chamada no celular como no canvas (placar no topo, selo Presente/Faltou, sequência em laranja, "Salvar chamada" fixo).
+- Estados vazios com ícone e frase do que fazer; carregamento com esqueleto.
+- Decisão registrada em `docs/arquitetura.md`: a web continua no Expo ou ganha app próprio. Critério: se a tarefa 22 chegou no nível do canvas na web, continua no Expo.
 
-**Etapas:**
-1. **Direção visual antes de código.** Mockups de alta fidelidade das telas-chave (início, lista de turmas, formulário de turma, lista de alunos, chamada), em duas versões: computador e celular. Duas ou três direções para o Lucas escolher. Nada é implementado antes da escolha.
-2. **Decisão de arquitetura da web** (registrar em `docs/arquitetura.md`): continuar com o Expo na web (react-native-web) com layout próprio para tela larga, ou criar um app web separado (ex.: Next.js) que usa o mesmo `packages/shared` e a mesma API. Critério: dá para chegar no nível dos mockups com o Expo na web? Fazer uma prova com uma tela antes de decidir.
-3. **Layout de computador:** navegação lateral fixa, uso da largura (lista e detalhe lado a lado, tabelas onde fizer sentido), hover, cursor, atalhos de teclado básicos.
-4. **Componentes revisados** conforme a direção escolhida: movimento curto (toque, transições, esqueleto de carregamento, respeitando "reduzir movimento"), profundidade (rever a regra "sem sombras"), ícones nos atalhos, estados vazios com ícone e frase.
-5. **Identidade:** logotipo ou marca provisória melhor que o nome em texto, e cabeçalho do início com a cara da escola.
-
-**Pronto quando:** o Lucas aprova os mockups; as telas implementadas batem com eles no computador e no celular; contraste continua 4,5:1 ou mais; nada fica mais lento num Android simples.
+**Pronto quando:** as telas batem com o canvas no computador e no celular; contraste continua 4,5:1 ou mais; nada fica lento num Android simples; "reduzir movimento" desliga os loops.
 
 ## 21. Link direto e recarregar a página mantêm a tela
 
@@ -306,4 +306,19 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 **Escopo:** guardar o endereço pedido enquanto o app confere a sessão e a escola, e ir para ele quando a pessoa tiver acesso; sem acesso, seguir a regra atual (entrar, onboarding ou início). Teste para: recarregar em `/turmas` logado com escola; link para `/turmas` sem sessão (entra e volta para `/turmas`); link para tela que não existe.
 
 **Pronto quando:** recarregar qualquer tela interna na web mantém a pessoa nela.
+
+## 22. Fundação visual da direção A
+
+**Objetivo:** toda tela nova (alunos, importação, chamada) já nascer com a cara da direção A, sem retrabalho depois. Regras e valores em `docs/design-direcao-a.md`.
+
+**Escopo:**
+- Tokens novos em `design/tokens.json` (cores de moldura, sombras, durações de movimento) e tema regenerado; teste do tema contra o JSON continua valendo.
+- Moldura da web: menu lateral fixo em `frame` com os itens (Início, Chamada, Turmas, Alunos, Financeiro, Comunicados; os que não existem ficam desabilitados com "Em breve"), cartão da escola no rodapé do menu, topo em `frame` com as linhas de campo no fundo. Abaixo de 768 px, navegação inferior.
+- Moldura do celular: topo em `frame` com voltar e título (substitui a TopBar clara nas telas internas), conteúdo em `surface`, ação principal fixa no rodapé.
+- Componentes revistos: `Card` com sombra e elevação no hover; `Button` com encolher ao toque, anel no hover e a variante sobre `frame`; `ListRow` com hover; selos com animação de entrada; tudo respeitando "reduzir movimento".
+- Telas existentes (início, turmas, nova turma, editar turma, login) passam para a moldura nova. O início ainda mostra só os atalhos; o painel completo é da tarefa 20.
+- Catálogo `/dev/componentes` atualizado com as variantes novas.
+- `docs/design-system.md` atualizado: a regra "sem sombras" sai; aponta para `docs/design-direcao-a.md`.
+
+**Pronto quando:** na web em tela larga, o app tem menu lateral e topo como no canvas; no celular, topo escuro e ação fixa no rodapé; contraste 4,5:1 ou mais em tudo; testes de componente cobrem os estados novos.
 
