@@ -13,7 +13,7 @@ Regras:
 
 As conversas com escolinhas mostraram dor maior em **organizar alunos e chamada** do que em cobrança (a cobrança ainda não foi confirmada com quem decide). Então a próxima leva é uma demo que dá para mostrar ao dono:
 
-**4 → 5 → 6 → 7 → 8 → 15** (login, criar escola, turmas, alunos e responsáveis, importação, chamada).
+**4 → 5 → 6 → 7 → 8 → 15 → 20** (login, criar escola, turmas, alunos e responsáveis, importação, chamada e a revisão visual antes de mostrar aos donos).
 
 As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do provedor. A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (foto de criança exige consentimento do responsável e acesso restrito).
 
@@ -40,6 +40,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 | 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
+| 20 | Revisão visual antes da demo | 15 | a fazer |
 
 ---
 
@@ -281,3 +282,20 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 **Escopo:** Playwright na versão web: criar conta → criar escola → importar planilha de exemplo → definir mensalidade → gerar cobranças → responsável paga pelo link (provedor fake) → painel mostra recebido.
 
 **Pronto quando:** o teste roda no CI e passa.
+
+## 20. Revisão visual antes da demo
+
+**Objetivo:** o app causar boa primeira impressão quando o Lucas mostrar aos donos, sem perder o que importa na beira do campo (ler no sol, tocar com uma mão, Android simples).
+
+**Contexto:** depois das tarefas 4 e 5, o Lucas achou o visual correto, mas básico demais: "não prende a atenção, não tem nada interativo". Como toda tela usa o tema e os componentes-base, a maior parte desta revisão acontece nos componentes e se espalha sozinha.
+
+**Escopo (propor e mostrar no catálogo antes de aplicar):**
+- Movimento: resposta ao toque (leve encolhimento do botão), transições entre telas, entrada suave de listas, carregamento com esqueleto em vez de tela vazia. Respeitar "reduzir movimento" do sistema.
+- Web: estados de hover em botões, linhas e cartões; cursor de mão no que é clicável.
+- Profundidade: rever a regra "sem sombras" do design system. Sombra suave em cartões no tema claro, se não prejudicar a leitura no sol.
+- Cabeçalho do início com a identidade da escola (nome em destaque, escudo ou iniciais) e ícones nas linhas de atalho.
+- Estados vazios com ilustração ou ícone e uma frase do que fazer.
+- Bibliotecas candidatas (pedir OK): `react-native-reanimated` (já vem no Expo), e o que mais a proposta precisar.
+
+**Pronto quando:** o catálogo mostra antes e depois; o Lucas aprova; contraste continua 4,5:1 ou mais; nada fica mais lento num Android simples.
+
