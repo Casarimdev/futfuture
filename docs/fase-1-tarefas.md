@@ -120,6 +120,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 **Escopo:**
 - Tela com: nome da escola (obrigatório), telefone/WhatsApp (obrigatório), cidade e estado (opcionais). Nada de CPF, CNPJ, localização ou categorias aqui.
 - Chama `create_school`.
+- **Não deixar criar escola duplicada.** Hoje o `AuthProvider` trata erro de rede na checagem de escola como "sem escola" e manda para o onboarding. Um dono com escola, abrindo o app sem internet, cairia no onboarding e poderia criar uma segunda escola. Corrigir: erro na checagem mostra "Sem conexão. Tente de novo" com botão de tentar de novo, nunca o onboarding; e antes de chamar `create_school`, conferir de novo se o usuário já tem escola. Teste para os dois casos.
 - Tela inicial mínima com o nome da escola e os atalhos do Modo Essencial: Turmas, Alunos, Financeiro, Chamada, Comunicados.
 
 **Pronto quando:**
