@@ -318,6 +318,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 - Componentes revistos: `Card` com sombra e elevação no hover; `Button` com encolher ao toque, anel no hover e a variante sobre `frame`; `ListRow` com hover; selos com animação de entrada; tudo respeitando "reduzir movimento".
 - Telas existentes (início, turmas, nova turma, editar turma, login) passam para a moldura nova. O início ainda mostra só os atalhos; o painel completo é da tarefa 20.
 - Catálogo `/dev/componentes` atualizado com as variantes novas.
+- Anel de foco só para teclado: hoje, na web, ele aparece também depois de um clique com o mouse (visto na tarefa 6, com borda dupla no chip). Mostrar o anel só quando o foco vier do teclado (equivalente ao `:focus-visible`), com teste.
 - `docs/design-system.md` atualizado: a regra "sem sombras" sai; aponta para `docs/design-direcao-a.md`.
 
 **Pronto quando:** na web em tela larga, o app tem menu lateral e topo como no canvas; no celular, topo escuro e ação fixa no rodapé; contraste 4,5:1 ou mais em tudo; testes de componente cobrem os estados novos.
