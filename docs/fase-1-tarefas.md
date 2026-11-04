@@ -13,7 +13,9 @@ Regras:
 
 As conversas com escolinhas mostraram dor maior em **organizar alunos e chamada** do que em cobrança (a cobrança ainda não foi confirmada com quem decide). Então a próxima leva é uma demo que dá para mostrar ao dono:
 
-**4 → 5 → 6 → 22 → 7 → 8 → 15 → 20** (login, criar escola, turmas, a fundação visual da direção A, alunos e responsáveis, importação, chamada e o acabamento visual antes de mostrar aos donos).
+**4 → 5 → 6 → 7 → 8 → 15 → 22 → 20** (login, criar escola, turmas, alunos e responsáveis, importação, chamada, depois a fundação e o acabamento visual da direção A).
+
+Por que o visual vem depois (decidido em 04/11/2026): o que valida o produto com os donos é cadastrar alunos, importar a planilha e fazer a chamada; e a decisão "web no Expo ou app web próprio" (tarefa 20) muda como o menu lateral e o topo da web são feitos, então não vale construir a moldura da web antes dela. Exceção: a tela de chamada (tarefa 15) já nasce no desenho da direção A no celular. Se uma conversa com dono for marcada antes da tarefa 15 terminar, a tarefa 22 pode subir na fila.
 
 As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do provedor. A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (foto de criança exige consentimento do responsável e acesso restrito).
 
@@ -42,7 +44,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
 | 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | a fazer |
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
-| 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 6 | a fazer |
+| 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | a fazer |
 
 ---
 
@@ -251,6 +253,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 - Migrações `sessions` e `attendance` com RLS e testes.
 - Job `generate-sessions`.
 - Tela de chamada no celular: lista da turma do treino de hoje, todos começam como presentes, um toque marca falta, segurar marca falta justificada. Salvar.
+- A tela de chamada já segue o desenho da direção A no celular: `docs/design/direcao-a-chamada-celular.png` e `docs/design-direcao-a.md` (topo escuro com turma, horário e placar de presentes; selo Presente/Faltou com ícone; sequência em laranja; "Salvar chamada" fixo no rodapé). Se faltar token ou componente para isso, criar o mínimo necessário, no tema, sem escrever cor na mão.
 - Cancelar um treino (chuva, feriado) com motivo.
 - Treinador (`coach`) consegue fazer chamada.
 
