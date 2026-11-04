@@ -2,6 +2,8 @@
 
 Sistema visual do FUTFuture. Vale para o app (Android, iPhone), a versão web e o site.
 
+> **Direção visual escolhida em 04/11/2026: A · Placar.** As regras novas (moldura azul-marinho, sombras, movimento, busca) estão em `docs/design-direcao-a.md` e prevalecem sobre este arquivo onde houver conflito. A tarefa 22 traz este arquivo para a direção A.
+
 **Fonte da verdade dos valores:** `design/tokens.json` (cores claro e escuro, tipografia, espaçamentos, raios, tamanhos). O código nunca escreve uma cor, fonte ou tamanho "na mão": tudo vem do tema gerado a partir desse arquivo (tarefa 3).
 
 ## Para quem desenhamos
