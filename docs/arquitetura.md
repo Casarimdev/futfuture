@@ -35,6 +35,9 @@
 ### Login e sessão
 
 - **Supabase Auth com e-mail e senha.** Recuperação de senha e confirmação de e-mail por **código de 6 dígitos** digitado no app (`verifyOtp`), sem link: funciona igual no Expo Go, no app instalado e na web. Os modelos de e-mail do painel mostram `{{ .Token }}`.
+- **Regra da senha** igual à do painel (Authentication › Email): pelo menos 8 caracteres, com letras e números. Fica em `passwordSchema` (`packages/shared`); o erro `weak_password` do Supabase mostra a mesma mensagem.
+- **"Require current password when updating" fica desligado** no painel. Com ele ligado, o "Esqueci a senha" não funciona: depois do código, o app salva a senha nova com `updateUser` sem saber a senha antiga.
+- **E-mail:** no dev, os e-mails do Auth saem por SMTP próprio no Resend, com o remetente de teste (só entrega no e-mail do dono da conta do Resend).
 - **Sessão no celular criptografada** (padrão "LargeSecureStore" do Supabase): a sessão vai cifrada com AES no AsyncStorage e a chave fica no `expo-secure-store`. Cada gravação usa uma chave nova. Na web, `localStorage` do navegador. Código em `apps/app/src/lib/`.
 - **Variáveis do app:** o `apps/app/app.config.ts` lê o `.env` da raiz e passa ao app **só** as `EXPO_PUBLIC_` (teste garante que a `SUPABASE_SECRET_KEY` nunca vai).
 - **Para onde o app leva:** `/` decide (`src/app/index.tsx`): sem sessão → `/entrar`; logado sem escola → `/onboarding`; com escola → `/inicio`. Os grupos de telas ficam atrás de `Stack.Protected`.
@@ -189,4 +192,4 @@ Mesmo padrão dos pagamentos: interface `NotificationSender` com `FakeNotificati
 - Provedor de WhatsApp: escolher junto com o de pagamento.
 - Hospedagem da API: decidir na tarefa 1 (opções: Render, Railway, Fly.io).
 - Pix Automático só para escola com CNPJ (`document_type = cnpj`); a regra exata de tempo de CNPJ depende do provedor.
-- Ligar a confirmação de e-mail e configurar um serviço de e-mail próprio (SMTP) antes do primeiro piloto. No dev ela está desligada e o servidor de e-mail padrão do Supabase manda poucos e-mails por hora; o app já trata a confirmação ligada (tela do código).
+- Verificar o domínio próprio no Resend e ligar a confirmação de e-mail antes do primeiro piloto. Hoje o dev usa o remetente de teste do Resend (só entrega no e-mail do dono da conta) e a confirmação está desligada; o app já trata a confirmação ligada (tela do código).
