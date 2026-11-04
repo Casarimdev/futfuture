@@ -13,10 +13,11 @@ Regras:
 
 | # | Data | Escolinha | Quem | Usa sistema? | Satisfeito? | Trocaria? | Leitura |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 03/11/2026 | a confirmar | Professor (amigo) | LEP | Sim, "é um bom aplicativo" | Não perguntado | Neutro a contra: satisfeito, mas reclama que é difícil de mexer |
+| 1 | 03/11/2026 | Unidade do São Paulo em Taubaté (por eliminação, confirmar) | Professor (amigo) | LEP | Sim, "é um bom aplicativo" | Não perguntado | Neutro a contra: satisfeito, mas reclama que é difícil de mexer |
 | 2 | 03/11/2026 | Cracknet (Taubaté) | Professor (amigo) | Não, "mais planilha" (palavra do professor) | Não se aplica | Não perguntado | A favor: escolinha sem sistema; o dono vai ser apresentado |
+| 3 | 04/11/2026 | Alfa Fut7 (Taubaté) | Professor (amigo) | Não, "meio bagunçado" | Não | Acha que um app "seria essencial" | A favor: sem sistema, dona sobrecarregada, querem ficha do aluno; dona pode ser apresentada |
 
-**Placar do critério:** 0 de 10 conversas com donos (1 apresentação a caminho: dono da Cracknet). Pilotos aceitos: 0. Disseram que pagariam: 0.
+**Placar do critério:** 0 de 10 conversas com donos. Professores ouvidos: 3 (1 usa LEP e está satisfeito, 2 sem sistema). Apresentações a caminho: dono da Cracknet e dona da Alfa. Pilotos aceitos: 0. Disseram que pagariam: 0.
 
 ## Notas
 
@@ -59,3 +60,23 @@ Perguntas para o dono: usar o roteiro de 12 perguntas (link no topo). Pontos esp
 - Já testou algum sistema (LEP, AppFUT, outro)? Por que não ficou?
 - Tem ligação com a organização da Copa Zico? O que o Copa Fácil não resolve?
 - Toparia testar algo de graça por 2 meses?
+
+### 3. Professor da Alfa Fut7 (04/11/2026)
+
+O que disse:
+- Quem cuida da gestão é a dona (esposa do dono). Talvez uma terceira pessoa ajude.
+- "Não tem aplicativo", "é meio que bagunçado". "Ela faz uma correria do caramba."
+- Os professores fazem a chamada, mas gerir os alunos "é bem complicadinho".
+- Estão tentando implementar uma ficha do aluno, com foto, "pra já anotar tudo". Fazem reuniões para melhorar isso.
+- "Se tivesse um aplicativo, um site, seria bem melhor", "seria essencial", "pra cuidar de tudo, até cobrança de pais, eu acho".
+- Não sabe como funciona a cobrança dos pais.
+- Ofereceu: "se eu quiser eu vejo com ela".
+
+Leitura:
+- Segunda escolinha sem sistema, e a mais clara até agora sobre a dor: uma pessoa só segurando tudo, sem ferramenta.
+- Quem decide é a dona. É a conversa a buscar.
+- Pedido novo: ficha do aluno com foto. Foto de criança é dado sensível pela LGPD (consentimento do responsável, acesso restrito). Anotar para a fase 2, não mudar a fase 1 por uma menção.
+- "Seria essencial" vem de professor, não de quem paga. Vale como sinal de dor, não como sinal de compra.
+
+Próximo passo:
+- Aceitar a oferta dele e pedir a apresentação à dona.
