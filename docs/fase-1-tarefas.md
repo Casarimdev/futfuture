@@ -9,15 +9,36 @@ Regras:
 - Tarefas marcadas com ⚠️ mexem com dinheiro ou permissões: revisão linha a linha do Lucas antes do merge.
 - Toda tela usa o tema e os componentes-base da tarefa 3, seguindo `docs/design-system.md`. Nada de cor, fonte ou tamanho escritos na mão.
 
-## Ordem atual (nov/2026): primeiro a demo de gestão
+## Ordem atual (revisada em 04/11/2026)
 
-As conversas com escolinhas mostraram dor maior em **organizar alunos e chamada** do que em cobrança (a cobrança ainda não foi confirmada com quem decide). Então a próxima leva é uma demo que dá para mostrar ao dono:
+Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é esta:
 
-**4 → 5 → 6 → 7 → 8 → 15 → 22 → 20** (login, criar escola, turmas, alunos e responsáveis, importação, chamada, depois a fundação e o acabamento visual da direção A).
+**Bloco 1 · Demo de gestão** (o que mostrar aos donos nas conversas)
+**7 → 8 → 15 → 23**: alunos e responsáveis, importação, chamada (já no desenho da direção A no celular) e sequência de presença com "sumidos dos treinos".
 
-Por que o visual vem depois (decidido em 04/11/2026): o que valida o produto com os donos é cadastrar alunos, importar a planilha e fazer a chamada; e a decisão "web no Expo ou app web próprio" (tarefa 20) muda como o menu lateral e o topo da web são feitos, então não vale construir a moldura da web antes dela. Exceção: a tela de chamada (tarefa 15) já nasce no desenho da direção A no celular. Se uma conversa com dono for marcada antes da tarefa 15 terminar, a tarefa 22 pode subir na fila.
+**Bloco 2 · Cara de produto**
+**22 → 20**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). Inclui a decisão "web no Expo ou app web próprio".
 
-As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do provedor. A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (foto de criança exige consentimento do responsável e acesso restrito).
+**Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
+
+**Bloco 3 · Dinheiro e pais**
+**24 → 9 → 10 → 11 → 14 → 16 → 17 → 12 → 13**: equipe (convidar treinador), mensalidades, painel financeiro com exportação, provedor fake e webhook, notificações, comunicados, página do responsável, provedor real e Pix Automático.
+
+**Bloco 4 · Antes do primeiro piloto**
+**18 → 21 → 26 → 25 → 19**: onboarding completo, link direto, termos e privacidade no cadastro do dono, ambiente de produção (publicar app e site) e testes E2E.
+
+Por que o visual vem depois da demo de gestão: o que valida o produto com os donos é cadastrar alunos, importar a planilha e fazer a chamada; e a decisão "web no Expo ou app web próprio" (tarefa 20) muda como o menu lateral e o topo da web são feitos. Se uma conversa com dono for marcada antes do Bloco 1 terminar, a tarefa 22 pode subir na fila.
+
+A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (foto de criança exige consentimento do responsável e acesso restrito).
+
+### Fora do código, antes do primeiro piloto (Lucas)
+
+- [ ] CNPJ do FUTFuture e um contador (o provedor de pagamento, a API oficial do WhatsApp e as contas de loja de apps pedem empresa; confirmar com o contador se o tipo de empresa permite a atividade de software).
+- [ ] Provedor de pagamento escolhido (Asaas, Efí ou Woovi) e regra de CNPJ do Pix Automático confirmada.
+- [ ] Verificação da empresa na Meta para a API oficial do WhatsApp (costuma levar dias ou semanas: começar cedo).
+- [ ] Domínio próprio, verificado no Resend.
+- [ ] Contas de desenvolvedor: Google Play (taxa única) e Apple (anual).
+- [ ] Termos de uso, política de privacidade e contrato de tratamento de dados revisados por advogado.
 
 ## Resumo
 
@@ -45,6 +66,10 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 | 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | a fazer |
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
 | 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | a fazer |
+| 23 | Sequência de presença e "sumidos dos treinos" | 15 | a fazer |
+| 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | a fazer |
+| 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
+| 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 
 ---
 
@@ -242,6 +267,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 - Tabela `notification_log`.
 - Job `send-reminders`: cobrança criada, 3 dias antes, no dia, 1, 7 e 15 dias depois, pagamento confirmado. Sempre com o link de pagamento.
 - WhatsApp ligado por padrão; e-mail quando houver.
+- Antes do provedor de WhatsApp estar pronto (a verificação na Meta demora), os botões "Cobrar pelo WhatsApp" e "Mandar mensagem" abrem o WhatsApp do próprio dono com a mensagem pronta (link `wa.me`), como na tarefa 23. O envio automático entra quando o provedor estiver aprovado.
 - Painel "quem não recebeu": responsáveis cuja última notificação falhou.
 - Textos das mensagens em `shared`, revisados pelo Lucas.
 
@@ -255,7 +281,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 - Tela de chamada no celular: lista da turma do treino de hoje, todos começam como presentes, um toque marca falta, segurar marca falta justificada. Salvar.
 - A tela de chamada já segue o desenho da direção A no celular: `docs/design/direcao-a-chamada-celular.png` e `docs/design-direcao-a.md` (topo escuro com turma, horário e placar de presentes; selo Presente/Faltou com ícone; sequência em laranja; "Salvar chamada" fixo no rodapé). Se faltar token ou componente para isso, criar o mínimo necessário, no tema, sem escrever cor na mão.
 - Cancelar um treino (chuva, feriado) com motivo.
-- Treinador (`coach`) consegue fazer chamada.
+- Treinador (`coach`) consegue fazer chamada (o convite de treinador é a tarefa 24; até lá, testar com membro criado no banco de dev).
 
 **Pronto quando:** chamada de uma turma de 15 alunos em menos de 30 segundos. Funciona com conexão ruim (salva e sincroniza quando voltar a internet).
 
@@ -279,7 +305,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 
 ## 18. Onboarding completo em 3 passos
 
-**Escopo:** juntar as peças num fluxo guiado: (1) nome e telefone da escola, (2) importar ou adicionar alunos, (3) definir a mensalidade padrão e o dia de vencimento. Ao final, mostrar "suas cobranças de [mês] estão prontas" com a lista. Tudo pulável; nada bloqueia o uso do resto do app.
+**Escopo:** partir dos "primeiros passos" do início vazio (tarefa 20) e juntar as peças num fluxo guiado: (1) nome e telefone da escola, (2) importar ou adicionar alunos, (3) definir a mensalidade padrão e o dia de vencimento. Ao final, mostrar "suas cobranças de [mês] estão prontas" com a lista. Tudo pulável; nada bloqueia o uso do resto do app.
 
 **Pronto quando:** uma pessoa que nunca viu o app sai do cadastro com alunos e cobranças geradas em menos de 10 minutos.
 
@@ -296,6 +322,7 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 **Escopo:**
 - Início completo do dono como no canvas: quatro cartões de resumo, treinos de hoje (com o andamento da chamada do treino que está acontecendo), sumidos dos treinos com "Mandar mensagem aos pais", maiores sequências. O que depender de financeiro aparece só quando o financeiro existir.
 - Início vazio com "primeiros passos" (criar a primeira turma, importar a planilha de alunos, fazer a primeira chamada), com barra de progresso; some quando os três estiverem feitos.
+- "Sumidos dos treinos" e "Maiores sequências" no início usam as regras da tarefa 23.
 - Busca "Buscar aluno ou turma" (Ctrl K na web), como em `docs/design-direcao-a.md`.
 - Chamada no celular como no canvas (placar no topo, selo Presente/Faltou, sequência em laranja, "Salvar chamada" fixo).
 - Estados vazios com ícone e frase do que fazer; carregamento com esqueleto.
@@ -326,4 +353,57 @@ As tarefas de dinheiro (9 a 14) esperam as conversas com os donos e a escolha do
 - `docs/design-system.md` atualizado: a regra "sem sombras" sai; aponta para `docs/design-direcao-a.md`.
 
 **Pronto quando:** na web em tela larga, o app tem menu lateral e topo como no canvas; no celular, topo escuro e ação fixa no rodapé; contraste 4,5:1 ou mais em tudo; testes de componente cobrem os estados novos.
+
+## 23. Sequência de presença e "sumidos dos treinos"
+
+**Objetivo:** os dois recursos que mais prendem o dono e o pai, usando só a chamada (tarefa 15). É o que aparece no desenho da direção A (sequência na chamada, "maiores sequências" e "sumidos" no início).
+
+**Escopo:**
+- Funções puras em `packages/shared`, com testes:
+  - `attendanceStreak`: treinos seguidos com presença. Treino cancelado e falta justificada não quebram nem somam; falta comum zera.
+  - `missingStudents`: alunos ativos que faltaram aos 2 últimos treinos da turma (número configurável depois).
+- Na chamada: "N treinos seguidos" em laranja ao lado do aluno (só com N ≥ 1).
+- Na tela do aluno: sequência atual e maior sequência.
+- Lista "Sumidos dos treinos" com o botão "Mandar mensagem": abre o WhatsApp do próprio dono com a mensagem pronta para o responsável (link `wa.me` com o telefone e o texto), sem provedor e sem custo. Texto em `shared`, revisado pelo Lucas.
+- Meta, ranking da turma, lembrete ao treinador e prêmios ficam para a fase 2.
+
+**Pronto quando:** testes cobrem cancelamento, falta justificada, aluno novo no meio do mês e troca de turma; a mensagem do `wa.me` abre com o telefone e o texto certos no celular e na web.
+
+## 24. ⚠️ Equipe: convidar treinador e administrador
+
+**Objetivo:** nas escolinhas, quem faz a chamada é o professor (visto nas conversas). Sem convite, só o dono consegue usar a chamada.
+
+**Escopo:**
+- Tela "Equipe" (só para o owner): lista de membros com papel; convidar por link (o dono manda o link pelo WhatsApp); escolher o papel (treinador ou administrador); remover e trocar papel (a proteção do último dono continua valendo).
+- Convite com token seguro, de uso único e com validade; quem abre o link cria a conta (ou entra) e vira membro da escola com o papel do convite.
+- Migração `school_invites` com RLS e testes de isolamento; aceitar convite por função no banco (`security definer`) com as mesmas travas do `create_school`.
+- Treinador vê turmas, alunos e chamada; não vê financeiro (regras da tabela de papéis em `docs/arquitetura.md`).
+
+**Pronto quando:** um treinador convidado entra pelo link e faz a chamada; convite usado, vencido ou de outra escola é recusado (teste); treinador não lê cobranças (teste).
+
+## 25. Ambiente de produção: publicar app, site e API
+
+**Objetivo:** a escolinha piloto usar o FUTFuture de verdade, fora do computador do Lucas.
+
+**Escopo:**
+- Projeto Supabase de produção, separado do de dev, com as mesmas migrações; backups ligados.
+- Hospedagem da API (decidir: Render, Railway ou Fly.io) e do site (versão web do app).
+- Domínio próprio: site, API e e-mails (Resend verificado; confirmação de e-mail ligada).
+- Builds do app: Android (teste interno no Google Play) e iPhone (TestFlight), com EAS.
+- Variáveis de produção fora do Git; CI publicando a partir da `main`.
+- Monitoramento de erros no app e na API (ex.: Sentry), sem enviar dados pessoais.
+- Página de status simples ou alerta para o Lucas quando a API cair.
+
+**Pronto quando:** um dono instala o app pelo link de teste, cria a escola e faz uma chamada no ambiente de produção; um erro forçado aparece no monitoramento sem telefone, nome de criança ou CPF.
+
+## 26. Termos de uso e privacidade no cadastro do dono
+
+**Objetivo:** a escola é a controladora dos dados dos alunos e o FUTFuture é o operador (LGPD). O dono precisa aceitar os termos e o contrato de tratamento de dados ao criar a conta.
+
+**Escopo:**
+- Caixa de aceite no cadastro ("Li e aceito os termos de uso e a política de privacidade") com links; gravar versão e data do aceite.
+- Páginas públicas de termos e privacidade (rascunho marcado para revisão de advogado).
+- Quem já tem conta aceita na próxima entrada.
+
+**Pronto quando:** não dá para criar conta sem aceitar; o aceite fica gravado com versão e data (teste).
 

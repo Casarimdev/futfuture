@@ -56,12 +56,14 @@ Dois sistemas grandes, com dinheiro, atendem "escolas de esportes" mas não se e
 ## Decisões de produto já tomadas
 
 - **IA:** sem chat em branco e sem plano pago de IA no começo. IA aparece como ações prontas (gerar mensagem de cobrança, ver quem está sumido dos treinos, montar comunicado de jogo ou campeonato). Fase 4.
-- **Sequência de presença (Fase 2):** foguinho estilo Duolingo para cada aluno.
+- **Sequência de presença (cálculo e exibição na Fase 1, tarefa 23; meta, ranking, lembretes e prêmios na Fase 2):** foguinho estilo Duolingo para cada aluno.
   - Conta treinos programados; treino cancelado, feriado e falta justificada não quebram a sequência.
   - Pai e aluno veem só a sequência e a meta do próprio filho. Ranking da turma só para a escola.
   - Presença marcada pelo treinador na chamada. A plataforma lembra o treinador e avisa o dono quando a chamada não foi feita.
   - Prêmios definidos e pagos pela escola ou patrocinador, nunca pela plataforma.
 - **Campeonatos (Fase 3):** inscrição de atletas por planilha padronizada e validação automática de idade por categoria. Ideia a validar: organizar ou digitalizar uma copa regional como porta de entrada para conhecer todas as escolinhas da região.
+- **WhatsApp sem custo enquanto o provedor não está pronto:** os botões "Cobrar" e "Mandar mensagem" abrem o WhatsApp do próprio dono com a mensagem pronta (link `wa.me`). O envio automático (lembretes) usa a API oficial e entra depois.
+- **Direção visual A · Placar** (04/11/2026): `docs/design-direcao-a.md`.
 - **Pix Automático só para escola com CNPJ.** É regra do Banco Central (o recebedor precisa ser empresa), e alguns provedores exigem CNPJ com 6 meses. Escola no CPF usa Pix comum com lembretes, e isso precisa ser bom também.
 
 ## Modelo de receita (hipótese a validar)
@@ -83,8 +85,8 @@ Nas primeiras 4 a 6 semanas, conversar com 25 a 30 donos de escolinha da região
 
 | Fase | Conteúdo | Portão para a próxima |
 | --- | --- | --- |
-| 1 · Essencial | Escola, turmas, alunos com importação, Pix Automático e Pix comum, avisos por WhatsApp, painel financeiro com exportação, chamada, comunicados, tela do pai sem instalar nada e com a cor da escola | 3 escolinhas piloto recebendo pelo sistema por 2 meses seguidos |
-| 2 · Rotina completa | Cobrança avulsa, matrícula por link, aulas experimentais, contratos, convocações, carteirinhas, site da escola, treinadores, sequência de presença | 20 escolinhas pagando, maioria das mensalidades no Pix Automático |
+| 1 · Essencial | Escola, turmas, alunos com importação, chamada com sequência de presença e sumidos, equipe (treinadores), Pix Automático e Pix comum, avisos por WhatsApp, painel financeiro com exportação, comunicados, tela do pai sem instalar nada e com a cor da escola, app publicado nas lojas | 3 escolinhas piloto recebendo pelo sistema por 2 meses seguidos |
+| 2 · Rotina completa | Cobrança avulsa, matrícula por link, aulas experimentais, contratos, convocações, carteirinhas, site da escola, metas e ranking da sequência, ficha do aluno com foto, missões da semana do dono | 20 escolinhas pagando, maioria das mensalidades no Pix Automático |
 | 3 · Rede | Campeonatos com importação e validação de idade, parcerias, eventos, loja, mapa, várias unidades | Organizadores de campeonato parceiros |
 | 4 · Inteligência e outros esportes | Ações prontas com IA, IA do treinador, planos por frequência (vôlei, beach tennis, natação) | |
 
