@@ -76,6 +76,8 @@ Com "reduzir movimento" ligado no sistema: sem loops, sem deslocamento no hover;
 
 ## Telas de referência no canvas
 
+Imagens exportadas em `docs/design/` (`direcao-a-inicio-computador.png` e `direcao-a-chamada-celular.png`). Compare a tela implementada com elas.
+
 - A · Placar · Início no computador: menu, topo, busca, quatro cartões de resumo (alunos ativos, presença da semana por dia, recebido no mês com pagos e pendentes, atrasados com "Cobrar pelo WhatsApp"), treinos de hoje (o que está acontecendo mostra o andamento da chamada e "Continuar"), sumidos dos treinos com "Mandar mensagem aos pais" e maiores sequências.
 - A · Placar · Chamada no celular: topo com turma, horário e placar de presentes; todos começam presentes; um toque marca falta; selo "Presente"/"Faltou" com ícone; sequência em laranja; "Salvar chamada" fixo no rodapé.
 
