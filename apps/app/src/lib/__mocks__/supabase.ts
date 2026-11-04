@@ -5,7 +5,10 @@ type AuthListener = (event: string, session: Session | null) => void;
 
 let listeners: AuthListener[] = [];
 let currentSession: Session | null = null;
-let memberRows: { school_id: string }[] = [];
+type MemberRow = { school_id: string; schools: { id: string; name: string } | null };
+
+let memberRows: MemberRow[] = [];
+let schoolCheckFails = false;
 
 /** Muda a sessão e avisa quem assina, como o Supabase faz. */
 export function mockSetSession(session: Session | null) {
@@ -14,9 +17,27 @@ export function mockSetSession(session: Session | null) {
 }
 
 /** Linhas que a consulta a school_members devolve. */
-export function mockSetMemberRows(rows: { school_id: string }[]) {
+export function mockSetMemberRows(rows: MemberRow[]) {
   memberRows = rows;
 }
+
+/** O usuário é membro desta escola (atalho para mockSetMemberRows). */
+export function mockSetSchool(school: { id: string; name: string } | null) {
+  memberRows = school ? [{ school_id: school.id, schools: school }] : [];
+}
+
+/** `true`: a consulta a school_members falha como sem internet (status 0). */
+export function mockFailSchoolCheck(fails = true) {
+  schoolCheckFails = fails;
+}
+
+/** Erro que o cliente devolve quando a requisição não chega ao servidor. */
+export const networkError = {
+  message: 'TypeError: Failed to fetch',
+  details: '',
+  hint: '',
+  code: '',
+};
 
 export function mockSession(email = 'dono@escolinha.test'): Session {
   return {
@@ -39,10 +60,12 @@ export function mockReset() {
   listeners = [];
   currentSession = null;
   memberRows = [];
+  schoolCheckFails = false;
   for (const fn of Object.values(supabase.auth)) {
     if (jest.isMockFunction(fn)) fn.mockClear();
   }
   supabase.from.mockClear();
+  supabase.rpc.mockReset();
 }
 
 const ok = { data: {}, error: null };
@@ -78,8 +101,21 @@ export const supabase = {
   from: jest.fn(() => ({
     select: () => ({
       eq: () => ({
-        limit: async () => ({ data: memberRows, error: null }),
+        order: () => ({
+          limit: async () =>
+            schoolCheckFails
+              ? { data: null, error: networkError, status: 0 }
+              : { data: memberRows, error: null, status: 200 },
+        }),
       }),
     }),
   })),
+  // Cada teste define a resposta (ex.: mockResolvedValueOnce).
+  rpc: jest.fn<Promise<RpcResult>, [string, Record<string, unknown>]>(),
 };
+
+interface RpcResult {
+  data: unknown;
+  error: { message: string; details: string; hint: string; code: string } | null;
+  status: number;
+}

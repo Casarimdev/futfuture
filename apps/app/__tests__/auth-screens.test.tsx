@@ -7,7 +7,7 @@ import { supabaseMock } from '../test/supabaseMock';
 
 jest.mock('../src/lib/supabase');
 
-const { supabase, mockReset, mockSession, mockSetMemberRows, mockSetSession } = supabaseMock;
+const { supabase, mockReset, mockSession, mockSetSchool, mockSetSession } = supabaseMock;
 
 function authError(code: string, status = 400) {
   return { name: 'AuthApiError', code, status, message: code };
@@ -38,7 +38,7 @@ describe('Entrar', () => {
   });
 
   it('entra com e-mail e senha', async () => {
-    mockSetMemberRows([{ school_id: 'escola-a' }]);
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' });
     supabase.auth.signInWithPassword.mockImplementationOnce(async () => {
       mockSetSession(mockSession());
       return { data: {}, error: null };
@@ -53,7 +53,7 @@ describe('Entrar', () => {
       email: 'dono@escolinha.test',
       password: 'bola-1234',
     });
-    expect(await screen.findByText('Você entrou como dono@escolinha.test')).toBeOnTheScreen();
+    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/inicio');
   });
 
@@ -211,7 +211,7 @@ describe('Esqueci a senha', () => {
   });
 
   it('com o código certo, salva a senha nova e entra', async () => {
-    mockSetMemberRows([{ school_id: 'escola-a' }]);
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' });
     supabase.auth.verifyOtp.mockImplementationOnce(async () => {
       mockSetSession(mockSession());
       return { data: {}, error: null };
@@ -231,7 +231,7 @@ describe('Esqueci a senha', () => {
       type: 'recovery',
     });
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'nova-senha-1' });
-    expect(await screen.findByText('Você entrou como dono@escolinha.test')).toBeOnTheScreen();
+    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/inicio');
   });
 
@@ -262,7 +262,7 @@ describe('Esqueci a senha', () => {
 describe('Início', () => {
   beforeEach(() => {
     mockSetSession(mockSession());
-    mockSetMemberRows([{ school_id: 'escola-a' }]);
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' });
   });
 
   it('em desenvolvimento, tem o atalho para o catálogo de componentes', async () => {

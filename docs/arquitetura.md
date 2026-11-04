@@ -41,6 +41,7 @@
 - **Sessão no celular criptografada** (padrão "LargeSecureStore" do Supabase): a sessão vai cifrada com AES no AsyncStorage e a chave fica no `expo-secure-store`. Cada gravação usa uma chave nova. Na web, `localStorage` do navegador. Código em `apps/app/src/lib/`.
 - **Variáveis do app:** o `apps/app/app.config.ts` lê o `.env` da raiz e passa ao app **só** as `EXPO_PUBLIC_` (teste garante que a `SUPABASE_SECRET_KEY` nunca vai).
 - **Para onde o app leva:** `/` decide (`src/app/index.tsx`): sem sessão → `/entrar`; logado sem escola → `/onboarding`; com escola → `/inicio`. Os grupos de telas ficam atrás de `Stack.Protected`.
+- **Checagem da escola sem internet:** se não der para conferir se o usuário tem escola, o app mostra "Sem conexão. Tente de novo" (com "Tentar de novo") e não monta nem o onboarding nem o início. Erro nunca vira "sem escola": um dono com escola poderia criar outra. Antes de chamar `create_school`, o onboarding confere de novo.
 - **API:** rotas protegidas passam pelo `requireUser` (`apps/api/src/auth/`), que valida o token com `getClaims` e cria o cliente Supabase com o token do usuário. Sem token válido: 401.
 
 ## Modelo de dados (Fase 1)
@@ -51,7 +52,7 @@ Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at tim
 
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
-| `schools` | `name`, `document` (CPF ou CNPJ, só dígitos, opcional no início), `document_type` (`cpf`/`cnpj`), `phone`, `city`, `state`, `timezone` (padrão `America/Sao_Paulo`), `brand_color` (hex, opcional), `logo_path` (Storage, opcional), `payment_account_id` (conta no provedor, nulo até ativar) | Criada no passo 1 do onboarding |
+| `schools` | `name`, `document` (CPF ou CNPJ, só dígitos, opcional no início), `document_type` (`cpf`/`cnpj`), `phone`, `city`, `state`, `timezone` (padrão `America/Sao_Paulo`), `brand_color` (hex, opcional), `logo_path` (Storage, opcional), `payment_account_id` (conta no provedor, nulo até ativar) | Criada no passo 1 do onboarding, por `create_school`. Na Fase 1, cada usuário é owner de no máximo uma escola: a função recusa a segunda (erro com `hint` `already_owner`), com trava por usuário contra chamadas simultâneas. Revisar quando entrarem as várias unidades (fase 3) |
 | `school_members` | `school_id`, `user_id` (auth.users), `role` (`owner`/`admin`/`coach`) | Base de todas as políticas RLS. Único por (`school_id`, `user_id`) |
 
 ### Turmas, alunos e responsáveis
