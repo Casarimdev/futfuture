@@ -11,7 +11,12 @@ describe('catálogo /dev/componentes', () => {
     expect(screen.getAllByLabelText('Status: Atrasado')).toHaveLength(2);
     expect(screen.getAllByText('Pagar com Pix')).toHaveLength(4);
     // Barra superior e dias da semana, nos dois temas
-    expect(screen.getAllByRole('button', { name: 'Voltar' })).toHaveLength(4);
+    // Duas TopBar e um FrameHeader em cada tema
+    expect(screen.getAllByRole('button', { name: 'Voltar' })).toHaveLength(6);
+    // Chamada: os três selos e a linha do aluno, nos dois temas
+    expect(screen.getAllByText('Justificada', { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.getAllByLabelText('11 de 12 presentes')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Arthur Lima Teste, presente' })).toHaveLength(2);
     expect(screen.getAllByRole('checkbox', { name: 'segunda-feira' })).toHaveLength(4);
     // Escolha de turma, filtro e confirmação, nos dois temas
     expect(screen.getAllByRole('radio', { name: /^Sub-9 manhã, / })).toHaveLength(4);

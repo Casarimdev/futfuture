@@ -58,7 +58,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 12 | ⚠️ Provedor real em sandbox: Pix comum | 11 + provedor escolhido | bloqueada |
 | 13 | ⚠️ Pix Automático | 12 | bloqueada |
 | 14 | Notificações e lembretes de cobrança | 9 | a fazer |
-| 15 | Chamada rápida | 6 | a fazer |
+| 15 | Chamada rápida | 6 | feita |
 | 16 | Comunicados | 14 | a fazer |
 | 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
@@ -294,7 +294,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Migrações `sessions` e `attendance` com RLS e testes. As duas com `school_id` e chaves compostas (como na tarefa 7): treino, turma e aluno sempre da mesma escola.
 - **Treino criado na hora, sem job:** o treino (`session`) de uma turma num dia nasce quando alguém abre a chamada, cancela o treino ou salva a chamada, por função no banco (`security invoker`), única por (`class_group_id`, `date`). A agenda (quais dias têm treino) sai dos `weekdays` da turma. Assim a Fase 1 não precisa do job `generate-sessions` nem de agendador; treino sem chamada simplesmente não tem registro.
 - **Que dias:** a tela de chamada mostra os treinos de hoje (no fuso da escola) e permite escolher um treino dos últimos 7 dias pela turma (o dono que esquece de fazer a chamada no dia). Nunca dia futuro, salvo para cancelar (ex.: feriado na semana que vem). Dia que não é dia de treino da turma não aparece.
-- **Quem entra na lista:** alunos ativos com matrícula na turma naquele dia: `start_date <= dia` e (`end_date` nula ou `end_date > dia`). Quem trocou de turma hoje aparece só na turma nova. A função de salvar recusa aluno que não está matriculado na turma naquele dia.
+- **Quem entra na lista:** alunos com matrícula na turma naquele dia: `start_date <= dia` e (`end_date` nula ou `end_date > dia`). Quem trocou de turma hoje aparece só na turma nova. Sem filtro de aluno ativo: inativar já encerra as matrículas hoje, então o aluno inativado sai da chamada de hoje em diante e continua na dos dias em que estava matriculado (dá para corrigir a presença dele). A função de salvar recusa aluno que não está matriculado na turma naquele dia.
 - Tela de chamada no celular: lista da turma, todos começam como presentes, um toque alterna presente/faltou, segurar marca falta justificada. Segurar não se descobre sozinho: texto curto na tela ("Segure o nome para falta justificada") e, para o leitor de tela, ações nomeadas (presente, faltou, falta justificada). Salvar.
 - **Salvar de novo substitui:** refazer ou corrigir a chamada (no mesmo dia ou nos últimos 7) grava por cima, aluno por aluno, com `marked_by` de quem salvou. Duas pessoas salvando a mesma chamada: vale a última.
 - A tela de chamada já segue o desenho da direção A no celular: `docs/design/direcao-a-chamada-celular.png` e `docs/design-direcao-a.md` (topo escuro com turma, horário e placar de presentes; selo Presente/Faltou com ícone; "Salvar chamada" fixo no rodapé). Se faltar token ou componente para isso, criar o mínimo necessário no tema (os tokens de `frame` já estão definidos em `docs/design-direcao-a.md`), sem escrever cor na mão. **A sequência em laranja não entra aqui:** é da tarefa 23; deixar o espaço na linha do aluno.

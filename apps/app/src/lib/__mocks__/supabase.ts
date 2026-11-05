@@ -1,4 +1,10 @@
 import type { Session } from '@supabase/supabase-js';
+import {
+  createAttendanceMock,
+  type AttendanceFailure,
+  type AttendanceRow,
+  type SessionRow,
+} from './attendanceMock';
 
 // Mock manual do cliente (jest.mock('../src/lib/supabase')): nada sai para a rede nos testes.
 type AuthListener = (event: string, session: Session | null) => void;
@@ -103,6 +109,8 @@ export interface EnrollmentRow {
   school_id: string;
   student_id: string;
   class_group_id: string;
+  /** Início da matrícula. Padrão no mock: bem antes dos dias dos testes. */
+  start_date: string;
   end_date: string | null;
 }
 
@@ -155,12 +163,14 @@ function openEnrollment(studentId: string, classGroupId: string) {
       school_id: 'escola-a',
       student_id: studentId,
       class_group_id: classGroupId,
+      start_date: DEFAULT_START_DATE,
       end_date: null,
     },
   ];
 }
 
 const TODAY = '2026-11-04';
+const DEFAULT_START_DATE = '2026-02-02';
 
 function closeEnrollments(match: (row: EnrollmentRow) => boolean): number {
   let closed = 0;
@@ -256,7 +266,51 @@ export function mockSession(email = 'dono@escolinha.test'): Session {
   };
 }
 
+// Treinos e chamada (tarefa 15): alunos com matrícula aberta na turma.
+const attendanceMock = createAttendanceMock({
+  // Mesma regra da enrollment_covers: start_date <= dia e (end_date nula ou depois do dia).
+  enrolledIn: (classGroupId, date) => {
+    const ids = new Set(
+      enrollments
+        .filter(
+          (row) =>
+            row.class_group_id === classGroupId &&
+            row.start_date <= date &&
+            (row.end_date === null || row.end_date > date),
+        )
+        .map((row) => row.student_id),
+    );
+    return students.filter((row) => ids.has(row.id));
+  },
+  classGroupExists: (classGroupId) => classGroupActive(classGroupId) !== null,
+});
+
+/**
+ * Faz as funções da chamada e a tabela sessions falharem: `network` (status 0, sem internet),
+ * `server` (500) ou `expired` (401, sessão expirada). `null` volta ao normal.
+ */
+export function mockFailAttendance(mode: AttendanceFailure = 'network') {
+  attendanceMock.fail(mode);
+}
+
+export function mockSetSessions(rows: Partial<SessionRow>[]) {
+  attendanceMock.setSessions(rows);
+}
+
+export function mockGetSessions(): SessionRow[] {
+  return attendanceMock.getSessions();
+}
+
+export function mockSetAttendance(rows: AttendanceRow[]) {
+  attendanceMock.setAttendance(rows);
+}
+
+export function mockGetAttendance(): AttendanceRow[] {
+  return attendanceMock.getAttendance();
+}
+
 export function mockReset() {
+  attendanceMock.reset();
   listeners = [];
   currentSession = null;
   memberRows = [];
@@ -371,9 +425,15 @@ function query(table: string) {
   let op: 'select' | 'insert' | 'update' = 'select';
   let payload: Record<string, unknown> = {};
   const filters: [string, unknown][] = [];
+  const ranges: [string, 'gte' | 'lte', string][] = [];
   let head = false;
 
   function run(mode: 'many' | 'single' | 'maybe'): Promise<QueryResult> {
+    if (table === 'sessions') {
+      const result = attendanceMock.select(filters, ranges) as QueryResult;
+      if (mode === 'many' || !Array.isArray(result.data)) return Promise.resolve(result);
+      return Promise.resolve({ ...result, data: result.data[0] ?? null });
+    }
     if (table === 'students' || table === 'guardians' || table === 'enrollments') {
       const result = runStudentTables(table, op, payload, filters, head);
       if (mode === 'many' || !Array.isArray(result.data)) return Promise.resolve(result);
@@ -428,6 +488,14 @@ function query(table: string) {
     },
     is: (column: string, value: unknown) => {
       filters.push([column, value]);
+      return builder;
+    },
+    gte: (column: string, value: string) => {
+      ranges.push([column, 'gte', value]);
+      return builder;
+    },
+    lte: (column: string, value: string) => {
+      ranges.push([column, 'lte', value]);
       return builder;
     },
     order: () => builder,
@@ -491,6 +559,8 @@ async function rpcImplementation(fn: string, args: Record<string, unknown>): Pro
   if (studentsFail && STUDENT_FUNCTIONS.includes(fn)) {
     return { data: null, error: networkError, status: 0 };
   }
+  const attendanceResult = attendanceMock.rpc(fn, args);
+  if (attendanceResult) return attendanceResult;
   const studentId = String(args.p_student_id ?? '');
   switch (fn) {
     case 'create_student': {

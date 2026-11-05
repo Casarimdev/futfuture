@@ -10,7 +10,7 @@ import { useAuth } from '../../auth/AuthProvider';
 const SHORTCUTS: readonly { label: string; href?: Href }[] = [
   { label: 'Turmas', href: '/turmas' },
   { label: 'Alunos', href: '/alunos' },
-  { label: 'Chamada' },
+  { label: 'Chamada', href: '/chamada' },
   { label: 'Financeiro' },
   { label: 'Comunicados' },
 ];
