@@ -1,6 +1,12 @@
 import { enqueueAttendance, isRuleRefusal, type QueuedAttendance } from '@futfuture/shared';
 import { saveAttendance, type SaveResponse } from './api';
-import { readQueue, updateRefusals, writeQueue, type StoredRefusal } from './storage';
+import {
+  readQueue,
+  rememberSavedStatuses,
+  updateRefusals,
+  writeQueue,
+  type StoredRefusal,
+} from './storage';
 
 /** O que aconteceu com uma chamada da fila. */
 export type SendOutcome =
@@ -89,6 +95,14 @@ export function createAttendanceQueue(userId: string, send: Send = saveAttendanc
           .filter((result) => result.status === 'error')
           .map((result) => ({ studentId: result.student_id, code: result.code }));
         outcome = { kind: 'sent', refused };
+        // O que chegou passa a ser o status conhecido do servidor, para abrir certo sem internet.
+        const refusedIds = new Set(refused.map((student) => student.studentId));
+        await rememberSavedStatuses(
+          userId,
+          item.classGroupId,
+          item.date,
+          item.entries.filter((entry) => !refusedIds.has(entry.studentId)),
+        );
       }
       queue = queue.filter((queued) => queued.id !== item.id);
       await writeQueue(userId, queue);

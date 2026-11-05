@@ -42,6 +42,8 @@ const CLOSED_MESSAGE =
 const NOT_TRAINING_DAY_MESSAGE = attendanceCodeMessage('not_training_day');
 const OFFLINE_MESSAGE =
   'Sem internet. Lista guardada no celular: a chamada vai ser enviada quando a internet voltar.';
+const UNKNOWN_SAVED_MESSAGE =
+  'Não deu para conferir se esta chamada já foi feita. Se já foi, salvar agora substitui a anterior.';
 const NO_CACHE_MESSAGE =
   'Sem internet, e esta turma ainda não foi aberta neste celular. Conecte-se e tente de novo.';
 
@@ -56,6 +58,8 @@ type Ready = {
   /** Lista do dia vazia: a matrícula mais antiga dos alunos atuais (`null`: turma sem alunos). */
   earliestStart: string | null;
   offline: boolean;
+  /** Sem internet e sem os status do servidor guardados: não sabemos se já houve chamada. */
+  savedUnknown: boolean;
 };
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | Ready;
@@ -113,11 +117,16 @@ export default function AttendanceScreen() {
         return;
       }
       const students = sortByName(roster.students);
+      // Os status do servidor guardados para este dia e, por cima, o que está na fila. Nunca
+      // "todos presentes" por padrão quando já se sabe o que foi salvo.
+      const known = roster.date === date && roster.statuses ? roster.statuses : null;
       setStatuses(
         Object.fromEntries(
           students.map((student) => [
             student.id,
-            queued?.entries.find((entry) => entry.studentId === student.id)?.status ?? 'present',
+            queued?.entries.find((entry) => entry.studentId === student.id)?.status ??
+              known?.[student.id] ??
+              'present',
           ]),
         ),
       );
@@ -126,9 +135,10 @@ export default function AttendanceScreen() {
         group,
         session: null,
         students,
-        hasSavedAttendance: false,
+        hasSavedAttendance: known ? Object.values(known).some((status) => status !== null) : false,
         earliestStart: null,
         offline: true,
+        savedUnknown: known === null,
       });
       return;
     }
@@ -184,7 +194,15 @@ export default function AttendanceScreen() {
           ...current.classGroups.filter((row) => row.id !== group.id),
           ...(group.active ? [cachedGroup] : []),
         ],
-        rosters: { ...current.rosters, [group.id]: { classGroupName: group.name, students } },
+        rosters: {
+          ...current.rosters,
+          [group.id]: {
+            classGroupName: group.name,
+            students,
+            date,
+            statuses: Object.fromEntries(roster.map((student) => [student.id, student.status])),
+          },
+        },
       }));
     }
     setLoad({
@@ -195,6 +213,7 @@ export default function AttendanceScreen() {
       hasSavedAttendance: roster.some((student) => student.status !== null),
       earliestStart,
       offline: false,
+      savedUnknown: false,
     });
   }, [userId, kind, classGroupId, date, today]);
 
@@ -348,6 +367,9 @@ export default function AttendanceScreen() {
       }
     >
       {ready.offline ? <FormMessage tone="info" message={OFFLINE_MESSAGE} /> : null}
+      {ready.savedUnknown && canTakeAttendance ? (
+        <FormMessage tone="error" message={UNKNOWN_SAVED_MESSAGE} />
+      ) : null}
       {message ? <FormMessage tone={message.tone} message={message.text} /> : null}
 
       {cancelled ? (
