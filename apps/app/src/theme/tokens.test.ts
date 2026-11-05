@@ -1,5 +1,6 @@
 import designTokens from '../../../../design/tokens.json';
-import { colors, radius, size, space, typeScale } from './tokens';
+import { contrastRatio } from '@futfuture/shared';
+import { colors, motion, radius, shadow, size, space, typeScale } from './tokens';
 import { typography } from './typography';
 
 // Conferência independente do gerador: se alguém editar tokens.ts à mão ou esquecer de rodar
@@ -26,6 +27,18 @@ describe('tema x design/tokens.json', () => {
     expect(size).toEqual(scale(designTokens.size.tokens, 'size'));
   });
 
+  it('sombras e durações', () => {
+    const named = (tokens: { name: string; value: string }[], prefix: string) =>
+      Object.fromEntries(tokens.map((t) => [camel(t.name.slice(prefix.length + 1)), t.value]));
+    expect(shadow).toEqual(named(designTokens.shadow.tokens, 'shadow'));
+    const durations = named(designTokens.motion.tokens, 'motion');
+    expect(motion).toEqual(
+      Object.fromEntries(
+        Object.entries(durations).map(([k, v]) => [k, Number(v.replace(/ms$/, ''))]),
+      ),
+    );
+  });
+
   it('tipografia', () => {
     const expected = Object.fromEntries(
       designTokens.type.groups.flatMap((g) =>
@@ -41,6 +54,18 @@ describe('tema x design/tokens.json', () => {
       ),
     );
     expect(typeScale).toEqual(expected);
+  });
+});
+
+describe('contraste da moldura (direção A)', () => {
+  // Os tokens de frame são iguais nos dois temas; 4,5:1 é o mínimo para texto.
+  it.each([
+    ['onFrame', 'frame'],
+    ['onFrameMuted', 'frame'],
+    ['frameAccent', 'frame'],
+    ['onBrand', 'brandBright'],
+  ] as const)('%s sobre %s tem 4,5:1 ou mais', (fg, bg) => {
+    expect(contrastRatio(colors.light[fg], colors.light[bg])).toBeGreaterThanOrEqual(4.5);
   });
 });
 

@@ -20,8 +20,16 @@ const suffix = (name, prefix) => {
   const rest = name.slice(prefix.length + 1);
   return /^\d+$/.test(rest) ? Number(rest) : camel(rest);
 };
-const scale = (group, prefix) =>
-  Object.fromEntries(group.tokens.map((t) => [suffix(t.name, prefix), px(t.value)]));
+const scale = (group, prefix, parse = px) =>
+  Object.fromEntries(group.tokens.map((t) => [suffix(t.name, prefix), parse(t.value)]));
+// "120ms" → 120
+const ms = (value) => {
+  const match = /^(\d+)ms$/.exec(value);
+  if (!match) throw new Error(`Duração sem ms em design/tokens.json: ${value}`);
+  return Number(match[1]);
+};
+// Sombra no formato do CSS, que o boxShadow do React Native aceita como está.
+const asIs = (value) => value;
 
 const themeIds = tokens.color.themes.map((t) => t.id);
 const colors = Object.fromEntries(
@@ -55,6 +63,11 @@ export const space = ${JSON.stringify(scale(tokens.spacing, 'space'))} as const;
 export const radius = ${JSON.stringify(scale(tokens.radius, 'radius'))} as const;
 
 export const size = ${JSON.stringify(scale(tokens.size, 'size'))} as const;
+
+export const shadow = ${JSON.stringify(scale(tokens.shadow, 'shadow', asIs))} as const;
+
+/** Durações em milissegundos. */
+export const motion = ${JSON.stringify(scale(tokens.motion, 'motion', ms))} as const;
 
 export const typeScale = ${JSON.stringify(typeScale)} as const;
 `;

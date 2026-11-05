@@ -1,8 +1,9 @@
 import { ATTENDANCE_LABELS, type AttendanceStatus } from '@futfuture/shared';
 import { Check, FileText, X, type LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { useTheme, type ColorName } from '../theme';
 import { Text } from './Text';
+import { useEnterScale } from './useEnterScale';
 
 interface ChipStyle {
   Icon: LucideIcon;
@@ -25,9 +26,10 @@ const chips: Record<AttendanceStatus, ChipStyle> = {
  */
 export function AttendanceChip({ status }: { status: AttendanceStatus }) {
   const theme = useTheme();
+  const scale = useEnterScale(status);
   const { Icon, color, background, border } = chips[status];
   return (
-    <View
+    <Animated.View
       testID={`attendance-chip-${status}`}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
@@ -41,6 +43,7 @@ export function AttendanceChip({ status }: { status: AttendanceStatus }) {
           gap: theme.space[1],
         },
         border && { borderWidth: theme.line.border, borderColor: theme.colors[border] },
+        { transform: [{ scale }] },
       ]}
     >
       <Icon
@@ -52,7 +55,7 @@ export function AttendanceChip({ status }: { status: AttendanceStatus }) {
       <Text variant="label" color={color}>
         {ATTENDANCE_LABELS[status]}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 

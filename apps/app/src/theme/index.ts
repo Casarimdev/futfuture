@@ -14,3 +14,6 @@ export {
   SCHOOL_PRESSED_OPACITY,
 } from './SchoolThemeProvider';
 export { DISPLAY_MAX_FONT_SCALE, typography, type TypographyVariant } from './typography';
+export { focusCameFromKeyboard, installInputModality, useFocusVisible } from './focusVisible';
+export { useReducedMotion } from './reducedMotion';
+export { webTransition } from './web';

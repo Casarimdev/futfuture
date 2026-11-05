@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type AccessibilityState } from 'react-native';
-import { useTheme } from '../theme';
+import { useTheme, webTransition } from '../theme';
 import { Text } from './Text';
 
 interface ListRowProps {
@@ -31,6 +31,7 @@ export function ListRow({
   accessibilityState,
 }: ListRowProps) {
   const theme = useTheme();
+  const [hovered, setHovered] = useState(false);
   const trailing =
     right ??
     (onPress ? (
@@ -72,8 +73,14 @@ export function ListRow({
       accessibilityLabel={accessibilityLabel ?? (detail ? `${title}, ${detail}` : title)}
       accessibilityState={accessibilityState}
       onPress={onPress}
-      // Pressionada: o fundo vira `surface`, como o botão secundário.
-      style={({ pressed }) => [rowStyle, pressed && { backgroundColor: theme.colors.surface }]}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      // Pressionada ou com o mouse em cima: o fundo vira `surface`, como o botão secundário.
+      style={({ pressed }) => [
+        rowStyle,
+        webTransition('background-color', theme.motion.rowHover),
+        (pressed || hovered) && { backgroundColor: theme.colors.surface },
+      ]}
     >
       {content}
     </Pressable>
