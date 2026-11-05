@@ -10,7 +10,7 @@ import {
 } from '@futfuture/shared';
 import { useState } from 'react';
 import { Button, Screen, Text, TextField } from '../components';
-import { useAuth, type SchoolSummary } from '../auth/AuthProvider';
+import { toSchoolSummary, useAuth } from '../auth/AuthProvider';
 import { FormMessage } from '../auth/FormMessage';
 import { supabase } from '../lib/supabase';
 
@@ -59,8 +59,7 @@ export default function OnboardingScreen() {
       setFormError(createSchoolErrorMessage(error, status));
       return;
     }
-    const school = data as SchoolSummary;
-    setSchoolCreated({ id: school.id, name: school.name });
+    setSchoolCreated(toSchoolSummary(data as { id: string; name: string; timezone?: string }));
   }
 
   async function handleSubmit() {
