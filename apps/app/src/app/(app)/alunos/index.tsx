@@ -5,18 +5,18 @@ import {
   STUDENT_FILTER_NONE,
 } from '@futfuture/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, FileSpreadsheet, Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import {
   Button,
   Card,
   FilterChips,
+  FrameHeader,
   ListRow,
   Screen,
   Text,
   TextField,
-  TopBar,
   type FilterChipOption,
 } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
@@ -44,6 +44,8 @@ export default function StudentsScreen() {
   const theme = useTheme();
   const { school } = useAuth();
   const schoolId = school?.id;
+  // O coach não lê responsáveis (RLS): a coluna nem aparece para ele.
+  const showGuardian = school?.role !== 'coach';
   // "Ver os alunos da turma" abre a lista já filtrada (?turma=<id>).
   const params = useLocalSearchParams<{ turma?: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -138,7 +140,12 @@ export default function StudentsScreen() {
         />
         {active.length > 0 ? (
           <Card>
-            <StudentRows students={active} classGroupNames={names} onOpen={open} />
+            <StudentRows
+              students={active}
+              classGroupNames={names}
+              onOpen={open}
+              showGuardian={showGuardian}
+            />
           </Card>
         ) : (
           <Text color="inkMuted">{emptyMessage(trimmed, current)}</Text>
@@ -160,7 +167,12 @@ export default function StudentsScreen() {
               }
             />
             {inactiveOpen ? (
-              <StudentRows students={inactive} classGroupNames={names} onOpen={open} />
+              <StudentRows
+                students={inactive}
+                classGroupNames={names}
+                onOpen={open}
+                showGuardian={showGuardian}
+              />
             ) : null}
           </Card>
         ) : null}
@@ -169,22 +181,37 @@ export default function StudentsScreen() {
   }
 
   return (
-    <Screen header={<TopBar title="Alunos" />}>
-      <Button
-        label="Novo aluno"
-        onPress={() =>
-          router.push(
-            newStudentTurma
-              ? { pathname: '/alunos/novo', params: { turma: newStudentTurma } }
-              : '/alunos/novo',
-          )
-        }
-      />
-      <Button
-        label="Importar planilha"
-        variant="secondary"
-        onPress={() => router.push('/alunos/importar')}
-      />
+    <Screen
+      width="page"
+      top={
+        <FrameHeader
+          back={false}
+          title="Alunos"
+          actions={
+            <>
+              <Button
+                label="Importar planilha"
+                Icon={FileSpreadsheet}
+                variant="ghostOnFrame"
+                onPress={() => router.push('/alunos/importar')}
+              />
+              <Button
+                label="Novo aluno"
+                Icon={Plus}
+                variant="primaryOnFrame"
+                onPress={() =>
+                  router.push(
+                    newStudentTurma
+                      ? { pathname: '/alunos/novo', params: { turma: newStudentTurma } }
+                      : '/alunos/novo',
+                  )
+                }
+              />
+            </>
+          }
+        />
+      }
+    >
       <TextField
         label="Buscar aluno"
         value={query}

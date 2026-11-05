@@ -1,8 +1,13 @@
+import { formatSessionDateLong, greeting, schoolToday } from '@futfuture/shared';
 import { useRouter, type Href } from 'expo-router';
-import { View } from 'react-native';
-import { Button, Card, ListRow, Screen, Text } from '../../components';
+import { CalendarCheck, Plus } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+import { Button, Card, FrameHeader, ListRow, Screen, Text } from '../../components';
 import { MissingStudentsCard } from '../../attendance/MissingStudentsCard';
-import { useAuth } from '../../auth/AuthProvider';
+import { DEFAULT_SCHOOL_TIMEZONE, useAuth } from '../../auth/AuthProvider';
+import { useLayoutMode } from '../../frame/useLayoutMode';
+import { now } from '../../lib/clock';
+import { useTheme } from '../../theme';
 
 /**
  * Atalhos do Modo Essencial, na ordem da tela. Cada tarefa liga o seu à tela dela
@@ -18,15 +23,39 @@ const SHORTCUTS: readonly { label: string; href?: Href }[] = [
 
 export default function HomeScreen() {
   const router = useRouter();
+  const theme = useTheme();
+  const wide = useLayoutMode() === 'wide';
   const { school, signOut } = useAuth();
-  return (
-    <Screen>
-      <Text variant="displayLg" accessibilityRole="header">
-        {school?.name ?? 'FUTFuture'}
+  const timezone = school?.timezone ?? DEFAULT_SCHOOL_TIMEZONE;
+  const at = now();
+  // O coach não cadastra aluno (o banco recusa); o botão nem aparece para ele.
+  const canAddStudents = school?.role !== 'coach';
+
+  const actions = (
+    <>
+      {canAddStudents ? (
+        <Button
+          label="Novo aluno"
+          Icon={Plus}
+          variant="ghostOnFrame"
+          onPress={() => router.push('/alunos/novo')}
+        />
+      ) : null}
+      <Button
+        label="Fazer chamada"
+        Icon={CalendarCheck}
+        variant="primaryOnFrame"
+        onPress={() => router.navigate('/chamada')}
+      />
+    </>
+  );
+
+  const shortcuts = (
+    <Card style={wide && styles.half}>
+      <Text variant="heading" accessibilityRole="header">
+        Atalhos
       </Text>
-      {/* Lugar provisório: o definitivo é o painel do início (tarefa 20). */}
-      {school ? <MissingStudentsCard school={school} /> : null}
-      <Card>
+      <View>
         {SHORTCUTS.map(({ label, href }, index) => {
           const divider = index < SHORTCUTS.length - 1;
           if (href) {
@@ -51,8 +80,37 @@ export default function HomeScreen() {
             </View>
           );
         })}
-      </Card>
-      <Button label="Sair" variant="secondary" onPress={signOut} />
+      </View>
+    </Card>
+  );
+
+  return (
+    <Screen
+      width="page"
+      overlap
+      top={
+        <FrameHeader
+          back={false}
+          search
+          overlap
+          eyebrow={formatSessionDateLong(schoolToday(timezone, at))}
+          title={greeting(timezone, at)}
+          subtitle={school?.name ?? 'FUTFuture'}
+          actions={actions}
+        />
+      }
+    >
+      <View style={[wide && styles.row, { gap: theme.space[6] }]}>
+        {/* Lugar provisório dos sumidos: o definitivo é o painel do início (tarefa 20). */}
+        {school ? (
+          <View style={wide && styles.half}>
+            <MissingStudentsCard school={school} />
+          </View>
+        ) : null}
+        {shortcuts}
+      </View>
+      {/* Na web larga, sair fica no cartão da escola, no rodapé do menu. */}
+      {wide ? null : <Button label="Sair" variant="secondary" onPress={signOut} />}
       {__DEV__ ? (
         <Button
           label="Catálogo de componentes"
@@ -63,3 +121,8 @@ export default function HomeScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  half: { flex: 1 },
+});

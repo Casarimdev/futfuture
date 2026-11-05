@@ -697,7 +697,7 @@ describe('Conexão ruim', () => {
     ).toBe(true);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Voltar' }));
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Início' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Sair' }));
     await waitFor(async () =>
       expect(

@@ -95,3 +95,16 @@ export const createSchoolSchema = z.object({
 
 export type CreateSchoolInput = z.input<typeof createSchoolSchema>;
 export type CreateSchoolData = z.output<typeof createSchoolSchema>;
+
+/**
+ * Saudação do topo do início pela hora no fuso da escola (`schools.timezone`): "Bom dia" até
+ * 11h59, "Boa tarde" até 17h59, "Boa noite" depois (e de madrugada).
+ */
+export function greeting(timeZone: string, now: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now),
+  );
+  if (hour >= 5 && hour < 12) return 'Bom dia';
+  if (hour >= 12 && hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}

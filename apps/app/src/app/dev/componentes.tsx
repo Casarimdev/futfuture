@@ -26,7 +26,6 @@ import {
   TabBar,
   Text,
   TextField,
-  TopBar,
   type InvoiceStatus,
   type TabBarItem,
 } from '../../components';
@@ -244,11 +243,6 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           />
           <ListRow title="Arquivadas (2)" divider={false} onPress={() => undefined} />
         </Card>
-      </Section>
-
-      <Section title="Barra superior">
-        <TopBar title="Turmas" />
-        <TopBar title="Aluno" action={{ label: 'Editar', onPress: () => undefined }} />
       </Section>
 
       <Section title="Dias da semana">

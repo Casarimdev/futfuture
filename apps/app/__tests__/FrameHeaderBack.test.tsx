@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { StyleSheet } from 'react-native';
-import { Button, Screen, Text, TopBar } from '../src/components';
+import { Button, FrameHeader, Screen, Text } from '../src/components';
 import { ThemeProvider } from '../src/theme';
 
 function Home() {
@@ -18,7 +18,14 @@ const onAction = jest.fn();
 
 function Inner() {
   return (
-    <Screen header={<TopBar title="Interna" action={{ label: 'Editar', onPress: onAction }} />}>
+    <Screen
+      top={
+        <FrameHeader
+          title="Interna"
+          actions={<Button label="Editar" variant="ghostOnFrame" onPress={onAction} />}
+        />
+      }
+    >
       <Text>Conteúdo</Text>
     </Screen>
   );
@@ -41,7 +48,7 @@ function renderRoutes(initialUrl: string) {
 
 beforeEach(() => onAction.mockClear());
 
-describe('TopBar', () => {
+describe('FrameHeader: voltar e ações', () => {
   it('seta "Voltar" com 44×44 e o título como cabeçalho', async () => {
     await renderRoutes('/turmas');
 
@@ -69,7 +76,7 @@ describe('TopBar', () => {
     expect(screen.getByText('Página inicial')).toBeOnTheScreen();
   });
 
-  it('a ação opcional fica à direita, com área de toque e rótulo', async () => {
+  it('as ações do topo têm área de toque e rótulo', async () => {
     await renderRoutes('/turmas');
 
     const action = screen.getByRole('button', { name: 'Editar' });
