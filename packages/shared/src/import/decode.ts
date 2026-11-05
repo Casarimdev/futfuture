@@ -1,8 +1,9 @@
 /**
  * Bytes de um arquivo de texto (CSV, lista) → texto.
  *
- * Não usa o `TextDecoder`: no Hermes (Android e iPhone) ele não decodifica Windows-1252, e o CSV
- * salvo pelo Excel em português vem assim. Com a decodificação aqui, web e celular leem igual.
+ * Não usa o `TextDecoder`: no Hermes (Android e iPhone) não dá para contar com ele para
+ * Windows-1252, e o CSV salvo pelo Excel em português vem assim. Com a decodificação aqui, web e
+ * celular leem igual, e o teste compara a tabela com a do Node.
  */
 export type TextEncodingName = 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252';
 

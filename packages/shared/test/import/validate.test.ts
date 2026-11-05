@@ -335,6 +335,13 @@ describe('validateImportRows', () => {
       ]);
     });
 
+    it('a turma das linhas de exemplo do modelo não é perguntada', () => {
+      const [name, , guardianPhone] = TEMPLATE_EXAMPLES[1];
+      expect(
+        unknownClassGroups([raw(2, { name, guardianPhone, classGroupName: 'Sub-15' })], groups),
+      ).toEqual([]);
+    });
+
     it('não sugere quando duas turmas têm a categoria', () => {
       const two = [...groups, { id: SUB11 + 'x', name: 'Sub-13 B', category: 'Sub-13' }];
       expect(unknownClassGroups([raw(2, { classGroupName: 'Sub-13' })], two)[0]?.suggestedId).toBe(
