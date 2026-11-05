@@ -186,23 +186,33 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Escopo:**
 - Parser em `packages/shared`, com testes unitários extensos, aceitando:
-  - CSV e XLSX (ex.: planilha exportada do Google Sheets ou Excel).
+  - CSV e XLSX (ex.: planilha exportada do Google Sheets ou Excel). O CSV salvo pelo Excel em português costuma vir separado por `;` e em Windows-1252, não UTF-8: detectar o separador e a codificação para os acentos não quebrarem.
   - Texto colado, uma pessoa por linha, como vem de uma lista do WhatsApp: `João Silva - (11) 91234-5678 - mãe Maria`.
+  - Datas como `12/03/2017` e como número de série do Excel.
+- Leitura do arquivo no próprio aparelho: o arquivo não sobe para o servidor e não é guardado; só as linhas já lidas vão para a confirmação. Biblioteca para XLSX precisa de OK (o pacote `xlsx` do npm está parado numa versão com falhas de segurança conhecidas; propor alternativa).
 - Mapeamento de colunas com sugestão automática (nome do aluno, nome do responsável, telefone, turma, data de nascimento, valor da mensalidade).
+- **Valor da mensalidade:** a tabela de mensalidades só nasce na tarefa 9. Nesta tarefa a coluna é reconhecida e ignorada, com o aviso na prévia: "Os valores de mensalidade ficam para quando você configurar a cobrança." A tarefa 9 reaproveita o parser para importar só os valores.
+- **Turmas:** o nome da turma na planilha é casado com as turmas ativas da escola (sem acento e sem diferença de maiúsculas). Nome que não existe: o dono escolhe na prévia uma turma existente para ele ou deixa os alunos sem turma (criar turma pede dias e horário, então não se cria turma pela importação). Planilha sem coluna de turma: o dono escolhe uma turma para todos ou "Sem turma".
+- **Mesmas regras do cadastro (tarefa 7):** telefone do responsável obrigatório; mesmo telefone = mesmo responsável (irmãos, inclusive com responsável já cadastrado antes); o mesmo telefone com nomes diferentes na planilha vira um responsável só, com aviso na prévia.
+- **Importar duas vezes não duplica:** aluno com o mesmo nome (sem acento e maiúsculas) e o mesmo telefone de responsável já existente na escola aparece na prévia como "já cadastrado" e não é criado de novo.
 - Tela de prévia: linhas válidas, linhas com problema e o motivo, possibilidade de corrigir na própria tela.
-- Confirmação cria tudo de uma vez numa transação pela API e grava em `imports`.
-- Modelo de planilha para baixar.
+- Confirmação pela API (com o token do usuário), que chama uma função do banco: cada linha num ponto de salvamento próprio, para uma linha que falhar no banco não desfazer as outras; devolve o resultado por linha e grava em `imports`. Limite de linhas por importação (ex.: 500).
+- `imports.errors` guarda só o número da linha e o motivo (código), nunca nome, telefone ou CPF.
+- Modelo de planilha para baixar, com exemplos fictícios.
 
 **Pronto quando:**
 - Importar 100 alunos de uma planilha leva menos de 3 minutos, do upload à confirmação.
 - Telefones em formatos variados (`11912345678`, `(11) 91234-5678`, `+55 11 9 1234-5678`) são reconhecidos.
 - Linha inválida não impede a importação das válidas.
+- Um CSV salvo pelo Excel em português (com `;` e acentos) é lido certo.
+- Importar a mesma planilha duas vezes não cria nenhum aluno a mais.
 
 ## 9. ⚠️ Mensalidade por aluno e geração mensal de cobranças
 
 **Escopo:**
 - Migrações `tuition_plans` e `invoices` com RLS e testes.
 - Definir mensalidade por aluno e "aplicar o mesmo valor para a turma inteira".
+- Importar os valores de mensalidade de uma planilha, reaproveitando o parser da tarefa 8 (casando pelo nome do aluno e telefone do responsável).
 - Desconto por percentual (irmão, bolsa, outro). Bolsa integral não gera cobrança.
 - Funções puras em `shared`: cálculo de vencimento do mês e valor com desconto, com testes (inclui fevereiro e dia 28).
 - Job `generate-monthly-invoices` idempotente. Rodar duas vezes não duplica.
@@ -378,8 +388,9 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Convite com token seguro, de uso único e com validade; quem abre o link cria a conta (ou entra) e vira membro da escola com o papel do convite.
 - Migração `school_invites` com RLS e testes de isolamento; aceitar convite por função no banco (`security definer`) com as mesmas travas do `create_school`.
 - Treinador vê turmas, alunos e chamada; não vê financeiro (regras da tabela de papéis em `docs/arquitetura.md`).
+- **Treinador não lê dados pessoais da criança.** Desde a tarefa 7 o coach já não lê `guardians`, mas lê a tabela `students` inteira pela API, inclusive CPF (`document`) e data de nascimento (a tela não mostra, mas uma chamada direta mostra). Antes do primeiro treinador entrar: tirar essas colunas do alcance do coach (por exemplo, uma view só com o necessário para a chamada ou uma tabela separada com acesso de owner e admin), com teste.
 
-**Pronto quando:** um treinador convidado entra pelo link e faz a chamada; convite usado, vencido ou de outra escola é recusado (teste); treinador não lê cobranças (teste).
+**Pronto quando:** um treinador convidado entra pelo link e faz a chamada; convite usado, vencido ou de outra escola é recusado (teste); treinador não lê cobranças, nem CPF ou data de nascimento de aluno (teste).
 
 ## 25. Ambiente de produção: publicar app, site e API
 
