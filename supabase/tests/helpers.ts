@@ -351,3 +351,119 @@ export async function adminStudentsNamed(schoolId: string, name: string): Promis
   if (error) throw error;
   return data as Student[];
 }
+
+/** Hoje no fuso das escolas de teste (America/Sao_Paulo), como `YYYY-MM-DD`. */
+export function todayInSaoPaulo(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+}
+
+/** `YYYY-MM-DD` mais `days` dias (negativo volta). */
+export function addDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+/** Dia da semana de `YYYY-MM-DD` (0 = domingo), como em class_groups.weekdays. */
+export function weekdayOf(date: string): number {
+  return new Date(`${date}T12:00:00Z`).getUTCDay();
+}
+
+/** Todos os dias da semana: turma com treino todo dia, para testar qualquer data. */
+export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+
+/** Põe a data de início das matrículas do aluno no passado (só a service role escolhe). */
+export async function adminBackdateEnrollments(
+  studentId: string,
+  startDate: string,
+): Promise<void> {
+  const { error } = await admin
+    .from('enrollments')
+    .update({ start_date: startDate })
+    .eq('student_id', studentId);
+  if (error) throw error;
+}
+
+export type AttendanceStatus = 'present' | 'absent' | 'excused';
+
+export interface Session {
+  id: string;
+  school_id: string;
+  class_group_id: string;
+  date: string;
+  cancelled: boolean;
+  cancel_reason: string | null;
+}
+
+export interface AttendanceRow {
+  id: string;
+  school_id: string;
+  session_id: string;
+  student_id: string;
+  status: AttendanceStatus;
+  marked_by: string | null;
+  marked_at: string;
+}
+
+export interface SaveAttendanceResult {
+  session_id: string;
+  results: { student_id: string; status: 'saved' | 'error'; code?: string }[];
+}
+
+/** Chama o save_attendance com o token do usuário. */
+export function callSaveAttendance(
+  user: TestUser,
+  classGroupId: string,
+  date: string,
+  entries: unknown,
+) {
+  return user.client.rpc('save_attendance', {
+    p_class_group_id: classGroupId,
+    p_date: date,
+    p_entries: entries,
+  });
+}
+
+/** Salva a chamada e devolve o resultado; falha o teste se a função der erro. */
+export async function saveAttendance(
+  user: TestUser,
+  classGroupId: string,
+  date: string,
+  entries: { student_id: string; status: AttendanceStatus }[],
+): Promise<SaveAttendanceResult> {
+  const { data, error } = await callSaveAttendance(user, classGroupId, date, entries);
+  if (error) throw error;
+  return data as SaveAttendanceResult;
+}
+
+/** Chama o cancel_session com o token do usuário. */
+export function callCancelSession(
+  user: TestUser,
+  classGroupId: string,
+  date: string,
+  reason: string | null = 'Chuva (teste)',
+) {
+  return user.client.rpc('cancel_session', {
+    p_class_group_id: classGroupId,
+    p_date: date,
+    p_reason: reason,
+  });
+}
+
+/** Treino da turma no dia, sem RLS. */
+export async function adminGetSession(classGroupId: string, date: string): Promise<Session | null> {
+  const { data, error } = await admin
+    .from('sessions')
+    .select('*')
+    .eq('class_group_id', classGroupId)
+    .eq('date', date)
+    .maybeSingle();
+  if (error) throw error;
+  return data as Session | null;
+}
+
+/** Presenças de um treino sem RLS. */
+export async function adminGetAttendance(sessionId: string): Promise<AttendanceRow[]> {
+  const { data, error } = await admin.from('attendance').select('*').eq('session_id', sessionId);
+  if (error) throw error;
+  return data as AttendanceRow[];
+}
