@@ -13,6 +13,10 @@ describe('catálogo /dev/componentes', () => {
     // Barra superior e dias da semana, nos dois temas
     expect(screen.getAllByRole('button', { name: 'Voltar' })).toHaveLength(4);
     expect(screen.getAllByRole('checkbox', { name: 'segunda-feira' })).toHaveLength(4);
+    // Escolha de turma, filtro e confirmação, nos dois temas
+    expect(screen.getAllByRole('radio', { name: /^Sub-9 manhã, / })).toHaveLength(4);
+    expect(screen.getAllByRole('radio', { name: 'Sem turma' })).toHaveLength(2);
+    expect(screen.getAllByRole('header', { name: 'Arquivar a turma?' })).toHaveLength(2);
   });
 
   it('troca o item ativo da barra de navegação', async () => {

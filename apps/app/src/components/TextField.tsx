@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 import { focusRing, useTheme } from '../theme';
 import { Text } from './Text';
@@ -10,15 +10,18 @@ interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderText
   error?: string;
   /** Dica abaixo do campo, em `caption` e `ink-muted` (ex.: a regra da senha). Some quando há erro. */
   hint?: string;
+  /** Para levar o foco ao campo (ex.: "Confira o telefone"). */
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 }
 
-export function TextField({ label, error, hint, onFocus, onBlur, ...props }: TextFieldProps) {
+export function TextField({ label, error, hint, onFocus, onBlur, ref, ...props }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: theme.space[1] }}>
       <Text variant="label">{label}</Text>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         accessibilityHint={error ?? hint}
         allowFontScaling

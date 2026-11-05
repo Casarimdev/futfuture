@@ -1,0 +1,260 @@
+import { studentErrorMessage, type StudentData, type StudentEditData } from '@futfuture/shared';
+import type { Result } from '../classGroups/api';
+import { supabase } from '../lib/supabase';
+
+/** Aluno como a lista mostra: sem CPF, telefone nem data de nascimento. */
+export interface StudentListItem {
+  id: string;
+  name: string;
+  active: boolean;
+  /** `null` quando o usuário não pode ver o responsável (o coach, pelo RLS). */
+  guardianName: string | null;
+  /** Turmas com matrícula aberta. */
+  classGroupIds: string[];
+}
+
+export interface StudentGuardian {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  document: string | null;
+  /** Os outros alunos do mesmo responsável (irmãos). */
+  siblings: { id: string; name: string }[];
+}
+
+/** Aluno com tudo o que a tela dele edita. */
+export interface StudentDetail {
+  id: string;
+  school_id: string;
+  name: string;
+  birth_date: string | null;
+  document: string | null;
+  active: boolean;
+  /** `null` quando o usuário não pode ver o responsável. */
+  guardian: StudentGuardian | null;
+  classGroupIds: string[];
+}
+
+/** Responsável já cadastrado com o telefone digitado. */
+export interface GuardianMatch {
+  name: string;
+  studentNames: string[];
+}
+
+export const STUDENT_NOT_FOUND_MESSAGE =
+  'Não encontramos esse aluno. Volte para a lista e tente de novo.';
+
+interface DbResponse {
+  data: unknown;
+  error: { code?: string; hint?: string } | null;
+  status: number;
+}
+
+// Sem tipos gerados do banco, o cliente não sabe o formato das linhas; as colunas abaixo
+// garantem. O erro vira frase só pelo code e pelo hint: message e details podem trazer o que
+// foi digitado e nunca aparecem nem vão para log.
+function toResult<T, R = T>({ data, error, status }: DbResponse, map?: (row: R) => T): Result<T> {
+  if (error) return { data: null, error: studentErrorMessage(error, status) };
+  if (data === null) return { data: null, error: STUDENT_NOT_FOUND_MESSAGE };
+  return { data: map ? map(data as R) : (data as T), error: null };
+}
+
+interface EnrollmentEmbed {
+  class_group_id: string;
+  end_date: string | null;
+}
+
+function openClassGroupIds(enrollments: EnrollmentEmbed[] | null): string[] {
+  return (enrollments ?? [])
+    .filter((enrollment) => enrollment.end_date === null)
+    .map((enrollment) => enrollment.class_group_id);
+}
+
+// Só as matrículas abertas vêm no embed (filtro em enrollments.end_date).
+const LIST_COLUMNS =
+  'id, name, active, guardian:guardians(name), enrollments(class_group_id, end_date)';
+
+interface ListRow {
+  id: string;
+  name: string;
+  active: boolean;
+  guardian: { name: string } | null;
+  enrollments: EnrollmentEmbed[] | null;
+}
+
+function toListItem(row: ListRow): StudentListItem {
+  return {
+    id: row.id,
+    name: row.name,
+    active: row.active,
+    guardianName: row.guardian?.name ?? null,
+    classGroupIds: openClassGroupIds(row.enrollments),
+  };
+}
+
+const DETAIL_COLUMNS =
+  'id, school_id, name, birth_date, document, active, ' +
+  'guardian:guardians(id, name, phone, email, document, students(id, name)), ' +
+  'enrollments(class_group_id, end_date)';
+
+interface DetailRow {
+  id: string;
+  school_id: string;
+  name: string;
+  birth_date: string | null;
+  document: string | null;
+  active: boolean;
+  guardian:
+    | (Omit<StudentGuardian, 'siblings'> & { students: { id: string; name: string }[] | null })
+    | null;
+  enrollments: EnrollmentEmbed[] | null;
+}
+
+function toDetail(row: DetailRow): StudentDetail {
+  const { guardian } = row;
+  return {
+    id: row.id,
+    school_id: row.school_id,
+    name: row.name,
+    birth_date: row.birth_date,
+    document: row.document,
+    active: row.active,
+    guardian: guardian
+      ? {
+          id: guardian.id,
+          name: guardian.name,
+          phone: guardian.phone,
+          email: guardian.email,
+          document: guardian.document,
+          siblings: (guardian.students ?? []).filter((student) => student.id !== row.id),
+        }
+      : null,
+    classGroupIds: openClassGroupIds(row.enrollments),
+  };
+}
+
+// Tudo com o token do usuário: o RLS só deixa ver os alunos da escola dele, só owner e admin
+// gravarem e só owner e admin verem os responsáveis.
+
+export async function listStudents(schoolId: string): Promise<Result<StudentListItem[]>> {
+  return toResult<StudentListItem[], ListRow[]>(
+    await supabase
+      .from('students')
+      .select(LIST_COLUMNS)
+      .eq('school_id', schoolId)
+      .is('enrollments.end_date', null),
+    (rows) => rows.map(toListItem),
+  );
+}
+
+export async function getStudent(id: string): Promise<Result<StudentDetail>> {
+  return toResult<StudentDetail, DetailRow>(
+    await supabase
+      .from('students')
+      .select(DETAIL_COLUMNS)
+      .eq('id', id)
+      .is('enrollments.end_date', null)
+      .maybeSingle(),
+    toDetail,
+  );
+}
+
+/** Responsável com esse telefone (E.164) na escola, ou `null`. */
+export async function findGuardianByPhone(
+  schoolId: string,
+  phone: string,
+): Promise<Result<GuardianMatch | null>> {
+  const { data, error, status } = await supabase
+    .from('guardians')
+    .select('name, students(name)')
+    .eq('school_id', schoolId)
+    .eq('phone', phone)
+    .maybeSingle();
+  if (error) return { data: null, error: studentErrorMessage(error, status) };
+  const row = data as { name: string; students: { name: string }[] | null } | null;
+  return {
+    data: row ? { name: row.name, studentNames: (row.students ?? []).map((s) => s.name) } : null,
+    error: null,
+  };
+}
+
+function guardianArgs(data: StudentEditData) {
+  return {
+    p_name: data.name,
+    p_birth_date: data.birthDate,
+    p_document: data.document,
+    p_guardian_name: data.guardianName,
+    p_guardian_phone: data.guardianPhone,
+    p_guardian_email: data.guardianEmail,
+    p_guardian_document: data.guardianDocument,
+  };
+}
+
+/** Cadastra o aluno, reaproveitando o responsável se o telefone já existe na escola. */
+export async function createStudent(
+  schoolId: string,
+  data: StudentData,
+): Promise<Result<{ id: string }>> {
+  return toResult(
+    await supabase.rpc('create_student', {
+      p_school_id: schoolId,
+      p_class_group_id: data.classGroupId,
+      ...guardianArgs(data),
+    }),
+  );
+}
+
+/** Edita o aluno e o responsável dele (vale também para os irmãos). */
+export async function updateStudent(
+  id: string,
+  data: StudentEditData,
+): Promise<Result<{ id: string }>> {
+  return toResult(
+    await supabase.rpc('update_student', { p_student_id: id, ...guardianArgs(data) }),
+  );
+}
+
+/** O resultado de uma função que não devolve nada (`void`) vem com `data` nulo. */
+async function voidResult(response: PromiseLike<DbResponse>): Promise<Result<true>> {
+  const { error, status } = await response;
+  if (error) return { data: null, error: studentErrorMessage(error, status) };
+  return { data: true, error: null };
+}
+
+export function enrollStudent(id: string, classGroupId: string): Promise<Result<true>> {
+  return voidResult(
+    supabase.rpc('enroll_student', { p_student_id: id, p_class_group_id: classGroupId }),
+  );
+}
+
+export function changeStudentClassGroup(
+  id: string,
+  fromClassGroupId: string,
+  toClassGroupId: string,
+): Promise<Result<true>> {
+  return voidResult(
+    supabase.rpc('change_student_class_group', {
+      p_student_id: id,
+      p_from_class_group_id: fromClassGroupId,
+      p_to_class_group_id: toClassGroupId,
+    }),
+  );
+}
+
+export function removeStudentFromClassGroup(
+  id: string,
+  classGroupId: string,
+): Promise<Result<true>> {
+  return voidResult(
+    supabase.rpc('remove_student_from_class_group', {
+      p_student_id: id,
+      p_class_group_id: classGroupId,
+    }),
+  );
+}
+
+/** Inativar (`false`) encerra as matrículas no banco; reativar (`true`) não reabre. */
+export function setStudentActive(id: string, active: boolean): Promise<Result<true>> {
+  return voidResult(supabase.from('students').update({ active }).eq('id', id));
+}

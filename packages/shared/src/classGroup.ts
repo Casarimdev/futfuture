@@ -126,7 +126,7 @@ export function formatHour(time: string): string {
 }
 
 /** Junta em português: "Seg", "Seg e Qua", "Seg, Qua e Sex". */
-function joinPtBr(items: string[]): string {
+export function joinPtBr(items: readonly string[]): string {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`;
 }
@@ -167,6 +167,9 @@ const CHECK_VIOLATION = '23514';
 export function classGroupErrorMessage(error: DbErrorLike, status?: number): string {
   if (status === 0) {
     return NETWORK_ERROR_MESSAGE;
+  }
+  if (error.hint === 'class_group_not_found') {
+    return 'Não encontramos essa turma. Volte para a lista e tente de novo.';
   }
   if (error.code === PERMISSION_DENIED) {
     return 'Só o dono ou um administrador pode mudar as turmas.';

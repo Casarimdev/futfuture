@@ -21,7 +21,8 @@ Toda tabela com `school_id` ganha aqui um teste com duas escolas e usuários dif
 
 Arquivos:
 
-- `helpers.ts`: clientes (admin, anon, usuário logado), criação e limpeza de usuários, escolas e turmas.
+- `helpers.ts`: clientes (admin, anon, usuário logado), criação e limpeza de usuários, escolas, turmas e alunos.
 - `schools-and-members.test.ts`: `schools`, `school_members`, `create_school` e a proteção do último owner.
 - `create-school.test.ts`: regras do `create_school` (uma escola por owner, chamadas simultâneas).
 - `class-groups.test.ts`: `class_groups` (quem cria e edita, sem delete, isolamento entre escolas e as regras de dias e horário).
+- `students.test.ts`: `guardians`, `students`, `enrollments` e as funções de alunos (irmãos no mesmo responsável, coach sem acesso aos responsáveis, FK composta entre escolas, matrícula aberta só para aluno ativo em turma ativa, `archive_class_group`, apagar a escola em cascata).
