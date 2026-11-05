@@ -17,7 +17,7 @@ Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é
 **7 → 8 → 27 → 15 → 23**: alunos e responsáveis, importação, conserto do typecheck local, chamada (já no desenho da direção A no celular) e sequência de presença com "sumidos dos treinos".
 
 **Bloco 2 · Cara de produto**
-**22 → 20**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). **Meta: pronto para mostrar aos donos na segunda, 9/11.** A web continua no Expo (decidido em 05/11: não há tempo para um app web separado, e o Expo na web chega ao nível do desenho).
+**22 → 20 → 28**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). **Meta: pronto para mostrar aos donos na segunda, 9/11.** A web continua no Expo (decidido em 05/11: não há tempo para um app web separado, e o Expo na web chega ao nível do desenho).
 
 **Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
 
@@ -71,6 +71,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 | 27 | Typecheck local que não depende de arquivo gerado | 1 | feita |
+| 28 | Modo demonstração (só desenvolvimento) | 20 | a fazer |
 
 ---
 
@@ -340,10 +341,10 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Escopo:**
 - Início completo do dono como no canvas, com dados reais das tarefas 7, 8, 15 e 23:
-  - quatro cartões de resumo. Enquanto o financeiro não existe, os dois cartões de dinheiro do desenho dão lugar a "Chamadas de hoje" (feitas de quantas, com barra) e "Sumidos dos treinos" (número, leva à lista). Os cartões "Recebido no mês" e "Atrasados" entram com a tarefa 10, nunca com número inventado;
+  - os quatro cartões de resumo do desenho, inclusive os dois de dinheiro ("Recebido em {mês}" com pagos e pendentes, e "Atrasados" com "Cobrar pelo WhatsApp"). O financeiro só existe na tarefa 10, então os cartões de dinheiro leem de uma interface `FinanceSummary` com duas fontes: (a) **modo demonstração** (tarefa 28), com valores fictícios, e (b) a fonte real, que a tarefa 10 vai ligar. Sem modo demonstração e sem financeiro, os dois cartões não aparecem e no lugar entram "Chamadas de hoje" (feitas de quantas, com barra) e "Sumidos dos treinos". Teste para os três casos;
   - "Alunos ativos" (com quantos entraram no mês) e "Presença da semana" (barras por dia, de segunda a domingo);
   - treinos de hoje (com o andamento da chamada e "Continuar" no que está acontecendo), sumidos dos treinos com "Mandar mensagem aos pais" e maiores sequências.
-- No menu, Financeiro e Comunicados aparecem com "Em breve".
+- No menu, Financeiro e Comunicados aparecem com "Em breve" (no modo demonstração, Financeiro também, com os cartões do início como prévia).
 - Início vazio com "primeiros passos" (criar a primeira turma, importar a planilha de alunos, fazer a primeira chamada), com barra de progresso; some quando os três estiverem feitos.
 - "Sumidos dos treinos" e "Maiores sequências" no início usam as regras da tarefa 23.
 - Busca "Buscar aluno ou turma" (Ctrl K na web), como em `docs/design-direcao-a.md`. No celular, o campo fica no topo do início e abre a busca em tela cheia.
@@ -425,6 +426,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Variáveis de produção fora do Git; CI publicando a partir da `main`.
 - Monitoramento de erros no app e na API (ex.: Sentry), sem enviar dados pessoais.
 - Página de status simples ou alerta para o Lucas quando a API cair.
+- **Modo demonstração desligado:** o build de produção falha se `EXPO_PUBLIC_DEMO_MODE` estiver ligado (teste), e o script de dados de demonstração recusa rodar fora do projeto de dev.
 - **Desempenho com escola grande:** antes do primeiro piloto, medir as leituras principais (lista de alunos, tela da turma, lista da chamada, início com sumidos, importação) com um volume de escola grande (ex.: 300 alunos e 2 anos de chamadas) e com as estatísticas do banco atualizadas. Na tarefa 23, juntar tabelas com RLS fez o tempo crescer ao quadrado; qualquer leitura acima de 1 s ganha a mesma correção (cada tabela lida uma vez, filtrada pela escola).
 
 **Pronto quando:** um dono instala o app pelo link de teste, cria a escola e faz uma chamada no ambiente de produção; um erro forçado aparece no monitoramento sem telefone, nome de criança ou CPF.
@@ -447,3 +449,14 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Escopo:** fazer o typecheck dar o mesmo resultado sempre, no computador e no CI, rodando antes ou depois dos testes e com ou sem servidor Expo aberto. Investigar a causa (configuração do jest-expo, geração dos tipos) e escolher a correção mais simples; se precisar de mudança grande, parar e perguntar. No CI, rodar o typecheck também depois dos testes, para pegar a regressão.
 
 **Pronto quando:** `pnpm test && pnpm typecheck` e `pnpm typecheck && pnpm test` passam no Windows e no CI.
+
+## 28. Modo demonstração (só desenvolvimento)
+
+**Objetivo:** mostrar aos donos, na demo de segunda (9/11), o início com a cara completa do desenho, inclusive o financeiro, que ainda não existe, e com um mês de chamadas para as sequências, os sumidos e a presença da semana aparecerem de verdade.
+
+**Escopo:**
+- **Financeiro fictício:** com `EXPO_PUBLIC_DEMO_MODE=true` no `.env` de desenvolvimento, a fonte de demonstração do `FinanceSummary` (tarefa 20) devolve valores fictícios coerentes com a escola: mensalidade de exemplo (ex.: R$ 150,00) vezes os alunos ativos, cerca de 80% pagos, alguns pendentes e 3 a 5 atrasados, usando nomes de alunos ativos da escola de dev (todos fictícios). "Cobrar pelo WhatsApp" abre o `wa.me` com uma mensagem de cobrança de exemplo (texto revisado pelo Lucas). Um selo discreto "Demonstração" no cartão, para ninguém confundir com dado real. Os valores ficam num arquivo só, com "demo" no nome, e nenhum valor vai para o banco.
+- **Um mês de chamadas fictícias:** script `pnpm demo:seed` (node, sem biblioteca nova) para o banco de dev, rodado à mão pelo Lucas: gera 4 semanas de treinos e chamadas para as turmas e alunos da escola de dev, com sequências longas, 2 ou 3 sumidos e presença variando na semana. Como os gatilhos recusam chamada com mais de 7 dias, o script desliga os gatilhos só durante a carga, numa transação, e ajusta as datas de início das matrículas para antes do primeiro treino. Recusa rodar se a URL não for a do projeto de dev (conferida pelo `project-ref` do `supabase/config.toml`) e pede confirmação. Exceção registrada aqui de propósito: é o único lugar em que as regras do banco são contornadas, e nunca em produção.
+- `pnpm demo:clear` apaga os treinos e chamadas gerados pelo script (marcados para dar para achar), sem tocar nos criados pelo app.
+
+**Pronto quando:** com o modo demonstração ligado e o `demo:seed` rodado, o início na web fica igual ao desenho, com números coerentes; com o modo desligado, nenhum valor fictício aparece (teste); o script recusa rodar fora do dev.
