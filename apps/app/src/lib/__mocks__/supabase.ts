@@ -109,6 +109,8 @@ export interface EnrollmentRow {
   school_id: string;
   student_id: string;
   class_group_id: string;
+  /** Início da matrícula. Padrão no mock: bem antes dos dias dos testes. */
+  start_date: string;
   end_date: string | null;
 }
 
@@ -161,12 +163,14 @@ function openEnrollment(studentId: string, classGroupId: string) {
       school_id: 'escola-a',
       student_id: studentId,
       class_group_id: classGroupId,
+      start_date: DEFAULT_START_DATE,
       end_date: null,
     },
   ];
 }
 
 const TODAY = '2026-11-04';
+const DEFAULT_START_DATE = '2026-02-02';
 
 function closeEnrollments(match: (row: EnrollmentRow) => boolean): number {
   let closed = 0;
@@ -264,10 +268,16 @@ export function mockSession(email = 'dono@escolinha.test'): Session {
 
 // Treinos e chamada (tarefa 15): alunos com matrícula aberta na turma.
 const attendanceMock = createAttendanceMock({
-  enrolledIn: (classGroupId) => {
+  // Mesma regra da enrollment_covers: start_date <= dia e (end_date nula ou depois do dia).
+  enrolledIn: (classGroupId, date) => {
     const ids = new Set(
       enrollments
-        .filter((row) => row.class_group_id === classGroupId && row.end_date === null)
+        .filter(
+          (row) =>
+            row.class_group_id === classGroupId &&
+            row.start_date <= date &&
+            (row.end_date === null || row.end_date > date),
+        )
         .map((row) => row.student_id),
     );
     return students.filter((row) => ids.has(row.id));

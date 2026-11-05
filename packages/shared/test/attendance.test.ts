@@ -5,11 +5,13 @@ import {
   attendanceRefusalMessage,
   countPresent,
   enqueueAttendance,
+  formatDayMonth,
   formatSessionDate,
   formatSessionDateLong,
   initials,
   isCalendarDate,
   isRuleRefusal,
+  noStudentsOnDayMessage,
   NETWORK_ERROR_MESSAGE,
   schoolToday,
   sessionDayKind,
@@ -77,6 +79,27 @@ describe('datas de calendário', () => {
     expect(formatSessionDate('2026-11-03')).toBe('Ter, 3 nov');
     expect(formatSessionDate('2027-03-01')).toBe('Seg, 1 mar');
     expect(formatSessionDateLong('2026-11-03')).toBe('terça-feira, 3 de novembro');
+  });
+});
+
+describe('chamada sem ninguém matriculado no dia', () => {
+  it('diz desde quando os alunos atuais estão na turma', () => {
+    expect(noStudentsOnDayMessage('2026-10-30', '2026-11-04')).toBe(
+      'Ninguém estava matriculado nesta turma em 30 de outubro. ' +
+        'Os alunos atuais entraram a partir de 4 de novembro.',
+    );
+  });
+
+  it('põe o ano quando a matrícula é de outro ano', () => {
+    expect(formatDayMonth('2027-01-02', '2026-12-30')).toBe('2 de janeiro de 2027');
+    expect(noStudentsOnDayMessage('2026-12-30', '2027-01-02')).toBe(
+      'Ninguém estava matriculado nesta turma em 30 de dezembro. ' +
+        'Os alunos atuais entraram a partir de 2 de janeiro de 2027.',
+    );
+  });
+
+  it('turma sem aluno nenhum mantém a frase de sempre', () => {
+    expect(noStudentsOnDayMessage('2026-10-30', null)).toBe('Nenhum aluno nesta turma neste dia.');
   });
 });
 

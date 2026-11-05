@@ -105,6 +105,8 @@ export {
   sessionDayKind,
   formatSessionDate,
   formatSessionDateLong,
+  formatDayMonth,
+  noStudentsOnDayMessage,
   sortByStartTime,
   toggleAttendance,
   countPresent,
