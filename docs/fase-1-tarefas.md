@@ -17,7 +17,7 @@ Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é
 **7 → 8 → 27 → 15 → 23**: alunos e responsáveis, importação, conserto do typecheck local, chamada (já no desenho da direção A no celular) e sequência de presença com "sumidos dos treinos".
 
 **Bloco 2 · Cara de produto**
-**22 → 20**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). Inclui a decisão "web no Expo ou app web próprio".
+**22 → 20**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). **Meta: pronto para mostrar aos donos na segunda, 9/11.** A web continua no Expo (decidido em 05/11: não há tempo para um app web separado, e o Expo na web chega ao nível do desenho).
 
 **Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
 
@@ -339,10 +339,14 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Direção escolhida:** A · Placar (04/11/2026). Regras em `docs/design-direcao-a.md`. A base (tema, moldura, componentes) entra antes, na tarefa 22; esta tarefa fecha as telas que dependem de dados das tarefas 7, 8 e 15.
 
 **Escopo:**
-- Início completo do dono como no canvas: quatro cartões de resumo, treinos de hoje (com o andamento da chamada do treino que está acontecendo), sumidos dos treinos com "Mandar mensagem aos pais", maiores sequências. O que depender de financeiro aparece só quando o financeiro existir.
+- Início completo do dono como no canvas, com dados reais das tarefas 7, 8, 15 e 23:
+  - quatro cartões de resumo. Enquanto o financeiro não existe, os dois cartões de dinheiro do desenho dão lugar a "Chamadas de hoje" (feitas de quantas, com barra) e "Sumidos dos treinos" (número, leva à lista). Os cartões "Recebido no mês" e "Atrasados" entram com a tarefa 10, nunca com número inventado;
+  - "Alunos ativos" (com quantos entraram no mês) e "Presença da semana" (barras por dia, de segunda a domingo);
+  - treinos de hoje (com o andamento da chamada e "Continuar" no que está acontecendo), sumidos dos treinos com "Mandar mensagem aos pais" e maiores sequências.
+- No menu, Financeiro e Comunicados aparecem com "Em breve".
 - Início vazio com "primeiros passos" (criar a primeira turma, importar a planilha de alunos, fazer a primeira chamada), com barra de progresso; some quando os três estiverem feitos.
 - "Sumidos dos treinos" e "Maiores sequências" no início usam as regras da tarefa 23.
-- Busca "Buscar aluno ou turma" (Ctrl K na web), como em `docs/design-direcao-a.md`.
+- Busca "Buscar aluno ou turma" (Ctrl K na web), como em `docs/design-direcao-a.md`. No celular, o campo fica no topo do início e abre a busca em tela cheia.
 - Chamada no celular como no canvas (placar no topo, selo Presente/Faltou, sequência em laranja, "Salvar chamada" fixo).
 - Estados vazios com ícone e frase do que fazer; carregamento com esqueleto.
 - Decisão registrada em `docs/arquitetura.md`: a web continua no Expo ou ganha app próprio. Critério: se a tarefa 22 chegou no nível do canvas na web, continua no Expo.
@@ -364,6 +368,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Escopo:**
 - Tokens novos em `design/tokens.json` (cores de moldura, sombras, durações de movimento) e tema regenerado; teste do tema contra o JSON continua valendo.
 - Moldura da web: menu lateral fixo em `frame` com os itens (Início, Chamada, Turmas, Alunos, Financeiro, Comunicados; os que não existem ficam desabilitados com "Em breve"), cartão da escola no rodapé do menu, topo em `frame` com as linhas de campo no fundo. Abaixo de 768 px, navegação inferior.
+- **Celular com cara de app:** barra de navegação inferior fixa (Início, Chamada, Turmas, Alunos) com ícone e rótulo, item ativo em `brand`; topo em `frame` em todas as telas internas. A mesma barra aparece na web abaixo de 768 px.
+- **Ordem de execução para a demo de segunda:** (1) tokens e componentes revistos; (2) moldura da web e do celular; (3) telas existentes passando para a moldura (início, turmas, tela da turma, alunos, tela do aluno, importação, chamada, login). Um PR, com commits nessa ordem, para dar para parar em qualquer ponto com algo apresentável.
 - Moldura do celular: topo em `frame` com voltar e título (substitui a TopBar clara nas telas internas), conteúdo em `surface`, ação principal fixa no rodapé.
 - Componentes revistos: `Card` com sombra e elevação no hover; `Button` com encolher ao toque, anel no hover e a variante sobre `frame`; `ListRow` com hover; selos com animação de entrada; tudo respeitando "reduzir movimento".
 - Telas existentes (início, turmas, nova turma, editar turma, login) passam para a moldura nova. O início ainda mostra só os atalhos; o painel completo é da tarefa 20.
