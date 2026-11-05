@@ -59,7 +59,11 @@ export default function OnboardingScreen() {
       setFormError(createSchoolErrorMessage(error, status));
       return;
     }
-    setSchoolCreated(toSchoolSummary(data as { id: string; name: string; timezone?: string }));
+    setSchoolCreated(
+      toSchoolSummary(
+        data as { id: string; name: string; timezone?: string; city?: string | null },
+      ),
+    );
   }
 
   async function handleSubmit() {

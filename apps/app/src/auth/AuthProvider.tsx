@@ -20,6 +20,8 @@ export interface SchoolSummary {
   name: string;
   /** `schools.timezone`: "hoje" no app é sempre neste fuso, como no banco. */
   timezone: string;
+  /** Cidade (opcional no cadastro), para o cartão da escola no menu. */
+  city: string | null;
   /**
    * Só para esconder o que o papel não pode fazer (ex.: o coach não vê "Mandar mensagem"). Quem
    * decide de verdade é o RLS.
@@ -32,10 +34,16 @@ export const DEFAULT_SCHOOL_TIMEZONE = 'America/Sao_Paulo';
 
 /** Linha de `schools` (ou parte dela) → o que o app guarda da escola. Quem cria a escola é owner. */
 export function toSchoolSummary(
-  row: { id: string; name: string; timezone?: string | null },
+  row: { id: string; name: string; timezone?: string | null; city?: string | null },
   role: SchoolRole = 'owner',
 ): SchoolSummary {
-  return { id: row.id, name: row.name, timezone: row.timezone ?? DEFAULT_SCHOOL_TIMEZONE, role };
+  return {
+    id: row.id,
+    name: row.name,
+    timezone: row.timezone ?? DEFAULT_SCHOOL_TIMEZONE,
+    city: row.city ?? null,
+    role,
+  };
 }
 
 interface AuthState {
@@ -80,14 +88,14 @@ const AuthContext = createContext<AuthState | null>(null);
 interface MemberRow {
   school_id: string;
   role: SchoolRole;
-  schools: { id: string; name: string; timezone?: string | null } | null;
+  schools: { id: string; name: string; timezone?: string | null; city?: string | null } | null;
 }
 
 /** Com o token do usuário, o RLS só devolve as linhas de school_members dele. */
 async function fetchSchool(userId: string): Promise<SchoolSummary | null> {
   const { data, error } = await supabase
     .from('school_members')
-    .select('school_id, role, schools(id, name, timezone)')
+    .select('school_id, role, schools(id, name, timezone, city)')
     .eq('user_id', userId)
     .order('created_at')
     .limit(1);

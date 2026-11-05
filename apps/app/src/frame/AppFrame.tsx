@@ -1,0 +1,61 @@
+import { usePathname, useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { TabBar } from '../components';
+import { useTheme } from '../theme';
+import { FrameContext } from './FrameContext';
+import { activeHref, BOTTOM_NAV_ITEMS, isRootPath } from './navItems';
+import { Sidebar } from './Sidebar';
+import { useLayoutMode } from './useLayoutMode';
+
+/**
+ * Moldura das telas da escola. Web larga: menu lateral fixo à esquerda. Celular e janela
+ * estreita: barra de navegação inferior, só nas telas raiz (Início, Chamada, Turmas, Alunos);
+ * nas internas, o topo tem o voltar e a ação principal fica fixa no rodapé.
+ */
+export function AppFrame({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const mode = useLayoutMode();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  if (mode === 'wide') {
+    return (
+      <View style={[styles.row, { backgroundColor: theme.colors.surface }]}>
+        <Sidebar />
+        <View style={styles.fill}>{children}</View>
+      </View>
+    );
+  }
+
+  const bottomNav = isRootPath(pathname);
+  return (
+    <FrameContext.Provider value={{ bottomNav }}>
+      <View style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
+        <View style={styles.fill}>{children}</View>
+        {bottomNav ? (
+          <SafeAreaView
+            edges={['bottom']}
+            testID="bottom-nav"
+            style={{ backgroundColor: theme.colors.surfaceRaised }}
+          >
+            <TabBar
+              items={BOTTOM_NAV_ITEMS.map(({ href, label, Icon }) => ({ key: href, label, Icon }))}
+              activeKey={activeHref(pathname) ?? ''}
+              onChange={(href) => {
+                const item = BOTTOM_NAV_ITEMS.find((candidate) => candidate.href === href);
+                if (item) router.navigate(item.href);
+              }}
+            />
+          </SafeAreaView>
+        ) : null}
+      </View>
+    </FrameContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  row: { flex: 1, flexDirection: 'row' },
+});
