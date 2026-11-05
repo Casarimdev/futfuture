@@ -27,6 +27,14 @@ export interface CachedClassGroup {
 export interface CachedRoster {
   classGroupName: string;
   students: { id: string; name: string }[];
+  /** Dia a que `statuses` se refere (a lista guardada é sempre a de hoje). */
+  date?: string;
+  /**
+   * Último status de cada aluno conhecido do servidor nesse dia: o da última abertura com
+   * internet ou do último envio que chegou. `null`: o aluno ainda não tinha chamada. Sem este
+   * campo (ou de outro dia), não sabemos se a chamada já foi feita. Só ids e status.
+   */
+  statuses?: Record<string, AttendanceStatus | null>;
 }
 
 export interface AttendanceCache {
@@ -112,6 +120,25 @@ export async function updateCache(
   } catch {
     // Sem espaço ou sem acesso ao armazenamento: a tela segue com o que veio do banco.
   }
+}
+
+/**
+ * Depois de um envio que chegou ao banco: os status salvos passam a ser os conhecidos do
+ * servidor na lista guardada daquele dia (os alunos recusados ficam como estavam).
+ */
+export function rememberSavedStatuses(
+  userId: string,
+  classGroupId: string,
+  date: string,
+  saved: { studentId: string; status: AttendanceStatus }[],
+): Promise<void> {
+  return updateCache(userId, (cache) => {
+    const roster = cache.rosters[classGroupId];
+    if (!roster || roster.date !== date || !roster.statuses) return cache;
+    const statuses = { ...roster.statuses };
+    for (const entry of saved) statuses[entry.studentId] = entry.status;
+    return { ...cache, rosters: { ...cache.rosters, [classGroupId]: { ...roster, statuses } } };
+  });
 }
 
 export function readQueue(userId: string): Promise<QueuedAttendance[]> {

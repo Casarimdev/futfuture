@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { readQueue, writeCache, writeQueue } from '../src/attendance/storage';
+import { readCache, readQueue, writeCache, writeQueue } from '../src/attendance/storage';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
@@ -11,6 +11,7 @@ jest.setTimeout(30_000);
 
 const {
   mockFailAttendance,
+  mockFailClassGroups,
   mockGetAttendance,
   mockGetEnrollments,
   mockReset,
@@ -482,6 +483,96 @@ describe('Conexão ruim', () => {
     ).toBeOnTheScreen();
     expect(mockGetAttendance().map((a) => a.student_id)).toEqual(['ana', 'bia']);
     expect(await readQueue(USER_ID)).toEqual([]);
+  });
+
+  it('3 faltas salvas com internet; sem internet abre com as 3; muda uma; o servidor fica com 2', async () => {
+    // 1. Com internet: 3 faltas, salvar.
+    await openHome();
+    await openSession('Sub-9 manhã');
+    for (const name of ['Ana Lima', 'Bia Souza', 'Caio Rocha']) await fireEvent.press(row(name));
+    expect(screen.getByLabelText('0 de 3 presentes')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar chamada' }));
+    expect(await screen.findByText('Chamada salva.')).toBeOnTheScreen();
+    expect(mockGetAttendance().filter((a) => a.status === 'absent')).toHaveLength(3);
+
+    // 2. Sem internet: abrir a mesma chamada mostra as 3 faltas, não "todos presentes".
+    mockFailAttendance('network');
+    mockFailClassGroups(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await screen.findByText(/Treinos de hoje/);
+    await openSession('Sub-9 manhã');
+    expect(await screen.findByText(/Sem internet\. Lista guardada no celular/)).toBeOnTheScreen();
+    expect(screen.getByLabelText('0 de 3 presentes')).toBeOnTheScreen();
+    for (const name of ['Ana Lima', 'Bia Souza', 'Caio Rocha']) {
+      expect(row(name)).toHaveProp('accessibilityLabel', `${name}, faltou`);
+    }
+    expect(screen.queryByText(/Não deu para conferir/)).toBeNull();
+
+    // 3. Muda uma (Bia veio) e salva: vai para a fila.
+    await fireEvent.press(row('Bia Souza'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar chamada' }));
+    expect(await screen.findByText(QUEUED)).toBeOnTheScreen();
+    expect(mockGetAttendance().filter((a) => a.status === 'absent')).toHaveLength(3);
+
+    // 4. A internet volta: a fila envia e o servidor fica com 2 faltas.
+    mockFailAttendance(null);
+    mockFailClassGroups(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await waitFor(() =>
+      expect(mockGetAttendance().filter((a) => a.status === 'absent')).toHaveLength(2),
+    );
+    expect(Object.fromEntries(mockGetAttendance().map((a) => [a.student_id, a.status]))).toEqual({
+      ana: 'absent',
+      bia: 'present',
+      caio: 'absent',
+    });
+    // A lista guardada passa a ter o que chegou ao servidor (a próxima abertura offline sai certa).
+    await waitFor(async () =>
+      expect((await readCache(USER_ID)).rosters.sub9?.statuses).toEqual({
+        ana: 'absent',
+        bia: 'present',
+        caio: 'absent',
+      }),
+    );
+    // Nenhum envio mandou "todos presentes".
+    for (const [, args] of saveCalls()) {
+      const entries = args.p_entries as { status: string }[];
+      expect(entries.some((entry) => entry.status === 'absent')).toBe(true);
+    }
+  });
+
+  it('sem internet e sem saber o que o servidor tem: avisa que salvar substitui a anterior', async () => {
+    // Lista guardada sem os status do servidor (ex.: guardada antes desta versão do app).
+    await writeCache(USER_ID, {
+      classGroups: [
+        {
+          id: 'sub9',
+          name: 'Sub-9 manhã',
+          weekdays: [3, 5],
+          start_time: '08:00:00',
+          end_time: '09:00:00',
+        },
+      ],
+      rosters: {
+        sub9: {
+          classGroupName: 'Sub-9 manhã',
+          students: [
+            { id: 'ana', name: 'Ana Lima' },
+            { id: 'bia', name: 'Bia Souza' },
+          ],
+        },
+      },
+    });
+    mockFailAttendance('network');
+    mockFailClassGroups(true);
+    await openHome();
+    await openSession('Sub-9 manhã');
+    expect(
+      await screen.findByText(
+        'Não deu para conferir se esta chamada já foi feita. Se já foi, salvar agora substitui a anterior.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Salvar chamada' })).toBeOnTheScreen();
   });
 
   it('a lista aberta uma vez abre sem internet (só nomes), e a chamada vai para a fila', async () => {
