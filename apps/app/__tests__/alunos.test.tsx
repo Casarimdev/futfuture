@@ -374,6 +374,37 @@ describe('Tela do aluno', () => {
     await screen.findByLabelText('Nome do aluno');
   }
 
+  it('mostra a sequência atual e a maior, atravessando as turmas', async () => {
+    mockSetStudents([{ id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9', 'sub13'] }]);
+    supabaseMock.mockSetSessions([
+      { id: 't1', class_group_id: 'sub9', date: '2026-10-27' },
+      { id: 't2', class_group_id: 'sub13', date: '2026-10-28' },
+      { id: 't3', class_group_id: 'sub9', date: '2026-10-29' },
+      { id: 't4', class_group_id: 'sub9', date: '2026-11-03' },
+      { id: 't5', class_group_id: 'sub13', date: '2026-11-04' },
+    ]);
+    supabaseMock.mockSetAttendance([
+      { session_id: 't1', student_id: 'pedro', status: 'present' },
+      { session_id: 't2', student_id: 'pedro', status: 'present' },
+      { session_id: 't3', student_id: 'pedro', status: 'present' },
+      { session_id: 't4', student_id: 'pedro', status: 'absent' },
+      { session_id: 't5', student_id: 'pedro', status: 'present' },
+    ]);
+    await openStudent('Pedro Souza');
+
+    expect(await screen.findByRole('header', { name: 'Sequência de presença' })).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Sequência atual: 1 treino seguido')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Maior sequência: 3 treinos seguidos')).toBeOnTheScreen();
+  });
+
+  it('sem chamadas, a sequência diz quando começa', async () => {
+    mockSetStudents([{ id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9'] }]);
+    await openStudent('Pedro Souza');
+    expect(
+      await screen.findByText('A sequência começa no próximo treino com presença.'),
+    ).toBeOnTheScreen();
+  });
+
   it('abre com os dados, avisa dos irmãos, salva e volta para a lista', async () => {
     mockSetStudents([
       {

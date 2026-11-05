@@ -1,20 +1,24 @@
 import {
   ATTENDANCE_SPOKEN,
   initials,
+  streakLabel,
   toggleAttendance,
   type AttendanceStatus,
 } from '@futfuture/shared';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
-import { AttendanceChip, Text } from '../components';
+import { AttendanceChip, StreakBadge, Text } from '../components';
 import { focusRing, useTheme } from '../theme';
 
 interface AttendanceRowProps {
   name: string;
   status: AttendanceStatus;
   onChange: (status: AttendanceStatus) => void;
-  /** Espaço da sequência de presença (tarefa 23), embaixo do nome. */
-  streak?: ReactNode;
+  /**
+   * Sequência de presença de antes desta chamada, embaixo do nome (só com 1 ou mais). Não muda
+   * enquanto se marca.
+   */
+  streak?: number;
 }
 
 const ACTIONS = [
@@ -35,11 +39,12 @@ const WEB_KEY_HINT = ' No teclado, Enter alterna e J marca falta justificada.';
 
 /**
  * Linha do aluno na chamada: um toque alterna presente/faltou, segurar marca falta justificada.
- * Para o leitor de tela: "Arthur Lima, presente" e as ações nomeadas presente, faltou e falta
+ * Para o leitor de tela: "Arthur Lima, 12 treinos seguidos, presente" e as ações nomeadas presente, faltou e falta
  * justificada. A linha inteira é a área de toque (pelo menos 44 px de altura).
  */
-export function AttendanceRow({ name, status, onChange, streak }: AttendanceRowProps) {
+export function AttendanceRow({ name, status, onChange, streak = 0 }: AttendanceRowProps) {
   const theme = useTheme();
+  const streakText = streak >= 1 ? `, ${streakLabel(streak)}` : '';
   const [focused, setFocused] = useState(false);
   const web = Platform.OS === 'web';
 
@@ -59,7 +64,7 @@ export function AttendanceRow({ name, status, onChange, streak }: AttendanceRowP
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}, ${ATTENDANCE_SPOKEN[status]}`}
+      accessibilityLabel={`${name}${streakText}, ${ATTENDANCE_SPOKEN[status]}`}
       accessibilityHint={HINTS[status] + (web ? WEB_KEY_HINT : '')}
       accessibilityActions={ACTIONS}
       onAccessibilityAction={handleAction}
@@ -100,7 +105,10 @@ export function AttendanceRow({ name, status, onChange, streak }: AttendanceRowP
       </View>
       <View style={styles.text}>
         <Text variant="bodyStrong">{name}</Text>
-        {streak}
+        {/* O rótulo da linha já diz a sequência. */}
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <StreakBadge count={streak} />
+        </View>
       </View>
       <AttendanceChip status={status} />
     </Pressable>

@@ -258,3 +258,43 @@ export function removeStudentFromClassGroup(
 export function setStudentActive(id: string, active: boolean): Promise<Result<true>> {
   return voidResult(supabase.from('students').update({ active }).eq('id', id));
 }
+
+/** Aluno com o responsável, para a mensagem aos pais. */
+export interface StudentContact {
+  id: string;
+  name: string;
+  active: boolean;
+  /** `null` para quem não lê responsáveis (coach): o RLS devolve o embutido vazio. */
+  guardian: { name: string; phone: string } | null;
+}
+
+/**
+ * Nome dos alunos e, para owner e admin, nome e telefone do responsável. O coach chama sem
+ * `withGuardian`: o telefone nem é pedido.
+ */
+export async function getStudentContacts(
+  ids: string[],
+  withGuardian: boolean,
+): Promise<Result<StudentContact[]>> {
+  if (ids.length === 0) return { data: [], error: null };
+  const { data, error, status } = await supabase
+    .from('students')
+    .select(withGuardian ? 'id, name, active, guardian:guardians(name, phone)' : 'id, name, active')
+    .in('id', ids);
+  if (error) return { data: null, error: studentErrorMessage(error, status) };
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    name: string;
+    active: boolean;
+    guardian?: { name: string; phone: string } | null;
+  }[];
+  return {
+    data: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      active: row.active,
+      guardian: row.guardian ?? null,
+    })),
+    error: null,
+  };
+}

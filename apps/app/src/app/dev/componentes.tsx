@@ -17,6 +17,7 @@ import {
   Money,
   Screen,
   StatusChip,
+  StreakBadge,
   TabBar,
   Text,
   TextField,
@@ -143,7 +144,13 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
             <AttendanceChip key={status} status={status} />
           ))}
         </View>
-        <AttendanceRow name="Arthur Lima Teste" status={attendance} onChange={setAttendance} />
+        <AttendanceRow
+          name="Arthur Lima Teste"
+          status={attendance}
+          onChange={setAttendance}
+          streak={12}
+        />
+        <StreakBadge count={1} />
       </Section>
 
       <Section title="Topo da direção A">
