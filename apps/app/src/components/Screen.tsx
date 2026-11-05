@@ -15,6 +15,12 @@ interface ScreenProps {
   scroll?: boolean;
   /** Barra presa no topo, na coluna do conteúdo (ex.: TopBar). */
   header?: ReactNode;
+  /**
+   * Topo de largura total fora da rolagem (ex.: FrameHeader), que cuida da área segura de cima.
+   */
+  top?: ReactNode;
+  /** Ação principal fixa no rodapé (ex.: "Salvar chamada"), fora da rolagem. */
+  footer?: ReactNode;
 }
 
 /**
@@ -25,7 +31,7 @@ interface ScreenProps {
  * O `header` (ex.: TopBar) fica na mesma coluna do conteúdo (mesma largura e mesmo recuo) e
  * preso no topo enquanto o conteúdo rola por baixo; só então ganha a borda inferior.
  */
-export function Screen({ children, scroll = true, header }: ScreenProps) {
+export function Screen({ children, scroll = true, header, top, footer }: ScreenProps) {
   const theme = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const content = {
@@ -58,8 +64,14 @@ export function Screen({ children, scroll = true, header }: ScreenProps) {
     if (next !== scrolled) setScrolled(next);
   }
 
+  // Com topo ou rodapé próprios, a área segura daquele lado fica com eles (na cor deles).
+  const edges = (['top', 'right', 'bottom', 'left'] as const).filter(
+    (edge) => !(edge === 'top' && top) && !(edge === 'bottom' && footer),
+  );
+
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
+    <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
+      {top}
       {scroll ? (
         <ScrollView
           contentContainerStyle={content}
@@ -77,6 +89,28 @@ export function Screen({ children, scroll = true, header }: ScreenProps) {
           {children}
         </View>
       )}
+      {footer ? (
+        <SafeAreaView
+          edges={['bottom']}
+          testID="screen-footer"
+          style={{
+            backgroundColor: theme.colors.surfaceRaised,
+            borderTopWidth: theme.line.border,
+            borderTopColor: theme.colors.border,
+          }}
+        >
+          <View
+            style={{
+              padding: theme.space[4],
+              width: '100%',
+              maxWidth: theme.size.contentMax,
+              alignSelf: 'center',
+            }}
+          >
+            {footer}
+          </View>
+        </SafeAreaView>
+      ) : null}
     </SafeAreaView>
   );
 }

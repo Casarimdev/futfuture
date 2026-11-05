@@ -25,6 +25,7 @@ Continuam valendo: azul do FUTFuture para ações; laranja só para a sequência
 | `frame-accent` | `#93C5FD` | Data e rótulos pequenos em destaque sobre `frame` (contraste 9:1) |
 | `frame-line` | `rgba(255,255,255,.18)` | Bordas de campos e botões fantasma sobre `frame` |
 | `brand-bright` | `#2563EB` | Botão principal sobre `frame` (contraste com branco 5,2:1) |
+| `frame-success` | `#22C55E` | Barra de progresso de presentes no topo da chamada, sobre `frame` (o `success` dos selos fica apagado sobre o frame). Não usar sobre `surface` |
 
 `surface` (`#F4F6FA`) continua como fundo do conteúdo e `surface-raised` (`#FFFFFF`) dos cartões.
 
