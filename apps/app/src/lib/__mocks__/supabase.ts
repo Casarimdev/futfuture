@@ -599,6 +599,7 @@ export const supabase = {
         },
       };
     }),
+    getSession: jest.fn(async () => ({ data: { session: currentSession }, error: null })),
     signInWithPassword: jest.fn(async () => ok),
     signUp: jest.fn(async () => ok),
     signOut: jest.fn(async () => {

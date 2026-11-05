@@ -15,6 +15,7 @@ import ClassGroupScreen from '../src/app/(app)/turmas/[id]/index';
 import EditClassGroupScreen from '../src/app/(app)/turmas/[id]/editar';
 import StudentsScreen from '../src/app/(app)/alunos/index';
 import NewStudentScreen from '../src/app/(app)/alunos/novo';
+import ImportStudentsScreen from '../src/app/(app)/alunos/importar';
 import StudentScreen from '../src/app/(app)/alunos/[id]/index';
 import StudentClassGroupScreen from '../src/app/(app)/alunos/[id]/turma';
 import EntryRoute from '../src/app/index';
@@ -54,6 +55,7 @@ export function renderApp(initialUrl = '/') {
       '(app)/turmas/[id]/editar': EditClassGroupScreen,
       '(app)/alunos/index': StudentsScreen,
       '(app)/alunos/novo': NewStudentScreen,
+      '(app)/alunos/importar': ImportStudentsScreen,
       '(app)/alunos/[id]/index': StudentScreen,
       '(app)/alunos/[id]/turma': StudentClassGroupScreen,
       'dev/componentes': ComponentCatalogRoute,
