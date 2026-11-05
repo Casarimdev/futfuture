@@ -107,7 +107,8 @@ describe('Criar a escola', () => {
     await submit();
 
     expect(await screen.findByText('Escola que já existia')).toBeOnTheScreen();
-    expect(supabase.rpc).not.toHaveBeenCalled();
+    // O início lê os sumidos (attendance_history); o que não pode é criar outra escola.
+    expect(supabase.rpc).not.toHaveBeenCalledWith('create_school', expect.anything());
     expect(app.getPathname()).toBe('/inicio');
   });
 
