@@ -1,7 +1,8 @@
 import { Check, Clock, TriangleAlert, X, type LucideIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { useTheme, type ColorName } from '../theme';
 import { Text } from './Text';
+import { useEnterScale } from './useEnterScale';
 
 /** Os valores de `invoices.status` (docs/design-system.md). */
 export type InvoiceStatus = 'paid' | 'paid_manual' | 'pending' | 'overdue' | 'cancelled';
@@ -31,9 +32,10 @@ const chips: Record<InvoiceStatus, ChipStyle> = {
 /** Status de cobrança: sempre palavra + ícone, nunca só a cor. */
 export function StatusChip({ status }: { status: InvoiceStatus }) {
   const theme = useTheme();
+  const scale = useEnterScale(status);
   const { label, Icon, color, background, border } = chips[status];
   return (
-    <View
+    <Animated.View
       accessible
       accessibilityLabel={`Status: ${label}`}
       style={[
@@ -46,6 +48,7 @@ export function StatusChip({ status }: { status: InvoiceStatus }) {
           gap: theme.space[1],
         },
         border && { borderWidth: theme.line.border, borderColor: theme.colors[border] },
+        { transform: [{ scale }] },
       ]}
     >
       {/* Ícone na altura da linha do texto do chip, para o chip não esticar. */}
@@ -58,7 +61,7 @@ export function StatusChip({ status }: { status: InvoiceStatus }) {
       <Text variant="label" color={color}>
         {label}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 

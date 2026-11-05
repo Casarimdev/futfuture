@@ -2,7 +2,7 @@
 
 Sistema visual do FUTFuture. Vale para o app (Android, iPhone), a versão web e o site.
 
-> **Direção visual escolhida em 04/11/2026: A · Placar.** As regras novas (moldura azul-marinho, sombras, movimento, busca) estão em `docs/design-direcao-a.md` e prevalecem sobre este arquivo onde houver conflito. A tarefa 22 traz este arquivo para a direção A.
+> **Direção visual escolhida em 04/11/2026: A · Placar.** As regras novas (moldura azul-marinho, sombras, movimento, busca) estão em `docs/design-direcao-a.md` e prevalecem sobre este arquivo onde houver conflito. Desde a tarefa 22 este arquivo já segue a direção A (cartões com sombra, moldura, movimento); os valores novos (sombras, durações, larguras da moldura) estão em `design/tokens.json`.
 
 **Fonte da verdade dos valores:** `design/tokens.json` (cores claro e escuro, tipografia, espaçamentos, raios, tamanhos). O código nunca escreve uma cor, fonte ou tamanho "na mão": tudo vem do tema gerado a partir desse arquivo (tarefa 3).
 
@@ -48,7 +48,9 @@ O tema escuro existe como opção do usuário, nunca como padrão. Os valores de
 
 ### Regras de cor
 
-- `surface` como fundo de tela, `surface-raised` para cartões. Sem sombras: o cartão se separa do fundo pela cor.
+- `surface` como fundo de tela, `surface-raised` para cartões, com `shadow-card` (e `shadow-card-hover` ao passar o mouse). Sombras e movimento seguem `docs/design-direcao-a.md`.
+- Sobre `frame` (menu e topo escuros), só os tokens de moldura: `on-frame`, `on-frame-muted`, `frame-accent`, `frame-line`, `frame-success`, `brand-bright`. O anel de foco sobre `frame` é `frame-accent`.
+- **Anel de foco só pelo teclado** (como o `:focus-visible`): na web, clicar num botão não mostra o anel; chegar nele com Tab mostra. Campos de texto mostram o anel também no clique.
 - **Cor da escola:** nas telas do responsável e do aluno, `school` substitui `brand` no cabeçalho, no escudo e no botão principal. Se a cor escolhida não der 4,5:1 com branco, `on-school` passa a ser `ink`. Nunca use `school` nas telas do dono.
 - **Status de cobrança** sempre como chip com palavra e ícone, nunca só a cor:
 
@@ -94,11 +96,12 @@ As duas fontes vêm do Google Fonts. No app, carregue com `expo-font` (`@expo-go
 
 | Componente | Regras |
 | --- | --- |
-| Botão principal | Fundo `brand` (ou `school` nas telas do responsável), texto `on-brand` em `label` peso 700, altura `size-button`, `radius-md`. Um por tela. Estados: pressionado (`brand-strong`), desabilitado, carregando |
-| Botão secundário | Fundo `surface-raised`, borda 1px `border-strong`, texto `ink` |
+| Botão principal | Fundo `brand` (ou `school` nas telas do responsável), texto `on-brand` em `label` peso 700, altura `size-button`, `radius-md`. Um por tela. Estados: pressionado (`brand-strong`), desabilitado, carregando. Encolhe para 97% no toque; na web, anel de 4px `brand-ring` no hover |
+| Botão secundário | Fundo `surface-raised`, borda 1px `border-strong`, texto `ink`; fundo `surface` no hover |
+| Botões sobre o topo escuro | `primaryOnFrame`: `brand-bright` com `shadow-button-brand` (a ação principal da tela no topo). `ghostOnFrame`: transparente, borda `frame-line`, texto `on-frame`. Ícone opcional à esquerda |
 | Chip de status | `radius-pill`, `label`, palavra + ícone, cores da tabela de status |
-| Cartão | `surface-raised`, `radius-lg`, padding `space-4`, sem borda nem sombra |
-| Linha de lista | Nome em `body-strong`, detalhe em `caption`, ação à direita com área de `size-touch`, divisória em `border`. Tocável (`onPress`): a linha inteira é um botão para o leitor de tela, com seta `ChevronRight` em `ink-muted` à direita e fundo `surface` enquanto pressionada |
+| Cartão | `surface-raised`, `radius-lg`, padding `space-4`, `shadow-card`. Na web, ao passar o mouse sobe 3px e troca para `shadow-card-hover` (200 ms); com "reduzir movimento", só a sombra muda |
+| Linha de lista | Nome em `body-strong`, detalhe em `caption`, ação à direita com área de `size-touch`, divisória em `border`. Tocável (`onPress`): a linha inteira é um botão para o leitor de tela, com seta `ChevronRight` em `ink-muted` à direita e fundo `surface` enquanto pressionada ou com o mouse em cima (150 ms) |
 | Campo de texto | Fundo `surface-raised`, borda `border-strong`, `radius-sm`, rótulo em `label` acima, erro em `danger` abaixo |
 | Barra superior (`TopBar`) | Nas telas internas (o início e as telas de login não usam). Seta `ArrowLeft` em `ink` à esquerda com área de 44×44 e rótulo de acessibilidade "Voltar"; título em `title` ao lado (cabeçalho para o leitor de tela); à direita, espaço para uma ação opcional em texto (`label` peso 700, `brand`, área `size-touch`). A ação principal da tela continua sendo o botão principal, logo abaixo da barra. Sem tela anterior (link aberto direto), a seta leva ao início ou à tela pai. Fica na mesma coluna do conteúdo (mesma largura máxima e mesmo recuo da `Screen`), com o desenho da seta alinhado à borda esquerda do conteúdo. Presa no topo enquanto o conteúdo rola por baixo; só então ganha borda inferior em `border` |
 | Dias da semana (`DayPicker`) | Chips `radius-pill` com a sigla, na ordem da tela: segunda primeiro (no banco, 0 = domingo). Marcado: fundo `brand-tint`, borda 2px `brand`, texto `brand` em `label` peso 700 e ícone check, nunca só a cor. Desmarcado: `surface-raised`, borda 1px `border-strong`, texto `ink`. Grade de 4 colunas de largura igual (Seg a Qui; Sex a Dom, com a mesma largura): cada chip tem pelo menos 44×44, o conteúdo fica centralizado na vertical e nada muda de tamanho ao marcar. Leitor de tela: caixa de seleção com o nome completo ("segunda-feira") e o estado marcado/desmarcado |
@@ -107,6 +110,13 @@ As duas fontes vêm do Google Fonts. No app, carregue com `expo-font` (`@expo-go
 | Confirmação (`ConfirmCard`) | Cartão dentro da tela, no lugar de um diálogo (o `Alert` não funciona na web): título em `heading` (cabeçalho), texto e as ações como botões secundários, na ordem da tela; o botão principal da tela continua sendo um só. Borda 1px `border-strong`. Ao aparecer, o leitor de tela vai para o título e o texto é anunciado (região viva). Usado para arquivar turma com alunos, tirar da última turma e inativar aluno; serve para cancelar treino e cobrança |
 | Barra de navegação | No máximo 5 itens, ícone `size-icon` + rótulo `micro`, item ativo em `brand` com peso 700 |
 | Valor em dinheiro | Sempre `R$ 150,00`, em `ink`, números tabulares. Formatação em `packages/shared` |
+| Selos (`StatusChip`, `AttendanceChip`) | Ao trocar de estado, entram crescendo de 80% a 100% (250 ms). Não animam ao abrir a tela |
+| Barra de progresso (`ProgressBar`) | Trilho `radius-pill` de `space-2` de altura. `brand` sobre `border` em cartões; `frame-success` sobre `frame-line` no topo escuro. Cresce da esquerda em 1 s ao aparecer. Decorativa: o número vai em texto |
+| Iniciais (`Avatar`) | Círculo de 44px, iniciais em `label` peso 700: `brand` sobre `brand-tint` (alunos) ou `on-brand` sobre `brand` (a escola) |
+| Busca (`SearchField`) | No topo escuro: ícone de lupa, "Buscar aluno ou turma", borda `frame-line`, `radius-md`, altura `size-touch`; "Ctrl K" à direita na web larga |
+| Avisos (`NotificationsButton`) | Sininho 44×44 com borda `frame-line` no topo escuro, rótulo "Avisos". Abre um balão |
+| Balão (`Popover`) | `surface-raised`, `radius-lg`, `shadow-popover`, largura até `size-popover`; fecha ao tocar fora, no Esc e no voltar do Android |
+| Linhas de campo (`FieldLines`) | Desenho de campo em `frame-pattern` no fundo do topo escuro. Andam para a esquerda (40 s) só na web larga; paradas no celular e com "reduzir movimento" |
 
 ## Texto e voz
 

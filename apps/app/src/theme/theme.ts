@@ -1,4 +1,4 @@
-import { colors, radius, size, space } from './tokens';
+import { colors, motion, radius, shadow, size, space } from './tokens';
 import { typography } from './typography';
 
 export type ColorScheme = keyof typeof colors;
@@ -17,6 +17,8 @@ export interface Theme {
   space: typeof space;
   radius: typeof radius;
   size: typeof size;
+  shadow: typeof shadow;
+  motion: typeof motion;
   typography: typeof typography;
   line: typeof line;
   /** Opacidade do botão principal pressionado. 1 no tema do FUTFuture (que tem brand-strong); menor na cor da escola. */
@@ -30,6 +32,8 @@ export function createTheme(scheme: ColorScheme = 'light'): Theme {
     space,
     radius,
     size,
+    shadow,
+    motion,
     typography,
     line,
     pressedOpacity: 1,

@@ -95,8 +95,7 @@ export function Screen({ children, scroll = true, header, top, footer }: ScreenP
           testID="screen-footer"
           style={{
             backgroundColor: theme.colors.surfaceRaised,
-            borderTopWidth: theme.line.border,
-            borderTopColor: theme.colors.border,
+            boxShadow: theme.shadow.sheet,
           }}
         >
           <View

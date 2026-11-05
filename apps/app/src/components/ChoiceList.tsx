@@ -1,7 +1,6 @@
 import { Check } from 'lucide-react-native';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { focusRing, useTheme } from '../theme';
+import { focusRing, useFocusVisible, useTheme } from '../theme';
 import { Text } from './Text';
 
 export interface ChoiceOption {
@@ -67,7 +66,7 @@ function ChoiceRow({
   onPress: () => void;
 }) {
   const theme = useTheme();
-  const [focused, setFocused] = useState(false);
+  const { focusVisible: focused, onFocus, onBlur } = useFocusVisible();
   const borderWidth = checked ? theme.line.focus : theme.line.border;
   // A borda de 2px come 1px de cada lado: o padding compensa e a linha não muda de tamanho.
   const padding = theme.space[3] - (borderWidth - theme.line.border);
@@ -77,8 +76,8 @@ function ChoiceRow({
       accessibilityLabel={option.detail ? `${option.title}, ${option.detail}` : option.title}
       accessibilityState={{ checked }}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       testID={`choice-${option.value}`}
       style={[
         styles.row,

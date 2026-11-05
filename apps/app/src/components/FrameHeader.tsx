@@ -1,9 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '../theme';
+import { useFocusVisible, useTheme } from '../theme';
+import { ProgressBar } from './ProgressBar';
 import { Text } from './Text';
 
 export interface FrameScore {
@@ -47,7 +48,7 @@ export function FrameHeader({
 }: FrameHeaderProps) {
   const theme = useTheme();
   const router = useRouter();
-  const [backFocused, setBackFocused] = useState(false);
+  const { focusVisible: backFocused, onFocus, onBlur } = useFocusVisible();
   const progress = score && score.total > 0 ? score.value / score.total : 0;
 
   function goBack() {
@@ -77,8 +78,8 @@ export function FrameHeader({
             accessibilityRole="button"
             accessibilityLabel="Voltar"
             onPress={goBack}
-            onFocus={() => setBackFocused(true)}
-            onBlur={() => setBackFocused(false)}
+            onFocus={onFocus}
+            onBlur={onBlur}
             testID="frame-header-back"
             style={[
               styles.center,
@@ -137,26 +138,7 @@ export function FrameHeader({
         </View>
 
         {score ? (
-          <View
-            importantForAccessibility="no-hide-descendants"
-            accessibilityElementsHidden
-            style={{
-              height: theme.space[2],
-              borderRadius: theme.radius.pill,
-              backgroundColor: theme.colors.frameLine,
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              testID="frame-header-progress"
-              style={{
-                width: `${Math.round(progress * 100)}%`,
-                height: '100%',
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.colors.frameSuccess,
-              }}
-            />
-          </View>
+          <ProgressBar value={progress} tone="frame" testID="frame-header-progress" />
         ) : null}
 
         {note ? <Text color="onFrameMuted">{note}</Text> : null}

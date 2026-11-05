@@ -1,21 +1,26 @@
 import { Redirect } from 'expo-router';
-import { CalendarCheck, House, Settings, Users, Wallet } from 'lucide-react-native';
+import { CalendarCheck, House, Plus, Settings, Users, Wallet } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { AttendanceStatus } from '@futfuture/shared';
 import { AttendanceRow } from '../../attendance/AttendanceRow';
 import {
   AttendanceChip,
+  Avatar,
   Button,
   Card,
   ChoiceList,
   ConfirmCard,
   DayPicker,
+  FieldLines,
   FilterChips,
   FrameHeader,
   ListRow,
   Money,
+  NotificationsButton,
+  ProgressBar,
   Screen,
+  SearchField,
   StatusChip,
   StreakBadge,
   TabBar,
@@ -151,6 +156,49 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           streak={12}
         />
         <StreakBadge count={1} />
+      </Section>
+
+      <Section title="Sobre o topo escuro">
+        <View
+          style={{
+            backgroundColor: theme.colors.frame,
+            borderRadius: theme.radius.lg,
+            padding: theme.space[4],
+            gap: theme.space[3],
+            overflow: 'hidden',
+          }}
+        >
+          <FieldLines animate />
+          <View style={[styles.wrap, { gap: theme.space[2], alignItems: 'center' }]}>
+            <View style={{ flexGrow: 1 }}>
+              <SearchField shortcutHint />
+            </View>
+            <NotificationsButton />
+          </View>
+          <View style={[styles.wrap, { gap: theme.space[2] }]}>
+            <Button
+              label="Novo aluno"
+              Icon={Plus}
+              variant="ghostOnFrame"
+              onPress={() => undefined}
+            />
+            <Button
+              label="Fazer chamada"
+              Icon={CalendarCheck}
+              variant="primaryOnFrame"
+              onPress={() => undefined}
+            />
+          </View>
+          <ProgressBar value={0.75} tone="frame" />
+        </View>
+      </Section>
+
+      <Section title="Iniciais e progresso">
+        <View style={[styles.wrap, { gap: theme.space[2] }]}>
+          <Avatar name="Arthur Lima Teste" />
+          <Avatar name="Bola de Ouro" tone="solid" />
+        </View>
+        <ProgressBar value={0.6} />
       </Section>
 
       <Section title="Topo da direção A">
