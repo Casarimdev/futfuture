@@ -7,8 +7,13 @@ export const TEST_USER: AuthUser = {
   email: 'dono@escolinha.test',
 };
 
-/** Validação falsa: só o `VALID_TOKEN` é aceito. Não fala com o Supabase. */
-export function fakeAuth(): UserAuth & { clientTokens: string[] } {
+/**
+ * Validação falsa: só o `VALID_TOKEN` é aceito. Não fala com o Supabase. `client` é o cliente
+ * que as rotas recebem (nos testes, um objeto só com o que a rota usa).
+ */
+export function fakeAuth(
+  client: Partial<SupabaseClient> = {},
+): UserAuth & { clientTokens: string[] } {
   const clientTokens: string[] = [];
   return {
     clientTokens,
@@ -17,7 +22,7 @@ export function fakeAuth(): UserAuth & { clientTokens: string[] } {
     },
     clientFor(token) {
       clientTokens.push(token);
-      return {} as SupabaseClient;
+      return client as SupabaseClient;
     },
   };
 }

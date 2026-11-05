@@ -58,6 +58,13 @@ Se quiser banco local depois: instale o Docker Desktop (com WSL2) e use `supabas
 
 - **Android:** instale o app **Expo Go** no celular. Com `pnpm dev` rodando, leia o QR Code. PC e celular precisam estar na mesma rede Wi-Fi.
 - **iPhone:** também funciona com o Expo Go, sem precisar de Mac.
+- **Telas que chamam a API (ex.: importar alunos) no celular:** o celular não enxerga o `localhost` do PC. Só em desenvolvimento:
+  1. Descubra o IP do PC na rede: no PowerShell, `ipconfig` → "Endereço IPv4" do Wi-Fi (ex.: `192.168.0.10`).
+  2. No `.env` da raiz: `EXPO_PUBLIC_API_URL=http://192.168.0.10:3333` e `API_HOST=0.0.0.0` (a API passa a aceitar conexões da rede, não só do próprio PC).
+  3. Celular e PC no mesmo Wi-Fi (rede privada, não a de convidados).
+  4. Libere a porta 3333 no Firewall do Windows, só na rede privada. No PowerShell como administrador: `New-NetFirewallRule -DisplayName "FUTFuture API (dev)" -Direction Inbound -Protocol TCP -LocalPort 3333 -Action Allow -Profile Private`. Para tirar depois: `Remove-NetFirewallRule -DisplayName "FUTFuture API (dev)"`.
+  5. Reinicie o `pnpm dev` (o Expo só lê o `.env` ao subir).
+  6. Quando terminar, volte `API_HOST` para vazio e `EXPO_PUBLIC_API_URL` para `http://localhost:3333`. Na web, o `API_CORS_ORIGINS` precisa ter `http://localhost:8081`.
 - **Web:** `pnpm dev` também abre a versão web no navegador.
 - Publicar nas lojas (mais para frente) será com o EAS Build da Expo, que compila na nuvem. Também não precisa de Mac.
 
