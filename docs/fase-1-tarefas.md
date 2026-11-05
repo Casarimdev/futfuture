@@ -388,7 +388,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Na chamada: "N treinos seguidos" em laranja ao lado do aluno, no espaço já reservado (só com N ≥ 1). O número é o de antes da chamada de hoje (não muda enquanto se marca).
 - Na tela do aluno: sequência atual e maior sequência.
 - **Lista "Sumidos dos treinos"**, por enquanto um cartão no início (o lugar definitivo vem na tarefa 20): nome do aluno, turma e há quantos treinos falta. Para owner e admin, o botão "Mandar mensagem" abre o WhatsApp do próprio dono com a mensagem pronta para o responsável (link `wa.me` com o telefone e o texto), sem provedor e sem custo. O coach vê a lista sem o botão (ele não lê telefones).
-- **Texto da mensagem** em `shared`, revisado pelo Lucas antes do merge. Proposta: "Oi, {primeiro nome do responsável}! Aqui é da {escola}. Sentimos falta do(a) {primeiro nome do aluno} nos últimos treinos da {turma}. Está tudo bem? Se precisar de alguma coisa, é só falar." Sem "do(a)" quando der para evitar (usar o nome sem artigo: "Sentimos falta de {nome}").
+- **Texto da mensagem** em `shared`, aprovado pelo Lucas: "Oi, {primeiro nome do responsável}! Aqui é da {escola}. Sentimos falta de {primeiro nome do aluno} nos últimos treinos. Está tudo bem? Se precisar de alguma coisa, é só falar." Sem o nome da turma (categoria muda com a idade e a mensagem fica mais simples).
 - Meta, ranking da turma, lembrete ao treinador e prêmios ficam para a fase 2.
 
 **Pronto quando:** testes cobrem falta justificada, treino sem chamada, aluno novo no meio do mês, aluno em duas turmas e troca de turma; um aluno inativo não aparece em "sumidos"; a mensagem do `wa.me` abre com o telefone e o texto certos no celular e na web.
