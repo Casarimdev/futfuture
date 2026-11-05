@@ -1,8 +1,8 @@
 import { WEEKDAYS, type Weekday } from '@futfuture/shared';
-import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { focusRing, useTheme } from '../theme';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { useTheme } from '../theme';
+import { SelectableChip } from './SelectableChip';
 import { Text } from './Text';
 
 interface DayPickerProps {
@@ -86,57 +86,20 @@ function DayChip({
   /** Largura da coluna da grade (medida, ou flex antes da medida). */
   column: ViewStyle;
 }) {
-  const theme = useTheme();
-  const [focused, setFocused] = useState(false);
-  const borderWidth = checked ? theme.line.focus : theme.line.border;
   return (
-    <Pressable
-      accessibilityRole="checkbox"
+    <SelectableChip
+      label={day.short}
       accessibilityLabel={day.long}
-      accessibilityState={{ checked }}
+      role="checkbox"
+      checked={checked}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      style={column}
       testID={`day-${day.value}`}
-      style={[
-        column,
-        styles.chip,
-        {
-          minHeight: theme.size.touch,
-          minWidth: theme.size.touch,
-          gap: theme.space[1],
-          borderRadius: theme.radius.pill,
-          borderWidth,
-          // A borda de 2px come 1px de cada lado: o padding compensa e o chip não muda de tamanho.
-          paddingHorizontal: theme.space[2] - (borderWidth - theme.line.border),
-          backgroundColor: checked ? theme.colors.brandTint : theme.colors.surfaceRaised,
-          borderColor: checked ? theme.colors.brand : theme.colors.borderStrong,
-        },
-        focusRing(theme, focused),
-      ]}
-    >
-      {checked ? (
-        <View testID={`day-${day.value}-check`}>
-          <Check color={theme.colors.brand} size={theme.size.icon} strokeWidth={theme.line.icon} />
-        </View>
-      ) : null}
-      <Text variant="label" color={checked ? 'brand' : 'ink'} bold={checked}>
-        {day.short}
-      </Text>
-    </Pressable>
+    />
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   slot: { flex: 1, flexBasis: 0 },
-  // Em tela muito estreita (ou fonte grande), o check vai para cima do texto em vez de vazar.
-  // alignContent centraliza as linhas na vertical (com flexWrap, o padrão as cola no topo).
-  chip: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    alignContent: 'center',
-    justifyContent: 'center',
-  },
 });

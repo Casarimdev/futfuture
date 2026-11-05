@@ -5,7 +5,10 @@ import { StyleSheet, View } from 'react-native';
 import {
   Button,
   Card,
+  ChoiceList,
+  ConfirmCard,
   DayPicker,
+  FilterChips,
   ListRow,
   Money,
   Screen,
@@ -32,6 +35,18 @@ export default function ComponentCatalogRoute() {
 const COLUMN_MIN_WIDTH = 320;
 
 const statuses: InvoiceStatus[] = ['paid', 'paid_manual', 'pending', 'overdue', 'cancelled'];
+
+const sampleGroups = [
+  { value: 'sub9', title: 'Sub-9 manhã', detail: 'Ter e Qui, 8h às 9h' },
+  { value: 'sub13', title: 'Sub-13 noite', detail: 'Seg, Qua e Sex, 18h30 às 20h' },
+];
+
+const sampleFilters = [
+  { value: 'all', label: 'Todas' },
+  { value: 'sub9', label: 'Sub-9 manhã' },
+  { value: 'sub13', label: 'Sub-13 noite' },
+  { value: 'none', label: 'Sem turma' },
+];
 
 const tabs: TabBarItem[] = [
   { key: 'inicio', label: 'Início', Icon: House },
@@ -64,6 +79,8 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const [activeTab, setActiveTab] = useState('inicio');
   const [name, setName] = useState('');
   const [days, setDays] = useState<number[]>([1, 3]);
+  const [group, setGroup] = useState<string | null>('sub9');
+  const [filter, setFilter] = useState('all');
 
   return (
     <View
@@ -160,6 +177,38 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           value={[]}
           onChange={() => undefined}
           error="Escolha pelo menos um dia de treino."
+        />
+      </Section>
+
+      <Section title="Escolha de uma opção">
+        <ChoiceList label="Turma" options={sampleGroups} value={group} onChange={setGroup} />
+        <ChoiceList
+          label="Turma"
+          options={sampleGroups}
+          value={null}
+          onChange={() => undefined}
+          error="Escolha a turma do aluno."
+        />
+      </Section>
+
+      <Section title="Filtro">
+        <FilterChips
+          label="Filtrar por turma"
+          options={sampleFilters}
+          value={filter}
+          onChange={setFilter}
+        />
+      </Section>
+
+      <Section title="Confirmação">
+        <ConfirmCard
+          title="Arquivar a turma?"
+          message="Esta turma tem 12 alunos. Mova os alunos antes ou arquive mesmo assim?"
+          actions={[
+            { label: 'Ver os alunos da turma', onPress: () => undefined },
+            { label: 'Arquivar mesmo assim', onPress: () => undefined },
+            { label: 'Cancelar', onPress: () => undefined },
+          ]}
         />
       </Section>
 
