@@ -7,6 +7,7 @@ import {
   sortPreview,
   summarizePreview,
   toDateInput,
+  type ImportSource,
   type PreviewRow,
   type RawStudentRow,
 } from '@futfuture/shared';
@@ -134,8 +135,12 @@ interface PreviewStepProps {
   sending: boolean;
   message: string | null;
   onSaveRow: (raw: RawStudentRow) => void;
+  /** De onde vieram as linhas: muda o texto do botão de recomeçar. */
+  source: ImportSource;
   onConfirm: () => void;
   onRestart: () => void;
+  /** Sem nada novo para importar, o botão principal leva para a lista de alunos. */
+  onSeeStudents: () => void;
 }
 
 export function PreviewStep({
@@ -144,8 +149,10 @@ export function PreviewStep({
   sending,
   message,
   onSaveRow,
+  source,
   onConfirm,
   onRestart,
+  onSeeStudents,
 }: PreviewStepProps) {
   const theme = useTheme();
   const [editingLine, setEditingLine] = useState<number | null>(null);
@@ -167,13 +174,13 @@ export function PreviewStep({
         <Text variant="heading" accessibilityRole="header">
           Confira antes de importar
         </Text>
-        <StatusCount kind="ok" text={`${formatStudentCount(summary.ready)} para entrar`} />
-        {summary.warnings > 0 ? (
-          <StatusCount
-            kind="warning"
-            text={`${summary.warnings} ${summary.warnings === 1 ? 'linha' : 'linhas'} com aviso (entram mesmo assim)`}
-          />
-        ) : null}
+        {/* As com aviso já estão entre as que entram: aparecem entre parênteses, sem somar de novo. */}
+        <StatusCount
+          kind="ok"
+          text={`${formatStudentCount(summary.ready)} para entrar${
+            summary.warnings > 0 ? ` (${summary.warnings} com aviso)` : ''
+          }`}
+        />
         {summary.errors > 0 ? (
           <StatusCount
             kind="error"
@@ -246,18 +253,26 @@ export function PreviewStep({
       {summary.ready === 0 ? (
         <Text color="inkMuted">
           {skipped > 0 && summary.errors === 0
-            ? 'Nenhum aluno novo: todos já estão cadastrados.'
-            : 'Nenhuma linha pronta para entrar. Corrija as linhas acima.'}
+            ? 'Não há nada novo para importar: todos os alunos desta lista já estão cadastrados.'
+            : 'Não há nada novo para importar: nenhuma linha está pronta para entrar. Corrija as linhas acima ou escolha outro arquivo.'}
         </Text>
       ) : null}
       <FormMessage message={message} tone="error" />
+      {summary.ready === 0 ? (
+        <Button label="Ver os alunos" onPress={onSeeStudents} />
+      ) : (
+        <Button
+          label={`Importar ${formatStudentCount(summary.ready)}`}
+          disabled={editingLine !== null}
+          loading={sending}
+          onPress={onConfirm}
+        />
+      )}
       <Button
-        label={summary.ready === 0 ? 'Importar' : `Importar ${formatStudentCount(summary.ready)}`}
-        disabled={summary.ready === 0 || editingLine !== null}
-        loading={sending}
-        onPress={onConfirm}
+        label={source === 'paste' ? 'Colar outra lista' : 'Escolher outra planilha'}
+        variant="secondary"
+        onPress={onRestart}
       />
-      <Button label="Escolher outra planilha" variant="secondary" onPress={onRestart} />
     </>
   );
 }

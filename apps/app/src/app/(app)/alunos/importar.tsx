@@ -264,8 +264,10 @@ export default function ImportStudentsScreen() {
         sending={step.sending}
         message={step.message}
         onSaveRow={saveRow}
+        source={source}
         onConfirm={() => void confirm()}
         onRestart={restart}
+        onSeeStudents={() => router.replace('/alunos')}
       />
     );
   } else {
