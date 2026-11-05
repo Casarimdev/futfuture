@@ -31,6 +31,14 @@ type Load =
   | { status: 'error'; message: string }
   | { status: 'ready'; students: StudentListItem[]; groups: ClassGroup[] };
 
+/** Frase da lista vazia: pela busca, pelo filtro de turma ou com "Todas" (só inativos). */
+function emptyMessage(query: string, filter: string): string {
+  if (query) return `Nenhum aluno com "${query}".`;
+  if (filter === STUDENT_FILTER_ALL) return 'Nenhum aluno ativo.';
+  if (filter === STUDENT_FILTER_NONE) return 'Nenhum aluno sem turma.';
+  return 'Nenhum aluno nesta turma ainda.';
+}
+
 export default function StudentsScreen() {
   const router = useRouter();
   const theme = useTheme();
@@ -133,13 +141,7 @@ export default function StudentsScreen() {
             <StudentRows students={active} classGroupNames={names} onOpen={open} />
           </Card>
         ) : (
-          <Text color="inkMuted">
-            {trimmed
-              ? `Nenhum aluno com "${trimmed}".`
-              : current === STUDENT_FILTER_NONE
-                ? 'Nenhum aluno sem turma.'
-                : 'Nenhum aluno nesta turma ainda.'}
-          </Text>
+          <Text color="inkMuted">{emptyMessage(trimmed, current)}</Text>
         )}
         {inactive.length > 0 ? (
           // Começa fechada para não poluir a lista; um toque abre.

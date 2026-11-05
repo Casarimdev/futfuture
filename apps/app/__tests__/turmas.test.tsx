@@ -300,7 +300,13 @@ describe('Tela da turma', () => {
       .map((button) => String(button.props.accessibilityLabel).split(',')[0])
       .filter((name) => ['Pedro Souza', 'Ana Souza', 'Lucas Prado', 'Bruno Lima'].includes(name!));
     expect(names).toEqual(['Ana Souza', 'Pedro Souza']);
-    expect(screen.getByText('Sub-13 noite, Sub-9 manhã · Resp.: Carla Souza')).toBeOnTheScreen();
+    // A turma atual não se repete: só as outras turmas e o responsável.
+    expect(
+      screen.getByRole('button', { name: 'Ana Souza, Sub-13 noite · Resp.: Carla Souza' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Pedro Souza, Resp.: Carla Souza' }),
+    ).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: /^Ana Souza,/ }));
     await screen.findByRole('header', { name: 'Aluno' });
@@ -331,7 +337,7 @@ describe('Tela da turma', () => {
     mockHideGuardians();
     await openGroup('Sub-9 manhã');
     expect(await screen.findByRole('header', { name: '1 aluno' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Pedro Souza, Sub-9 manhã' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Pedro Souza' })).toBeOnTheScreen();
     expect(screen.queryByText(/Resp\.:/)).toBeNull();
   });
 });
