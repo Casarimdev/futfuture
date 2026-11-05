@@ -26,3 +26,5 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # De novo depois dos testes: o resultado não pode depender da ordem dos comandos.
+      - run: pnpm typecheck
