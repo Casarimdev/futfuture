@@ -79,6 +79,158 @@ export function classGroupRow(row: Partial<ClassGroupRow> = {}): ClassGroupRow {
   };
 }
 
+export interface GuardianRow {
+  id: string;
+  school_id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  document: string | null;
+}
+
+export interface StudentRow {
+  id: string;
+  school_id: string;
+  name: string;
+  birth_date: string | null;
+  document: string | null;
+  active: boolean;
+  guardian_id: string;
+}
+
+export interface EnrollmentRow {
+  id: string;
+  school_id: string;
+  student_id: string;
+  class_group_id: string;
+  end_date: string | null;
+}
+
+let guardians: GuardianRow[] = [];
+let students: StudentRow[] = [];
+let enrollments: EnrollmentRow[] = [];
+let guardiansHidden = false;
+let studentsFail = false;
+let nextStudentId = 1;
+
+interface GuardianSpec {
+  name: string;
+  phone: string;
+  email?: string | null;
+  document?: string | null;
+}
+
+/** Aluno fictício para mockSetStudents. O responsável é criado (ou reaproveitado) pelo telefone. */
+export interface StudentSpec {
+  id?: string;
+  name: string;
+  active?: boolean;
+  birth_date?: string | null;
+  document?: string | null;
+  guardian?: GuardianSpec;
+  /** Turmas com matrícula aberta. */
+  classGroupIds?: string[];
+}
+
+function upsertGuardian(schoolId: string, spec: GuardianSpec): GuardianRow {
+  const existing = guardians.find((row) => row.school_id === schoolId && row.phone === spec.phone);
+  if (existing) return existing;
+  const created: GuardianRow = {
+    id: 'resp-' + nextStudentId++,
+    school_id: schoolId,
+    name: spec.name,
+    phone: spec.phone,
+    email: spec.email ?? null,
+    document: spec.document ?? null,
+  };
+  guardians = [...guardians, created];
+  return created;
+}
+
+function openEnrollment(studentId: string, classGroupId: string) {
+  enrollments = [
+    ...enrollments,
+    {
+      id: 'mat-' + nextStudentId++,
+      school_id: 'escola-a',
+      student_id: studentId,
+      class_group_id: classGroupId,
+      end_date: null,
+    },
+  ];
+}
+
+const TODAY = '2026-11-04';
+
+function closeEnrollments(match: (row: EnrollmentRow) => boolean): number {
+  let closed = 0;
+  enrollments = enrollments.map((row) => {
+    if (row.end_date === null && match(row)) {
+      closed++;
+      return { ...row, end_date: TODAY };
+    }
+    return row;
+  });
+  return closed;
+}
+
+/** Alunos da escola (com responsáveis e matrículas abertas), como o RLS do owner deixa ver. */
+export function mockSetStudents(specs: StudentSpec[]) {
+  guardians = [];
+  students = [];
+  enrollments = [];
+  for (const spec of specs) {
+    const guardian = upsertGuardian(
+      'escola-a',
+      spec.guardian ?? {
+        name: 'Responsável de ' + spec.name,
+        phone: '+551299' + String(nextStudentId).padStart(7, '0'),
+      },
+    );
+    const student: StudentRow = {
+      id: spec.id ?? 'aluno-' + nextStudentId++,
+      school_id: 'escola-a',
+      name: spec.name,
+      birth_date: spec.birth_date ?? null,
+      document: spec.document ?? null,
+      active: spec.active ?? true,
+      guardian_id: guardian.id,
+    };
+    students = [...students, student];
+    for (const classGroupId of spec.classGroupIds ?? []) openEnrollment(student.id, classGroupId);
+  }
+}
+
+export function mockGetStudents(): StudentRow[] {
+  return students;
+}
+
+export function mockGetGuardians(): GuardianRow[] {
+  return guardians;
+}
+
+export function mockGetEnrollments(): EnrollmentRow[] {
+  return enrollments;
+}
+
+/** Ids das turmas com matrícula aberta do aluno, em ordem. */
+export function mockOpenClassGroupIds(studentId: string): string[] {
+  return enrollments
+    .filter((row) => row.student_id === studentId && row.end_date === null)
+    .map((row) => row.class_group_id)
+    .sort();
+}
+
+/** `true`: o usuário não vê os responsáveis (como o coach pelo RLS): embutidos vêm `null`. */
+export function mockHideGuardians(hidden = true) {
+  guardiansHidden = hidden;
+}
+
+/** `true`: toda consulta e função de alunos falha como sem internet (status 0). */
+export function mockFailStudents(fails = true) {
+  studentsFail = fails;
+}
+
 /** Erro que o cliente devolve quando a requisição não chega ao servidor. */
 export const networkError = {
   message: 'TypeError: Failed to fetch',
@@ -112,11 +264,18 @@ export function mockReset() {
   classGroups = [];
   classGroupsFail = false;
   nextClassGroupId = 1;
+  guardians = [];
+  students = [];
+  enrollments = [];
+  guardiansHidden = false;
+  studentsFail = false;
+  nextStudentId = 1;
   for (const fn of Object.values(supabase.auth)) {
     if (jest.isMockFunction(fn)) fn.mockClear();
   }
   supabase.from.mockClear();
   supabase.rpc.mockReset();
+  supabase.rpc.mockImplementation(rpcImplementation);
 }
 
 const ok = { data: {}, error: null };
@@ -125,6 +284,71 @@ interface QueryResult {
   data: unknown;
   error: typeof networkError | null;
   status: number;
+  count?: number | null;
+}
+
+function studentWithEmbeds(student: StudentRow) {
+  const guardian = guardians.find((row) => row.id === student.guardian_id);
+  return {
+    ...student,
+    guardian:
+      guardiansHidden || !guardian
+        ? null
+        : {
+            ...guardian,
+            students: students
+              .filter((row) => row.guardian_id === guardian.id)
+              .map(({ id, name }) => ({ id, name })),
+          },
+    // O app filtra enrollments.end_date = null: só as abertas vêm.
+    enrollments: enrollments
+      .filter((row) => row.student_id === student.id && row.end_date === null)
+      .map(({ class_group_id, end_date }) => ({ class_group_id, end_date })),
+  };
+}
+
+/** Consultas a students, guardians e enrollments (o que as telas de alunos usam). */
+function runStudentTables(
+  table: string,
+  op: 'select' | 'insert' | 'update',
+  payload: Record<string, unknown>,
+  filters: [string, unknown][],
+  head: boolean,
+): QueryResult {
+  if (studentsFail) return { data: null, error: networkError, status: 0 };
+  // Filtros de embed (ex.: enrollments.end_date) já valem em studentWithEmbeds.
+  const own = filters.filter(([column]) => !column.includes('.'));
+  const matches = (row: object) =>
+    own.every(([column, value]) => (row as Record<string, unknown>)[column] === value);
+  if (table === 'students') {
+    if (op === 'update') {
+      students = students.map((row) => {
+        if (!matches(row)) return row;
+        const next = { ...row, ...payload } as StudentRow;
+        if (row.active && !next.active) closeEnrollments((e) => e.student_id === row.id);
+        return next;
+      });
+      return { data: null, error: null, status: 204 };
+    }
+    return { data: students.filter(matches).map(studentWithEmbeds), error: null, status: 200 };
+  }
+  if (table === 'guardians') {
+    const rows = guardiansHidden ? [] : guardians.filter(matches);
+    return {
+      data: rows.map((g) => ({
+        ...g,
+        students: students
+          .filter((s) => s.guardian_id === g.id)
+          .map(({ id, name }) => ({ id, name })),
+      })),
+      error: null,
+      status: 200,
+    };
+  }
+  const rows = enrollments.filter(matches);
+  return head
+    ? { data: null, count: rows.length, error: null, status: 200 }
+    : { data: rows, error: null, status: 200 };
 }
 
 /** "18:00" → "18:00:00", como o Postgres devolve uma coluna time. */
@@ -140,15 +364,21 @@ function normalize(row: Record<string, unknown>): Partial<ClassGroupRow> {
 }
 
 /**
- * Construtor de consulta falso, com só o que o app usa: select, insert, update, eq, order,
+ * Construtor de consulta falso, com só o que o app usa: select, insert, update, eq, is, order,
  * limit, single, maybeSingle e await direto.
  */
 function query(table: string) {
   let op: 'select' | 'insert' | 'update' = 'select';
   let payload: Record<string, unknown> = {};
   const filters: [string, unknown][] = [];
+  let head = false;
 
   function run(mode: 'many' | 'single' | 'maybe'): Promise<QueryResult> {
+    if (table === 'students' || table === 'guardians' || table === 'enrollments') {
+      const result = runStudentTables(table, op, payload, filters, head);
+      if (mode === 'many' || !Array.isArray(result.data)) return Promise.resolve(result);
+      return Promise.resolve({ ...result, data: result.data[0] ?? null });
+    }
     if (table === 'school_members') {
       return Promise.resolve(
         schoolCheckFails
@@ -178,7 +408,10 @@ function query(table: string) {
   }
 
   const builder = {
-    select: () => builder,
+    select: (_columns?: string, options?: { head?: boolean }) => {
+      head = options?.head ?? false;
+      return builder;
+    },
     insert: (row: Record<string, unknown>) => {
       op = 'insert';
       payload = row;
@@ -193,6 +426,10 @@ function query(table: string) {
       filters.push([column, value]);
       return builder;
     },
+    is: (column: string, value: unknown) => {
+      filters.push([column, value]);
+      return builder;
+    },
     order: () => builder,
     limit: () => run('many'),
     single: () => run('single'),
@@ -201,6 +438,150 @@ function query(table: string) {
       run('many').then(resolve, reject),
   };
   return builder;
+}
+
+type RpcError = { message: string; details: string; hint: string; code: string };
+
+function rpcError(code: string, hint = ''): RpcResult {
+  return { data: null, error: { message: '', details: '', hint, code }, status: 400 };
+}
+
+function rpcOk(data: unknown): RpcResult {
+  return { data, error: null, status: 200 };
+}
+
+function optional(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function classGroupActive(id: string): boolean | null {
+  const group = classGroups.find((row) => row.id === id);
+  return group ? group.active : null;
+}
+
+/** Abre a matrícula com as mesmas regras do banco; devolve o erro, ou `null` se abriu. */
+function enroll(studentId: string, classGroupId: string): RpcResult | null {
+  const student = students.find((row) => row.id === studentId);
+  if (!student) return rpcError('P0002', 'student_not_found');
+  if (!student.active) return rpcError('P0001', 'student_inactive');
+  const active = classGroupActive(classGroupId);
+  if (active === null) return rpcError('23503');
+  if (!active) return rpcError('P0001', 'class_group_archived');
+  if (mockOpenClassGroupIds(studentId).includes(classGroupId)) {
+    return rpcError('P0001', 'already_enrolled');
+  }
+  openEnrollment(studentId, classGroupId);
+  return null;
+}
+
+const STUDENT_FUNCTIONS = [
+  'create_student',
+  'update_student',
+  'enroll_student',
+  'change_student_class_group',
+  'remove_student_from_class_group',
+];
+
+/**
+ * Versão em memória das funções de alunos e de archive_class_group (migração
+ * 20261104180000_students), com os mesmos hints. Um teste ainda pode trocar a resposta de uma
+ * chamada com mockResolvedValueOnce (ex.: create_school).
+ */
+async function rpcImplementation(fn: string, args: Record<string, unknown>): Promise<RpcResult> {
+  if (studentsFail && STUDENT_FUNCTIONS.includes(fn)) {
+    return { data: null, error: networkError, status: 0 };
+  }
+  const studentId = String(args.p_student_id ?? '');
+  switch (fn) {
+    case 'create_student': {
+      const classGroupId = String(args.p_class_group_id);
+      const active = classGroupActive(classGroupId);
+      if (active === null) return rpcError('23503');
+      if (!active) return rpcError('P0001', 'class_group_archived');
+      const schoolId = String(args.p_school_id);
+      const guardian = upsertGuardian(schoolId, {
+        name: String(args.p_guardian_name),
+        phone: String(args.p_guardian_phone),
+        email: optional(args.p_guardian_email),
+        document: optional(args.p_guardian_document),
+      });
+      const student: StudentRow = {
+        id: 'aluno-' + nextStudentId++,
+        school_id: schoolId,
+        name: String(args.p_name),
+        birth_date: optional(args.p_birth_date),
+        document: optional(args.p_document),
+        active: true,
+        guardian_id: guardian.id,
+      };
+      students = [...students, student];
+      openEnrollment(student.id, classGroupId);
+      return rpcOk(student);
+    }
+    case 'update_student': {
+      const student = students.find((row) => row.id === studentId);
+      if (!student) return rpcError('P0002', 'student_not_found');
+      const phone = String(args.p_guardian_phone);
+      if (guardians.some((g) => g.phone === phone && g.id !== student.guardian_id)) {
+        return rpcError('P0001', 'guardian_phone_taken');
+      }
+      const updated: StudentRow = {
+        ...student,
+        name: String(args.p_name),
+        birth_date: optional(args.p_birth_date),
+        document: optional(args.p_document),
+      };
+      students = students.map((row) => (row.id === studentId ? updated : row));
+      guardians = guardians.map((g) =>
+        g.id === student.guardian_id
+          ? {
+              ...g,
+              name: String(args.p_guardian_name),
+              phone,
+              email: optional(args.p_guardian_email),
+              document: optional(args.p_guardian_document),
+            }
+          : g,
+      );
+      return rpcOk(updated);
+    }
+    case 'enroll_student':
+      return enroll(studentId, String(args.p_class_group_id)) ?? rpcOk(null);
+    case 'remove_student_from_class_group': {
+      const classGroupId = String(args.p_class_group_id);
+      const closed = closeEnrollments(
+        (e) => e.student_id === studentId && e.class_group_id === classGroupId,
+      );
+      return closed === 0 ? rpcError('P0001', 'not_enrolled') : rpcOk(null);
+    }
+    case 'change_student_class_group': {
+      const from = String(args.p_from_class_group_id);
+      const to = String(args.p_to_class_group_id);
+      if (!mockOpenClassGroupIds(studentId).includes(from)) {
+        return rpcError('P0001', 'not_enrolled');
+      }
+      // Transação: se não der para abrir a nova, a antiga continua aberta.
+      const snapshot = enrollments;
+      closeEnrollments((e) => e.student_id === studentId && e.class_group_id === from);
+      const failed = enroll(studentId, to);
+      if (failed) {
+        enrollments = snapshot;
+        return failed;
+      }
+      return rpcOk(null);
+    }
+    case 'archive_class_group': {
+      if (classGroupsFail) return { data: null, error: networkError, status: 0 };
+      const id = String(args.p_class_group_id);
+      const group = classGroups.find((row) => row.id === id);
+      if (!group) return rpcError('P0002', 'class_group_not_found');
+      classGroups = classGroups.map((row) => (row.id === id ? { ...row, active: false } : row));
+      closeEnrollments((e) => e.class_group_id === id);
+      return rpcOk({ ...group, active: false });
+    }
+    default:
+      return rpcOk(null);
+  }
 }
 
 export const supabase = {
@@ -233,11 +614,11 @@ export const supabase = {
   },
   from: jest.fn((table: string) => query(table)),
   // Cada teste define a resposta (ex.: mockResolvedValueOnce).
-  rpc: jest.fn<Promise<RpcResult>, [string, Record<string, unknown>]>(),
+  rpc: jest.fn<Promise<RpcResult>, [string, Record<string, unknown>]>(rpcImplementation),
 };
 
 interface RpcResult {
   data: unknown;
-  error: { message: string; details: string; hint: string; code: string } | null;
+  error: RpcError | null;
   status: number;
 }

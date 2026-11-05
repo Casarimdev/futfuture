@@ -80,12 +80,36 @@ export async function updateClassGroup(
   );
 }
 
-/** Arquivar (`false`) ou reativar (`true`). */
-export async function setClassGroupActive(
-  id: string,
-  active: boolean,
-): Promise<Result<ClassGroup>> {
+/** Reativa a turma. Para arquivar, use `archiveClassGroup`. */
+export async function reactivateClassGroup(id: string): Promise<Result<ClassGroup>> {
   return toResult(
-    await supabase.from('class_groups').update({ active }).eq('id', id).select(COLUMNS).single(),
+    await supabase
+      .from('class_groups')
+      .update({ active: true })
+      .eq('id', id)
+      .select(COLUMNS)
+      .single(),
   );
+}
+
+/**
+ * Arquiva a turma. O banco encerra as matrículas abertas dela na mesma transação; reativar
+ * (`reactivateClassGroup`) não reabre nenhuma.
+ */
+export async function archiveClassGroup(id: string): Promise<Result<ClassGroup>> {
+  return toResult(await supabase.rpc('archive_class_group', { p_class_group_id: id }));
+}
+
+/**
+ * Quantos alunos ativos estão na turma. Conta as matrículas abertas: o banco só deixa uma
+ * matrícula aberta existir para aluno ativo (gatilho de enrollments).
+ */
+export async function countActiveStudents(classGroupId: string): Promise<Result<number>> {
+  const { count, error, status } = await supabase
+    .from('enrollments')
+    .select('id', { count: 'exact', head: true })
+    .eq('class_group_id', classGroupId)
+    .is('end_date', null);
+  if (error) return { data: null, error: classGroupErrorMessage(error, status) };
+  return { data: count ?? 0, error: null };
 }

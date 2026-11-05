@@ -1,9 +1,13 @@
 export { Button } from './Button';
 export { Card } from './Card';
+export { ChoiceList, type ChoiceOption } from './ChoiceList';
+export { ConfirmCard, type ConfirmAction } from './ConfirmCard';
 export { DayPicker } from './DayPicker';
+export { FilterChips, type FilterChipOption } from './FilterChips';
 export { ListRow } from './ListRow';
 export { Money } from './Money';
 export { Screen } from './Screen';
+export { SelectableChip } from './SelectableChip';
 export { StatusChip, type InvoiceStatus } from './StatusChip';
 export { TabBar, TAB_BAR_MAX_ITEMS, type TabBarItem } from './TabBar';
 export { Text, type TextProps } from './Text';
