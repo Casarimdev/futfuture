@@ -11,6 +11,11 @@ interface ButtonProps {
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
   loading?: boolean;
+  /**
+   * Nome para o leitor de tela quando o texto se repete na tela (ex.: "Tirar da turma Sub-9").
+   * Padrão: `label`.
+   */
+  accessibilityLabel?: string;
   testID?: string;
 }
 
@@ -56,6 +61,7 @@ export function Button({
   variant = 'primary',
   disabled = false,
   loading = false,
+  accessibilityLabel,
   testID,
 }: ButtonProps) {
   const theme = useTheme();
@@ -67,7 +73,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}

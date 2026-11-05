@@ -19,11 +19,11 @@ describe('Início', () => {
     expect(await screen.findByRole('header', { name: 'Escolinha Bola de Ouro' })).toBeOnTheScreen();
   });
 
-  it('Turmas abre a lista de turmas; os outros atalhos seguem como ainda não disponíveis', async () => {
+  it('Turmas e Alunos abrem as listas; os outros atalhos seguem como ainda não disponíveis', async () => {
     const app = await renderApp('/');
     await screen.findByText('Escolinha Bola de Ouro');
 
-    const labels = ['Alunos', 'Chamada', 'Financeiro', 'Comunicados'];
+    const labels = ['Chamada', 'Financeiro', 'Comunicados'];
     const rows = screen.getAllByLabelText(/, ainda não disponível$/);
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual(
       labels.map((label) => `${label}, ainda não disponível`),
@@ -38,5 +38,10 @@ describe('Início', () => {
     await fireEvent.press(classGroups);
     expect(await screen.findByRole('header', { name: 'Turmas' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/turmas');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Alunos' }));
+    expect(await screen.findByRole('header', { name: 'Alunos' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/alunos');
   });
 });

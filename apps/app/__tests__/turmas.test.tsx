@@ -9,11 +9,14 @@ jest.mock('../src/lib/supabase');
 const {
   mockFailClassGroups,
   mockGetClassGroups,
+  mockHideGuardians,
+  mockOpenClassGroupIds,
   mockReset,
   mockSession,
   mockSetClassGroups,
   mockSetSchool,
   mockSetSession,
+  mockSetStudents,
 } = supabaseMock;
 
 beforeEach(() => {
@@ -187,13 +190,15 @@ describe('Nova turma', () => {
 });
 
 describe('Editar turma', () => {
+  /** Lista → tela da turma → Editar turma. */
   async function openEdit(name: string) {
     await openList();
     await fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${name},`) }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar turma' }));
     await screen.findByRole('header', { name: 'Editar turma' });
   }
 
-  it('abre com os dados da turma, salva e volta para a lista', async () => {
+  it('abre com os dados da turma, salva e volta para a tela da turma', async () => {
     mockSetClassGroups([
       { id: 'turma-x', name: 'Sub-9', weekdays: [1, 3], category: 'Sub-9', capacity: 20 },
     ]);
@@ -209,33 +214,39 @@ describe('Editar turma', () => {
     await fill('Termina', '19:30');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar turma' }));
 
-    await screen.findByRole('header', { name: 'Turmas' });
+    expect(await screen.findByRole('header', { name: 'Sub-9 noite' })).toBeOnTheScreen();
     expect(mockGetClassGroups()[0]).toMatchObject({
       id: 'turma-x',
       name: 'Sub-9 noite',
       end_time: '19:30:00',
     });
-    expect(await screen.findByText('Sub-9 noite')).toBeOnTheScreen();
+    expect(screen.getByText('Seg e Qua, 18h às 19h30 · Sub-9')).toBeOnTheScreen();
   });
 
-  it('arquiva sem confirmação e reativa pela seção Arquivadas', async () => {
+  it('sem alunos, arquiva sem confirmação; reativa pela seção Arquivadas', async () => {
     mockSetClassGroups([{ id: 'turma-x', name: 'Sub-13' }]);
     await openEdit('Sub-13');
 
     await fireEvent.press(screen.getByRole('button', { name: 'Arquivar turma' }));
-    await screen.findByRole('header', { name: 'Turmas' });
+    // Volta para a tela da turma, agora arquivada.
+    expect(await screen.findByText(/^Turma arquivada\./)).toBeOnTheScreen();
+    expect(screen.queryByTestId('confirm-card')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar aluno' })).toBeNull();
     expect(mockGetClassGroups()[0]?.active).toBe(false);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
     expect(
       await screen.findByText('Nenhuma turma ainda. Crie a primeira com o botão Nova turma.'),
     ).toBeOnTheScreen();
-
     await fireEvent.press(screen.getByRole('button', { name: 'Arquivadas (1)' }));
     await fireEvent.press(screen.getByRole('button', { name: /^Sub-13,/ }));
-    await screen.findByRole('header', { name: 'Editar turma' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Reativar turma' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar turma' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reativar turma' }));
 
-    await screen.findByRole('header', { name: 'Turmas' });
+    expect(await screen.findByRole('button', { name: 'Adicionar aluno' })).toBeOnTheScreen();
     expect(mockGetClassGroups()[0]?.active).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await screen.findByRole('header', { name: 'Turmas' });
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Arquivadas/ })).toBeNull());
     expect(within(screen.getByTestId('screen-content')).getByText('Sub-13')).toBeOnTheScreen();
   });
@@ -248,5 +259,155 @@ describe('Editar turma', () => {
       await screen.findByText('Não encontramos essa turma. Volte para a lista e tente de novo.'),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeOnTheScreen();
+  });
+});
+
+describe('Tela da turma', () => {
+  async function openGroup(name: string) {
+    await openList();
+    await fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${name},`) }));
+    return screen.findByRole('header', { name });
+  }
+
+  beforeEach(() => {
+    mockSetClassGroups([
+      { id: 'sub9', name: 'Sub-9 manhã', weekdays: [2, 4], category: 'Sub-9' },
+      { id: 'sub13', name: 'Sub-13 noite', weekdays: [1] },
+    ]);
+  });
+
+  it('mostra o horário, quantos alunos e quem são, em ordem alfabética', async () => {
+    mockSetStudents([
+      {
+        name: 'Pedro Souza',
+        guardian: { name: 'Carla Souza', phone: '+5512991110001' },
+        classGroupIds: ['sub9'],
+      },
+      {
+        name: 'Ana Souza',
+        guardian: { name: 'Carla Souza', phone: '+5512991110001' },
+        classGroupIds: ['sub9', 'sub13'],
+      },
+      { name: 'Lucas Prado', classGroupIds: ['sub13'] },
+      { name: 'Bruno Lima', active: false },
+    ]);
+    await openGroup('Sub-9 manhã');
+
+    expect(await screen.findByText('Ter e Qui, 18h às 19h · Sub-9')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: '2 alunos' })).toBeOnTheScreen();
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => String(button.props.accessibilityLabel).split(',')[0])
+      .filter((name) => ['Pedro Souza', 'Ana Souza', 'Lucas Prado', 'Bruno Lima'].includes(name!));
+    expect(names).toEqual(['Ana Souza', 'Pedro Souza']);
+    expect(screen.getByText('Sub-13 noite, Sub-9 manhã · Resp.: Carla Souza')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Ana Souza,/ }));
+    await screen.findByRole('header', { name: 'Aluno' });
+  });
+
+  it('Adicionar aluno é o botão principal e abre o cadastro com a turma marcada', async () => {
+    const app = await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Turmas' }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Sub-13 noite,/ }));
+    await screen.findByRole('header', { name: 'Sub-13 noite' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar aluno' }));
+    await screen.findByRole('header', { name: 'Novo aluno' });
+    expect(app.getPathname()).toBe('/alunos/novo');
+    expect(await screen.findByRole('radio', { name: /^Sub-13 noite/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Sub-9 manhã/ })).not.toBeChecked();
+  });
+
+  it('turma sem alunos: diz isso e mantém o Adicionar aluno', async () => {
+    await openGroup('Sub-9 manhã');
+    expect(await screen.findByText('Nenhum aluno nesta turma ainda.')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: '0 alunos' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Adicionar aluno' })).toBeEnabled();
+  });
+
+  it('quem não vê o responsável (coach): alunos sem "Resp.:", sem erro', async () => {
+    mockSetStudents([{ name: 'Pedro Souza', classGroupIds: ['sub9'] }]);
+    mockHideGuardians();
+    await openGroup('Sub-9 manhã');
+    expect(await screen.findByRole('header', { name: '1 aluno' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Pedro Souza, Sub-9 manhã' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Resp\.:/)).toBeNull();
+  });
+});
+
+describe('Arquivar turma com alunos', () => {
+  beforeEach(() => {
+    mockSetClassGroups([
+      { id: 'sub9', name: 'Sub-9 manhã' },
+      { id: 'sub13', name: 'Sub-13 noite' },
+    ]);
+  });
+
+  async function openEditOf(name: string) {
+    await openList();
+    await fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${name},`) }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar turma' }));
+    await screen.findByRole('header', { name: 'Editar turma' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Arquivar turma' }));
+  }
+
+  it('avisa no singular com 1 aluno; Cancelar não arquiva', async () => {
+    mockSetStudents([{ name: 'Pedro Souza', classGroupIds: ['sub9'] }]);
+    await openEditOf('Sub-9 manhã');
+
+    expect(await screen.findByRole('header', { name: 'Arquivar a turma?' })).toBeOnTheScreen();
+    expect(
+      screen.getByText('Esta turma tem 1 aluno. Mova o aluno antes ou arquive mesmo assim?'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByTestId('confirm-card')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Arquivar turma' })).toBeOnTheScreen();
+    expect(mockGetClassGroups().find((g) => g.id === 'sub9')?.active).toBe(true);
+  });
+
+  it('no plural; Arquivar mesmo assim fecha só as matrículas dela e os alunos ficam sem turma', async () => {
+    mockSetStudents([
+      { id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9'] },
+      { id: 'ana', name: 'Ana Souza', classGroupIds: ['sub9', 'sub13'] },
+      { id: 'inativo', name: 'Bruno Lima', active: false },
+    ]);
+    await openEditOf('Sub-9 manhã');
+    expect(
+      await screen.findByText(
+        'Esta turma tem 2 alunos. Mova os alunos antes ou arquive mesmo assim?',
+      ),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Arquivar mesmo assim' }));
+    expect(await screen.findByText(/^Turma arquivada\./)).toBeOnTheScreen();
+    expect(mockGetClassGroups().find((g) => g.id === 'sub9')?.active).toBe(false);
+    expect(mockOpenClassGroupIds('pedro')).toEqual([]);
+    expect(mockOpenClassGroupIds('ana')).toEqual(['sub13']);
+
+    // Na lista de alunos, Pedro aparece em "Sem turma".
+    await act(() => router.push('/alunos'));
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Sem turma' }));
+    expect(screen.getByRole('button', { name: /^Pedro Souza, Sem turma/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Ana Souza,/ })).toBeNull();
+  });
+
+  it('Ver os alunos da turma abre a lista filtrada por ela', async () => {
+    mockSetStudents([
+      { name: 'Pedro Souza', classGroupIds: ['sub9'] },
+      { name: 'Lucas Prado', classGroupIds: ['sub13'] },
+    ]);
+    const app = await openList();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Sub-9 manhã,/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Editar turma' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Arquivar turma' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ver os alunos da turma' }));
+
+    await screen.findByRole('header', { name: 'Alunos' });
+    expect(app.getPathname()).toBe('/alunos');
+    expect(await screen.findByRole('radio', { name: 'Sub-9 manhã' })).toBeChecked();
+    expect(screen.getByRole('button', { name: /^Pedro Souza,/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Lucas Prado,/ })).toBeNull();
+    expect(mockGetClassGroups().find((g) => g.id === 'sub9')?.active).toBe(true);
   });
 });

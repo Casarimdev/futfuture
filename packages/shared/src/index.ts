@@ -54,6 +54,7 @@ export {
   parseTime,
   classGroupSchema,
   formatHour,
+  joinPtBr,
   formatSchedule,
   sortClassGroups,
   classGroupErrorMessage,

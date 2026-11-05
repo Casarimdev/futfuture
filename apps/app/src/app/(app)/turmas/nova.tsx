@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Screen, TopBar } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { createClassGroup } from '../../../classGroups/api';
-import { backToList } from '../../../classGroups/backToList';
+import { backTo } from '../../../lib/backTo';
 import { ClassGroupForm } from '../../../classGroups/ClassGroupForm';
 
 export default function NewClassGroupScreen() {
@@ -17,7 +17,7 @@ export default function NewClassGroupScreen() {
           if (!school) return null;
           const { error } = await createClassGroup(school.id, data);
           if (error) return error;
-          backToList(router);
+          backTo(router, '/turmas');
           return null;
         }}
       />
