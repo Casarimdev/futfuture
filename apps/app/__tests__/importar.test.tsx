@@ -78,6 +78,7 @@ describe('importar alunos', () => {
     await screen.findByRole('header', { name: 'Confira antes de importar' });
     expect(screen.queryByText(/Diga onde está cada informação/)).toBeNull();
     expect(screen.getByLabelText('2 alunos para entrar')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Escolher outra planilha' })).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Importar 2 alunos' }));
     await screen.findByRole('header', { name: 'Importação concluída' });
@@ -219,8 +220,16 @@ describe('importar alunos', () => {
     await chooseFile();
 
     await screen.findByLabelText('1 aluno já cadastrado');
-    expect(screen.getByRole('button', { name: 'Importar' })).toBeDisabled();
-    expect(screen.getByText('Nenhum aluno novo: todos já estão cadastrados.')).toBeTruthy();
+    expect(screen.getByLabelText('0 alunos para entrar')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Importar/ })).toBeNull();
+    expect(
+      screen.getByText(
+        'Não há nada novo para importar: todos os alunos desta lista já estão cadastrados.',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver os alunos' }));
+    await screen.findByRole('header', { name: 'Alunos' });
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('o modelo baixado, com as linhas de exemplo esquecidas: ignora e avisa', async () => {
@@ -240,6 +249,21 @@ describe('importar alunos', () => {
     expect(
       screen.getByText('Os valores de mensalidade ficam para quando você configurar a cobrança.'),
     ).toBeTruthy();
+  });
+
+  it('linha com aviso conta entre as que entram, entre parênteses, sem somar duas vezes', async () => {
+    csvFile([
+      HEADER,
+      'Ana Souza;Rita Souza;12991234001;Sub-9',
+      'Bia;Paula Lima;12991234002;Sub-9',
+      'Caio Reis;Lia Reis;12991234003;Sub-9',
+    ]);
+    await openImport();
+    await chooseFile();
+
+    await screen.findByLabelText('3 alunos para entrar (1 com aviso)');
+    expect(screen.queryByLabelText(/linha com aviso/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Importar 3 alunos' })).toBeTruthy();
   });
 
   it('mais de 500 linhas: avisa quantas são e não vai para a prévia', async () => {
@@ -283,6 +307,8 @@ describe('importar alunos', () => {
     await fireEvent.press(within(all).getByRole('radio', { name: 'Sub-9' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByLabelText('2 alunos para entrar');
+    expect(screen.getByRole('button', { name: 'Colar outra lista' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Escolher outra planilha' })).toBeNull();
   });
 
   it('erro da API vira frase, e dá para tentar de novo', async () => {
