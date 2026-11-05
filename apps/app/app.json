@@ -24,9 +24,6 @@
       "output": "single"
     },
     "scheme": "futfuture",
-    "plugins": ["expo-router", "expo-font", "expo-secure-store", "expo-sharing"],
-    "experiments": {
-      "typedRoutes": true
-    }
+    "plugins": ["expo-router", "expo-font", "expo-secure-store", "expo-sharing"]
   }
 }
