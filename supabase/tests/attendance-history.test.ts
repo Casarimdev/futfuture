@@ -330,15 +330,21 @@ describe('modo lista', () => {
     );
     if (attendance.error) throw attendance.error;
 
+    // Tempo linear: na versão que juntava as tabelas sob RLS, 1001 presenças passavam dos 8 s
+    // do statement_timeout (migração 20261105230000).
+    let started = performance.now();
     const item = itemOf(await list(userM, { p_school_id: schoolM.id }), marathon);
+    expect(performance.now() - started).toBeLessThan(3000);
     expect(item.history).toHaveLength(1002);
     expect(item.history[0]).toMatchObject({ date: day(1), status: 'absent' });
     expect(item.history.slice(1).every((entry) => entry.status === 'present')).toBe(true);
     expect(item.recent).toHaveLength(1001);
 
+    started = performance.now();
     const { data, error } = await userM.client.rpc('student_attendance_history', {
       p_student_id: marathon.id,
     });
+    expect(performance.now() - started).toBeLessThan(3000);
     expect(error).toBeNull();
     expect(data as HistoryEntry[]).toHaveLength(1002);
   }, 120_000);
