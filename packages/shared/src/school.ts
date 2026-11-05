@@ -52,18 +52,23 @@ export function toBrazilE164(input: string): string | null {
   return `+55${digits}`;
 }
 
-export const phoneSchema = z
-  .string()
-  .trim()
-  .min(1, 'Digite o telefone ou WhatsApp da escola.')
-  .transform((phone, ctx) => {
-    const e164 = toBrazilE164(phone);
-    if (!e164) {
-      ctx.addIssue({ code: 'custom', message: PHONE_INVALID_MESSAGE });
-      return z.NEVER;
-    }
-    return e164;
-  });
+/** Telefone brasileiro obrigatório, que sai em E.164. `emptyMessage` diz de quem é o telefone. */
+export function brazilPhoneSchema(emptyMessage: string) {
+  return z
+    .string()
+    .trim()
+    .min(1, emptyMessage)
+    .transform((phone, ctx) => {
+      const e164 = toBrazilE164(phone);
+      if (!e164) {
+        ctx.addIssue({ code: 'custom', message: PHONE_INVALID_MESSAGE });
+        return z.NEVER;
+      }
+      return e164;
+    });
+}
+
+export const phoneSchema = brazilPhoneSchema('Digite o telefone ou WhatsApp da escola.');
 
 /** Texto opcional: vazio vira `null`. */
 const optionalText = z
