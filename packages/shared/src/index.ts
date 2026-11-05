@@ -120,3 +120,22 @@ export {
   type QueuedAttendance,
   type AttendanceRefusal,
 } from './attendance';
+export {
+  MISSING_THRESHOLD,
+  compareSessions,
+  sortEntries,
+  attendanceStreak,
+  streakLabel,
+  trailingAbsences,
+  missingStudents,
+  missedLabel,
+  firstName,
+  missingMessage,
+  whatsAppLink,
+  type AttendanceEntry,
+  type SessionPosition,
+  type Streak,
+  type RecentClassSessions,
+  type MissingCandidate,
+  type MissingStudent,
+} from './attendanceStreak';

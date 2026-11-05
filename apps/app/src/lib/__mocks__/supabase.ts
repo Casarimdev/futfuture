@@ -11,7 +11,11 @@ type AuthListener = (event: string, session: Session | null) => void;
 
 let listeners: AuthListener[] = [];
 let currentSession: Session | null = null;
-type MemberRow = { school_id: string; schools: { id: string; name: string } | null };
+type MemberRow = {
+  school_id: string;
+  role?: 'owner' | 'admin' | 'coach';
+  schools: { id: string; name: string } | null;
+};
 
 let memberRows: MemberRow[] = [];
 let schoolCheckFails = false;
@@ -44,9 +48,12 @@ export function mockSetMemberRows(rows: MemberRow[]) {
   memberRows = rows;
 }
 
-/** O usuário é membro desta escola (atalho para mockSetMemberRows). */
-export function mockSetSchool(school: { id: string; name: string } | null) {
-  memberRows = school ? [{ school_id: school.id, schools: school }] : [];
+/** O usuário é membro desta escola (atalho para mockSetMemberRows), como owner por padrão. */
+export function mockSetSchool(
+  school: { id: string; name: string } | null,
+  role: 'owner' | 'admin' | 'coach' = 'owner',
+) {
+  memberRows = school ? [{ school_id: school.id, role, schools: school }] : [];
 }
 
 /** `true`: a consulta a school_members falha como sem internet (status 0). */
@@ -323,6 +330,8 @@ export function mockReset() {
   enrollments = [];
   guardiansHidden = false;
   studentsFail = false;
+  historyFails = false;
+  selects = [];
   nextStudentId = 1;
   for (const fn of Object.values(supabase.auth)) {
     if (jest.isMockFunction(fn)) fn.mockClear();
@@ -373,7 +382,10 @@ function runStudentTables(
   // Filtros de embed (ex.: enrollments.end_date) já valem em studentWithEmbeds.
   const own = filters.filter(([column]) => !column.includes('.'));
   const matches = (row: object) =>
-    own.every(([column, value]) => (row as Record<string, unknown>)[column] === value);
+    own.every(([column, value]) => {
+      const current = (row as Record<string, unknown>)[column];
+      return value instanceof InList ? value.values.includes(current) : current === value;
+    });
   if (table === 'students') {
     if (op === 'update') {
       students = students.map((row) => {
@@ -405,6 +417,11 @@ function runStudentTables(
     : { data: rows, error: null, status: 200 };
 }
 
+/** Filtro `.in(coluna, valores)`. */
+class InList {
+  constructor(readonly values: unknown[]) {}
+}
+
 /** "18:00" → "18:00:00", como o Postgres devolve uma coluna time. */
 function withSeconds(value: unknown): unknown {
   return typeof value === 'string' && /^\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
@@ -418,7 +435,7 @@ function normalize(row: Record<string, unknown>): Partial<ClassGroupRow> {
 }
 
 /**
- * Construtor de consulta falso, com só o que o app usa: select, insert, update, eq, is, order,
+ * Construtor de consulta falso, com só o que o app usa: select, insert, update, eq, is, in, order,
  * limit, single, maybeSingle e await direto.
  */
 function query(table: string) {
@@ -468,7 +485,8 @@ function query(table: string) {
   }
 
   const builder = {
-    select: (_columns?: string, options?: { head?: boolean }) => {
+    select: (columns?: string, options?: { head?: boolean }) => {
+      selects.push([table, columns ?? '*']);
       head = options?.head ?? false;
       return builder;
     },
@@ -488,6 +506,10 @@ function query(table: string) {
     },
     is: (column: string, value: unknown) => {
       filters.push([column, value]);
+      return builder;
+    },
+    in: (column: string, values: unknown[]) => {
+      filters.push([column, new InList(values)]);
       return builder;
     },
     gte: (column: string, value: string) => {
@@ -542,6 +564,109 @@ function enroll(studentId: string, classGroupId: string): RpcResult | null {
   return null;
 }
 
+/** Colunas pedidas em cada select (tabela e colunas), para conferir o que a tela lê. */
+let selects: [string, string][] = [];
+
+export function mockGetSelects(): [string, string][] {
+  return selects;
+}
+
+/** `true`: as leituras do histórico de presença falham como sem internet (status 0). */
+let historyFails = false;
+
+export function mockFailHistory(fails = true) {
+  historyFails = fails;
+}
+
+interface HistoryRow {
+  date: string;
+  class_group_id: string;
+  start_time: string;
+  status: AttendanceRow['status'];
+}
+
+/** Presenças de um aluno em ordem (dia, horário da turma, turma), como o banco devolve. */
+function historyOf(studentId: string): HistoryRow[] {
+  const sessions = attendanceMock.getSessions();
+  return attendanceMock
+    .getAttendance()
+    .filter((row) => row.student_id === studentId)
+    .map((row) => {
+      const session = sessions.find((item) => item.id === row.session_id)!;
+      const group = classGroups.find((item) => item.id === session.class_group_id);
+      return {
+        date: session.date,
+        class_group_id: session.class_group_id,
+        start_time: group?.start_time ?? '00:00:00',
+        status: row.status,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.date.localeCompare(b.date) ||
+        a.start_time.localeCompare(b.start_time) ||
+        a.class_group_id.localeCompare(b.class_group_id),
+    );
+}
+
+/**
+ * attendance_history e student_attendance_history (migração 20261105210000), simplificados: o
+ * modo lista devolve o histórico inteiro (o corte na última falta é só para pesar menos, e as
+ * regras de shared dão o mesmo resultado).
+ */
+function attendanceHistory(fn: string, args: Record<string, unknown>): RpcResult {
+  if (historyFails) return { data: null, error: networkError, status: 0 };
+  if (fn === 'student_attendance_history') {
+    const studentId = String(args.p_student_id);
+    if (!students.some((row) => row.id === studentId)) {
+      return rpcError('P0002', 'student_not_found');
+    }
+    return rpcOk(historyOf(studentId));
+  }
+  const ids = args.p_student_ids as string[] | null;
+  const chosen = ids
+    ? students.filter((row) => ids.includes(row.id))
+    : students.filter((row) => row.active && mockOpenClassGroupIds(row.id).length > 0);
+  const beforeGroup = args.p_before_class_group_id as string | null;
+  const beforeDate = args.p_before_date as string | null;
+  const beforeStart = classGroups.find((row) => row.id === beforeGroup)?.start_time ?? '';
+  const isBefore = (row: HistoryRow) =>
+    beforeDate === null ||
+    row.date < beforeDate ||
+    (row.date === beforeDate &&
+      (row.start_time < beforeStart ||
+        (row.start_time === beforeStart && row.class_group_id < String(beforeGroup))));
+  const sessions = attendanceMock.getSessions();
+  const attendance = attendanceMock.getAttendance();
+  return rpcOk(
+    chosen.map((student) => ({
+      student_id: student.id,
+      history: historyOf(student.id).filter(isBefore),
+      recent:
+        beforeDate !== null
+          ? []
+          : mockOpenClassGroupIds(student.id).map((classGroupId) => ({
+              class_group_id: classGroupId,
+              sessions: sessions
+                .filter(
+                  (row) =>
+                    row.class_group_id === classGroupId &&
+                    attendance.some((item) => item.session_id === row.id),
+                )
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(-2)
+                .map((row) => ({
+                  date: row.date,
+                  status:
+                    attendance.find(
+                      (item) => item.session_id === row.id && item.student_id === student.id,
+                    )?.status ?? null,
+                })),
+            })),
+    })),
+  );
+}
+
 const STUDENT_FUNCTIONS = [
   'create_student',
   'update_student',
@@ -561,6 +686,9 @@ async function rpcImplementation(fn: string, args: Record<string, unknown>): Pro
   }
   const attendanceResult = attendanceMock.rpc(fn, args);
   if (attendanceResult) return attendanceResult;
+  if (fn === 'attendance_history' || fn === 'student_attendance_history') {
+    return attendanceHistory(fn, args);
+  }
   const studentId = String(args.p_student_id ?? '');
   switch (fn) {
     case 'create_student': {

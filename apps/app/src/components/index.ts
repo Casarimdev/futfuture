@@ -11,6 +11,7 @@ export { Money } from './Money';
 export { Screen } from './Screen';
 export { SelectableChip } from './SelectableChip';
 export { StatusChip, type InvoiceStatus } from './StatusChip';
+export { StreakBadge } from './StreakBadge';
 export { TabBar, TAB_BAR_MAX_ITEMS, type TabBarItem } from './TabBar';
 export { Text, type TextProps } from './Text';
 export { TextField } from './TextField';

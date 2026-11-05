@@ -1,4 +1,9 @@
-import { attendanceErrorMessage, type AttendanceStatus } from '@futfuture/shared';
+import {
+  attendanceErrorMessage,
+  type AttendanceEntry,
+  type AttendanceStatus,
+  type RecentClassSessions,
+} from '@futfuture/shared';
 import type { Result } from '../classGroups/api';
 import { supabase } from '../lib/supabase';
 
@@ -206,4 +211,77 @@ export async function uncancelSession(
   });
   if (response.error) return failure(response);
   return { data: toSession(response.data as SessionRow), error: null };
+}
+
+// ---------------------------------------------------------------------------
+// Sequência de presença e sumidos (tarefa 23)
+// ---------------------------------------------------------------------------
+
+interface HistoryRow {
+  date: string;
+  class_group_id: string;
+  start_time: string;
+  status: AttendanceStatus;
+}
+
+function toEntry(row: HistoryRow): AttendanceEntry {
+  return {
+    date: row.date,
+    classGroupId: row.class_group_id,
+    startTime: row.start_time,
+    status: row.status,
+  };
+}
+
+/** Presenças de um aluno como o `attendance_history` devolve (só o necessário para as contas). */
+export interface StudentAttendance {
+  studentId: string;
+  history: AttendanceEntry[];
+  /** As 2 últimas chamadas de cada turma aberta (vazio com `before`). */
+  recent: RecentClassSessions[];
+}
+
+/**
+ * Presenças dos alunos (`studentIds`) ou, sem ids, dos alunos ativos com matrícula aberta na
+ * escola. `before`: só o que vem antes desse treino. Só ids, datas e status: nada pessoal.
+ */
+export async function getAttendanceHistory(
+  schoolId: string,
+  options: { studentIds?: string[]; before?: { classGroupId: string; date: string } } = {},
+): Promise<Result<StudentAttendance[]>> {
+  const response = await supabase.rpc('attendance_history', {
+    p_school_id: schoolId,
+    p_student_ids: options.studentIds ?? null,
+    p_before_class_group_id: options.before?.classGroupId ?? null,
+    p_before_date: options.before?.date ?? null,
+  });
+  if (response.error) return failure(response);
+  const rows = (response.data ?? []) as {
+    student_id: string;
+    history: HistoryRow[];
+    recent: {
+      class_group_id: string;
+      sessions: { date: string; status: AttendanceStatus | null }[];
+    }[];
+  }[];
+  return {
+    data: rows.map((row) => ({
+      studentId: row.student_id,
+      history: row.history.map(toEntry),
+      recent: row.recent.map((item) => ({
+        classGroupId: item.class_group_id,
+        sessions: item.sessions,
+      })),
+    })),
+    error: null,
+  };
+}
+
+/** O histórico inteiro de um aluno (para a maior sequência). */
+export async function getStudentHistory(studentId: string): Promise<Result<AttendanceEntry[]>> {
+  const response = await supabase.rpc('student_attendance_history', {
+    p_student_id: studentId,
+  });
+  if (response.error) return failure(response);
+  return { data: ((response.data ?? []) as HistoryRow[]).map(toEntry), error: null };
 }
