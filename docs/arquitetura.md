@@ -60,9 +60,13 @@ Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at tim
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
 | `class_groups` | `name`, `weekdays smallint[]` (0 = domingo), `start_time`, `end_time` (`time`, no relógio da escola), `category` (texto livre, opcional), `capacity` (opcional, 1 a 999), `active` | Categoria nunca é obrigatória. Turma não se apaga pelo app, se arquiva (`active = false`): matrículas e chamadas apontam para ela. Dias válidos (`is_valid_weekdays`): 1 a 7, sem repetir. Fim sempre depois do início. Na tela, a semana começa na segunda |
-| `guardians` | `name`, `phone` (E.164, **obrigatório**), `email` (opcional), `document` (CPF, opcional), `user_id` (nulo até ter login) | Um responsável pode ter vários alunos |
-| `students` | `name`, `birth_date` (opcional), `guardian_id`, `document` (opcional), `active`, `notes` | Dados médicos ficam para a Fase 2, em tabela separada com acesso restrito |
-| `enrollments` | `student_id`, `class_group_id`, `start_date`, `end_date` (nulo = ativo) | Histórico de turmas do aluno |
+| `guardians` | `name`, `phone` (E.164, **obrigatório**), `email` (opcional), `document` (CPF, opcional), `user_id` (nulo até ter login; o app nunca grava) | Um responsável pode ter vários alunos. **Telefone único por escola** (`unique (school_id, phone)`): mesmo telefone = mesmo responsável (irmãos), e dois cadastros simultâneos não duplicam. **Só owner e admin leem** (telefone, CPF, e-mail); o coach recebe o responsável embutido como `null` |
+| `students` | `name`, `birth_date` (opcional), `guardian_id`, `document` (opcional), `active`, `notes` (sem campo na tela) | Não se apaga: inativa (`active = false`). Dados médicos ficam para a Fase 2, em tabela separada com acesso restrito |
+| `enrollments` | `school_id`, `student_id`, `class_group_id`, `start_date` (o banco põe hoje), `end_date` (nulo = aberta) | Histórico de turmas do aluno. Um aluno pode ter várias matrículas abertas, nunca duas na mesma turma. **Matrícula aberta só para aluno ativo em turma ativa**, garantido por gatilho em qualquer caminho de escrita: inativar o aluno ou arquivar a turma encerra as matrículas abertas; matrícula encerrada não reabre nem muda de data; encerrar grava sempre hoje no fuso da escola |
+
+**Mesma escola por FK composta:** `students (guardian_id, school_id)`, `enrollments (student_id, school_id)` e `enrollments (class_group_id, school_id)` apontam para `(id, school_id)`. O check de FK não passa pelo RLS: sem isso, um usuário poderia ligar um aluno seu a um responsável ou turma de outra escola sabendo só o uuid.
+
+**Funções do app (todas `security invoker`, o RLS do usuário vale dentro delas):** `create_student` (responsável reaproveitado pelo telefone sem mudar os dados dele, aluno e primeira matrícula juntos), `update_student` (aluno e responsável; telefone de outro responsável vira `hint guardian_phone_taken`), `enroll_student`, `change_student_class_group`, `remove_student_from_class_group` e `archive_class_group`. Inativar e reativar aluno, e reativar turma, são `update` de `active`. Erros de regra vêm com `hint` fixo (`student_inactive`, `class_group_archived`, `already_enrolled`, `not_enrolled`, `enrollment_closed`, `student_not_found`, `class_group_not_found`) e nenhuma mensagem leva o valor digitado; o app traduz só por `code` e `hint` (`studentErrorMessage`).
 
 ### Mensalidades e cobranças
 
@@ -136,6 +140,7 @@ Regras de papel na Fase 1:
 | Ação | owner | admin | coach |
 | --- | --- | --- | --- |
 | Ver turmas e alunos | sim | sim | só das suas turmas (Fase 2; na Fase 1, todas) |
+| Ver responsáveis (telefone, CPF, e-mail) | sim | sim | não |
 | Cadastrar e editar alunos e turmas | sim | sim | não |
 | Ver e mexer no financeiro | sim | sim | não |
 | Fazer chamada | sim | sim | sim |
