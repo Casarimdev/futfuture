@@ -24,6 +24,12 @@ export const colors = {
     warningTint: '#FEF3C7',
     danger: '#B91C1C',
     dangerTint: '#FEE2E2',
+    frame: '#0B1220',
+    onFrame: '#FFFFFF',
+    onFrameMuted: '#CBD5E1',
+    frameAccent: '#93C5FD',
+    frameLine: 'rgba(255,255,255,.18)',
+    frameSuccess: '#22C55E',
   },
   dark: {
     brand: '#60A5FA',
@@ -47,6 +53,12 @@ export const colors = {
     warningTint: '#422006',
     danger: '#F87171',
     dangerTint: '#450A0A',
+    frame: '#0B1220',
+    onFrame: '#FFFFFF',
+    onFrameMuted: '#CBD5E1',
+    frameAccent: '#93C5FD',
+    frameLine: 'rgba(255,255,255,.18)',
+    frameSuccess: '#22C55E',
   },
 } as const;
 

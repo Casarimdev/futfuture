@@ -2,13 +2,17 @@ import { Redirect } from 'expo-router';
 import { CalendarCheck, House, Settings, Users, Wallet } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { AttendanceStatus } from '@futfuture/shared';
+import { AttendanceRow } from '../../attendance/AttendanceRow';
 import {
+  AttendanceChip,
   Button,
   Card,
   ChoiceList,
   ConfirmCard,
   DayPicker,
   FilterChips,
+  FrameHeader,
   ListRow,
   Money,
   Screen,
@@ -35,6 +39,8 @@ export default function ComponentCatalogRoute() {
 const COLUMN_MIN_WIDTH = 320;
 
 const statuses: InvoiceStatus[] = ['paid', 'paid_manual', 'pending', 'overdue', 'cancelled'];
+
+const attendanceStatuses: AttendanceStatus[] = ['present', 'absent', 'excused'];
 
 const sampleGroups = [
   { value: 'sub9', title: 'Sub-9 manhã', detail: 'Ter e Qui, 8h às 9h' },
@@ -81,6 +87,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const [days, setDays] = useState<number[]>([1, 3]);
   const [group, setGroup] = useState<string | null>('sub9');
   const [filter, setFilter] = useState('all');
+  const [attendance, setAttendance] = useState<AttendanceStatus>('present');
 
   return (
     <View
@@ -128,6 +135,25 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
             <StatusChip key={status} status={status} />
           ))}
         </View>
+      </Section>
+
+      <Section title="Chamada">
+        <View style={[styles.wrap, { gap: theme.space[2] }]}>
+          {attendanceStatuses.map((status) => (
+            <AttendanceChip key={status} status={status} />
+          ))}
+        </View>
+        <AttendanceRow name="Arthur Lima Teste" status={attendance} onChange={setAttendance} />
+      </Section>
+
+      <Section title="Topo da direção A">
+        <FrameHeader
+          eyebrow="Chamada · Ter, 3 nov"
+          title="Sub-9 manhã"
+          subtitle="8h às 9h"
+          score={{ value: 11, total: 12, accessibilityLabel: '11 de 12 presentes' }}
+          note="Todos começam presentes. Toque em quem faltou."
+        />
       </Section>
 
       <Section title="Cartão e lista">

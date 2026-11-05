@@ -1,9 +1,11 @@
+export { AttendanceChip } from './AttendanceChip';
 export { Button } from './Button';
 export { Card } from './Card';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { ConfirmCard, type ConfirmAction } from './ConfirmCard';
 export { DayPicker } from './DayPicker';
 export { FilterChips, type FilterChipOption } from './FilterChips';
+export { FrameHeader, type FrameScore } from './FrameHeader';
 export { ListRow } from './ListRow';
 export { Money } from './Money';
 export { Screen } from './Screen';
