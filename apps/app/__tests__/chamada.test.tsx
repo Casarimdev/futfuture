@@ -12,6 +12,7 @@ jest.setTimeout(30_000);
 const {
   mockFailAttendance,
   mockFailClassGroups,
+  mockFailHistory,
   mockGetAttendance,
   mockGetEnrollments,
   mockReset,
@@ -319,6 +320,94 @@ describe('Chamada de uma turma', () => {
       ),
     ).toBeOnTheScreen();
     expect(mockGetAttendance().map((a) => a.student_id)).toEqual(['ana', 'caio']);
+  });
+});
+
+describe('Sequência de presença na chamada', () => {
+  /** Chamadas anteriores da Sub-9 (quarta e sexta, 8h). */
+  function seedHistory() {
+    mockSetSessions([
+      { id: 'h1', class_group_id: 'sub9', date: '2026-10-23' },
+      { id: 'h2', class_group_id: 'sub9', date: '2026-10-28' },
+      { id: 'h3', class_group_id: 'sub9', date: '2026-10-30' },
+    ]);
+    mockSetAttendance([
+      { session_id: 'h1', student_id: 'ana', status: 'present' },
+      { session_id: 'h2', student_id: 'ana', status: 'excused' },
+      { session_id: 'h3', student_id: 'ana', status: 'present' },
+      { session_id: 'h1', student_id: 'bia', status: 'present' },
+      { session_id: 'h2', student_id: 'bia', status: 'absent' },
+      { session_id: 'h3', student_id: 'bia', status: 'present' },
+    ]);
+  }
+
+  it('"N treinos seguidos" ao lado do aluno, só com 1 ou mais, e não muda ao marcar', async () => {
+    seedHistory();
+    await openHome();
+    await openSession('Sub-9 manhã');
+
+    // Ana: presença, justificada (não quebra nem soma), presença. Bia: a falta zerou. Caio: nada.
+    expect(row('Ana Lima')).toHaveProp(
+      'accessibilityLabel',
+      'Ana Lima, 2 treinos seguidos, presente',
+    );
+    expect(row('Bia Souza')).toHaveProp(
+      'accessibilityLabel',
+      'Bia Souza, 1 treino seguido, presente',
+    );
+    expect(row('Caio Rocha')).toHaveProp('accessibilityLabel', 'Caio Rocha, presente');
+    expect(
+      within(row('Ana Lima')).getByText('2 treinos seguidos', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(
+      within(row('Caio Rocha')).queryByTestId('streak-badge', { includeHiddenElements: true }),
+    ).toBeNull();
+
+    await fireEvent.press(row('Ana Lima'));
+    expect(row('Ana Lima')).toHaveProp(
+      'accessibilityLabel',
+      'Ana Lima, 2 treinos seguidos, faltou',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar chamada' }));
+    expect(await screen.findByText('Chamada salva.')).toBeOnTheScreen();
+    expect(row('Ana Lima')).toHaveProp(
+      'accessibilityLabel',
+      'Ana Lima, 2 treinos seguidos, faltou',
+    );
+  });
+
+  it('reabrir a chamada de hoje já salva mostra o número de antes dela', async () => {
+    mockSetSessions([
+      { id: 'h1', class_group_id: 'sub9', date: '2026-10-23' },
+      { id: 'h3', class_group_id: 'sub9', date: '2026-10-30' },
+      { id: 'hoje', class_group_id: 'sub9', date: TODAY },
+    ]);
+    mockSetAttendance([
+      { session_id: 'h1', student_id: 'ana', status: 'present' },
+      { session_id: 'h3', student_id: 'ana', status: 'present' },
+      { session_id: 'hoje', student_id: 'ana', status: 'absent' },
+    ]);
+    await openHome();
+    await openSession('Sub-9 manhã');
+    expect(row('Ana Lima')).toHaveProp(
+      'accessibilityLabel',
+      'Ana Lima, 2 treinos seguidos, faltou',
+    );
+    expect(supabase.rpc).toHaveBeenCalledWith('attendance_history', {
+      p_school_id: 'escola-a',
+      p_student_ids: expect.arrayContaining(['ana', 'bia', 'caio']),
+      p_before_class_group_id: 'sub9',
+      p_before_date: TODAY,
+    });
+  });
+
+  it('se a sequência não carrega, a chamada segue sem o número', async () => {
+    seedHistory();
+    mockFailHistory();
+    await openHome();
+    await openSession('Sub-9 manhã');
+    expect(row('Ana Lima')).toHaveProp('accessibilityLabel', 'Ana Lima, presente');
+    expect(screen.getByRole('button', { name: 'Salvar chamada' })).toBeEnabled();
   });
 });
 

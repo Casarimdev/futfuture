@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Button, Card, ConfirmCard, Screen, Text, TopBar } from '../../../../components';
+import { StudentStreakCard } from '../../../../attendance/StudentStreakCard';
 import { useAuth } from '../../../../auth/AuthProvider';
 import { FormMessage } from '../../../../auth/FormMessage';
 import { listClassGroups, type ClassGroup } from '../../../../classGroups/api';
@@ -194,6 +195,7 @@ export default function StudentScreen() {
             Aluno inativo: não aparece nas turmas nem na chamada.
           </Text>
         )}
+        <StudentStreakCard studentId={student.id} />
         {guardian ? (
           <StudentForm
             key={student.id}

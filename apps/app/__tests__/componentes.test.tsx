@@ -16,7 +16,11 @@ describe('catálogo /dev/componentes', () => {
     // Chamada: os três selos e a linha do aluno, nos dois temas
     expect(screen.getAllByText('Justificada', { includeHiddenElements: true })).toHaveLength(2);
     expect(screen.getAllByLabelText('11 de 12 presentes')).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'Arthur Lima Teste, presente' })).toHaveLength(2);
+    expect(
+      screen.getAllByRole('button', { name: 'Arthur Lima Teste, 12 treinos seguidos, presente' }),
+    ).toHaveLength(2);
+    // Sequência: foguinho e texto, no singular também
+    expect(screen.getAllByLabelText('1 treino seguido')).toHaveLength(2);
     expect(screen.getAllByRole('checkbox', { name: 'segunda-feira' })).toHaveLength(4);
     // Escolha de turma, filtro e confirmação, nos dois temas
     expect(screen.getAllByRole('radio', { name: /^Sub-9 manhã, / })).toHaveLength(4);

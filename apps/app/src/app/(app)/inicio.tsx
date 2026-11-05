@@ -1,6 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { Button, Card, ListRow, Screen, Text } from '../../components';
+import { MissingStudentsCard } from '../../attendance/MissingStudentsCard';
 import { useAuth } from '../../auth/AuthProvider';
 
 /**
@@ -23,6 +24,8 @@ export default function HomeScreen() {
       <Text variant="displayLg" accessibilityRole="header">
         {school?.name ?? 'FUTFuture'}
       </Text>
+      {/* Lugar provisório: o definitivo é o painel do início (tarefa 20). */}
+      {school ? <MissingStudentsCard school={school} /> : null}
       <Card>
         {SHORTCUTS.map(({ label, href }, index) => {
           const divider = index < SHORTCUTS.length - 1;

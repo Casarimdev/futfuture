@@ -1,5 +1,6 @@
 import {
   attendanceCodeMessage,
+  attendanceStreak,
   attendanceRefusalMessage,
   CANCEL_REASON_MAX,
   countPresent,
@@ -25,6 +26,7 @@ import { AttendanceRow } from '../../../../attendance/AttendanceRow';
 import {
   cancelSession,
   earliestCurrentEnrollment,
+  getAttendanceHistory,
   getRoster,
   getSession,
   openSession,
@@ -55,6 +57,11 @@ type Ready = {
   students: { id: string; name: string }[];
   /** Já tem chamada salva no banco (então não dá para cancelar o treino). */
   hasSavedAttendance: boolean;
+  /**
+   * Sequência de cada aluno antes deste treino. Vazio sem internet ou se a leitura falhar: a
+   * chamada segue sem o número.
+   */
+  streaks: Record<string, number>;
   /** Lista do dia vazia: a matrícula mais antiga dos alunos atuais (`null`: turma sem alunos). */
   earliestStart: string | null;
   offline: boolean;
@@ -136,6 +143,7 @@ export default function AttendanceScreen() {
         session: null,
         students,
         hasSavedAttendance: known ? Object.values(known).some((status) => status !== null) : false,
+        streaks: {},
         earliestStart: null,
         offline: true,
         savedUnknown: known === null,
@@ -181,6 +189,20 @@ export default function AttendanceScreen() {
       start_time: group.start_time,
       end_time: group.end_time,
     };
+    // Sequência de antes deste treino: calculada uma vez, não muda enquanto se marca.
+    const streaks: Record<string, number> = {};
+    if (school && kind === 'attendance' && roster.length > 0) {
+      const history = await getAttendanceHistory(school.id, {
+        studentIds: roster.map((student) => student.id),
+        before: { classGroupId: group.id, date },
+      });
+      if (history.error === null) {
+        const before = { date, startTime: group.start_time, classGroupId: group.id };
+        for (const item of history.data) {
+          streaks[item.studentId] = attendanceStreak(item.history, { before }).current;
+        }
+      }
+    }
     // Ninguém matriculado no dia: desde quando estão os alunos atuais (ex.: acabou de importar).
     let earliestStart: string | null = null;
     if (kind === 'attendance' && roster.length === 0) {
@@ -211,11 +233,12 @@ export default function AttendanceScreen() {
       session: sessionResult.data,
       students,
       hasSavedAttendance: roster.some((student) => student.status !== null),
+      streaks,
       earliestStart,
       offline: false,
       savedUnknown: false,
     });
-  }, [userId, kind, classGroupId, date, today]);
+  }, [userId, school, kind, classGroupId, date, today]);
 
   useFocusEffect(
     useCallback(() => {
@@ -404,6 +427,7 @@ export default function AttendanceScreen() {
               key={student.id}
               name={student.name}
               status={statuses[student.id] ?? 'present'}
+              streak={ready.streaks[student.id]}
               onChange={(status) => mark(student.id, status)}
             />
           ))}
