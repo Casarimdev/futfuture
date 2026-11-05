@@ -168,13 +168,14 @@ export default function StudentScreen() {
               { label: 'Cancelar', onPress: () => setConfirm(null) },
             ]}
           />
-        ) : (
+        ) : confirm === null ? (
+          // Com outra confirmação aberta (última turma), o cartão já oferece inativar.
           <Button
             label="Inativar aluno"
             variant="secondary"
             onPress={() => setConfirm({ kind: 'inactivate' })}
           />
-        )}
+        ) : null}
       </>
     ) : (
       <Button

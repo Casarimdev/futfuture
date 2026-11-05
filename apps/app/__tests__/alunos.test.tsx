@@ -158,6 +158,31 @@ describe('Lista de alunos', () => {
     expect(rowNames(ALL)).toEqual(['Ágata Reis']);
   });
 
+  it('com "Todas" e só alunos inativos: "Nenhum aluno ativo."', async () => {
+    mockSetStudents([{ name: 'Bruno Lima', active: false }]);
+    await openList();
+    expect(await screen.findByText('Nenhum aluno ativo.')).toBeOnTheScreen();
+    expect(screen.queryByText(/nesta turma/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Inativos (1)' })).toBeOnTheScreen();
+  });
+
+  it('turma filtrada sem alunos: "Nenhum aluno nesta turma ainda."; Sem turma com busca vazia', async () => {
+    mockSetStudents([
+      { name: 'João Silva', classGroupIds: ['sub13'] },
+      { name: 'Ágata Reis', classGroupIds: [] },
+    ]);
+    await openList();
+    await screen.findByText('João Silva');
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sub-9 manhã' }));
+    expect(screen.getByText('Nenhum aluno nesta turma ainda.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sem turma' }));
+    expect(rowNames(ALL)).toEqual(['Ágata Reis']);
+    await fill('Buscar aluno', 'joao');
+    expect(screen.getByText('Nenhum aluno com "joao".')).toBeOnTheScreen();
+  });
+
   it('o chip Sem turma só aparece se há aluno ativo sem turma', async () => {
     mockSetStudents([{ name: 'Ana Souza', classGroupIds: ['sub9'] }]);
     await openList();
@@ -462,6 +487,11 @@ describe('Tela do aluno', () => {
       await screen.findByRole('button', { name: 'Tirar da turma Sub-9 manhã' }),
     );
     expect(screen.getByRole('header', { name: 'Tirar da última turma?' })).toBeOnTheScreen();
+    // Com o cartão aberto, o "Inativar aluno" do rodapé some: só o do cartão fica.
+    expect(screen.getAllByRole('button', { name: 'Inativar aluno' })).toHaveLength(1);
+    expect(
+      within(screen.getByTestId('confirm-card')).getByRole('button', { name: 'Inativar aluno' }),
+    ).toBeOnTheScreen();
     expect(screen.getByText(/^Pedro Souza vai ficar sem turma\./)).toBeOnTheScreen();
     expect(mockOpenClassGroupIds('pedro')).toEqual(['sub9']);
 
@@ -485,6 +515,7 @@ describe('Tela do aluno', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Inativar aluno' }));
     expect(screen.getByRole('header', { name: 'Inativar Pedro Souza?' })).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Inativar aluno' })).toHaveLength(1);
     expect(mockGetStudents()[0]?.active).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Inativar aluno' }));
 

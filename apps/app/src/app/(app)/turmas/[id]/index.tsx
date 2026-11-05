@@ -117,6 +117,7 @@ export default function ClassGroupScreen() {
           <StudentRows
             students={students}
             classGroupNames={names}
+            currentClassGroupId={group.id}
             onOpen={(studentId) =>
               router.push({ pathname: '/alunos/[id]', params: { id: studentId } })
             }
