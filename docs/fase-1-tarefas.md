@@ -58,7 +58,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 12 | ⚠️ Provedor real em sandbox: Pix comum | 11 + provedor escolhido | bloqueada |
 | 13 | ⚠️ Pix Automático | 12 | bloqueada |
 | 14 | Notificações e lembretes de cobrança | 9 | a fazer |
-| 15 | Chamada rápida | 6 | a fazer |
+| 15 | Chamada rápida | 6 | feita |
 | 16 | Comunicados | 14 | a fazer |
 | 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
