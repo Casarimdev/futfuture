@@ -265,3 +265,89 @@ export async function adminOpenClassGroupIds(studentId: string): Promise<string[
     .map((enrollment) => enrollment.class_group_id)
     .sort();
 }
+
+/** Linha da importação como a API manda; `overrides` troca o que o teste precisar. */
+export interface ImportRow {
+  line: number;
+  name: string;
+  guardian_name: string;
+  guardian_phone: string;
+  class_group_id: string | null;
+  birth_date: string | null;
+}
+
+export function importRow(line: number, overrides: Partial<ImportRow> = {}): ImportRow {
+  return {
+    line,
+    name: `Aluno importado ${line} (teste)`,
+    guardian_name: `Responsável ${line} (teste)`,
+    guardian_phone: fakePhone(),
+    class_group_id: null,
+    birth_date: null,
+    ...overrides,
+  };
+}
+
+export interface ImportResult {
+  import_id: string;
+  results: { line: number; status: 'created' | 'already_registered' | 'error'; code?: string }[];
+}
+
+export interface ImportRecord {
+  id: string;
+  school_id: string;
+  kind: string;
+  source: string;
+  rows_total: number;
+  rows_ok: number;
+  rows_skipped: number;
+  rows_error: number;
+  errors: { line: number; code: string }[];
+  created_by: string | null;
+}
+
+/** Chama o import_students com o token do usuário. */
+export function callImportStudents(
+  user: TestUser,
+  schoolId: string,
+  rows: unknown[],
+  rejected: unknown[] = [],
+  source = 'csv',
+) {
+  return user.client.rpc('import_students', {
+    p_school_id: schoolId,
+    p_source: source,
+    p_rows: rows,
+    p_rejected: rejected,
+  });
+}
+
+/** Importa e devolve o resultado; falha o teste se a função der erro. */
+export async function importStudents(
+  user: TestUser,
+  schoolId: string,
+  rows: unknown[],
+  rejected: unknown[] = [],
+): Promise<ImportResult> {
+  const { data, error } = await callImportStudents(user, schoolId, rows, rejected);
+  if (error) throw error;
+  return data as ImportResult;
+}
+
+/** Lê um registro de importação sem RLS. */
+export async function adminGetImport(id: string): Promise<ImportRecord | null> {
+  const { data, error } = await admin.from('imports').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data as ImportRecord | null;
+}
+
+/** Alunos de uma escola com esse nome exato, sem RLS. */
+export async function adminStudentsNamed(schoolId: string, name: string): Promise<Student[]> {
+  const { data, error } = await admin
+    .from('students')
+    .select('*')
+    .eq('school_id', schoolId)
+    .eq('name', name);
+  if (error) throw error;
+  return data as Student[];
+}
