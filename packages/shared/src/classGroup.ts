@@ -126,7 +126,7 @@ export function formatHour(time: string): string {
 }
 
 /** Junta em português: "Seg", "Seg e Qua", "Seg, Qua e Sex". */
-function joinPtBr(items: string[]): string {
+export function joinPtBr(items: readonly string[]): string {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} e ${items[items.length - 1]}`;
 }
