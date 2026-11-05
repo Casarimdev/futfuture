@@ -419,6 +419,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Variáveis de produção fora do Git; CI publicando a partir da `main`.
 - Monitoramento de erros no app e na API (ex.: Sentry), sem enviar dados pessoais.
 - Página de status simples ou alerta para o Lucas quando a API cair.
+- **Desempenho com escola grande:** antes do primeiro piloto, medir as leituras principais (lista de alunos, tela da turma, lista da chamada, início com sumidos, importação) com um volume de escola grande (ex.: 300 alunos e 2 anos de chamadas) e com as estatísticas do banco atualizadas. Na tarefa 23, juntar tabelas com RLS fez o tempo crescer ao quadrado; qualquer leitura acima de 1 s ganha a mesma correção (cada tabela lida uma vez, filtrada pela escola).
 
 **Pronto quando:** um dono instala o app pelo link de teste, cria a escola e faz uma chamada no ambiente de produção; um erro forçado aparece no monitoramento sem telefone, nome de criança ou CPF.
 
