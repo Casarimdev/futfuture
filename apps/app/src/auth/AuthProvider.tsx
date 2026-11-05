@@ -8,12 +8,27 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { clearAttendanceStorage } from '../attendance/storage';
 import { supabase } from '../lib/supabase';
 
 /** A escola do usuário, o que as telas do dono precisam saber dela por enquanto. */
 export interface SchoolSummary {
   id: string;
   name: string;
+  /** `schools.timezone`: "hoje" no app é sempre neste fuso, como no banco. */
+  timezone: string;
+}
+
+/** Fuso padrão de `schools.timezone` no banco. */
+export const DEFAULT_SCHOOL_TIMEZONE = 'America/Sao_Paulo';
+
+/** Linha de `schools` (ou parte dela) → o que o app guarda da escola. */
+export function toSchoolSummary(row: {
+  id: string;
+  name: string;
+  timezone?: string | null;
+}): SchoolSummary {
+  return { id: row.id, name: row.name, timezone: row.timezone ?? DEFAULT_SCHOOL_TIMEZONE };
 }
 
 interface AuthState {
@@ -57,21 +72,21 @@ const AuthContext = createContext<AuthState | null>(null);
 
 interface MemberRow {
   school_id: string;
-  schools: SchoolSummary | null;
+  schools: { id: string; name: string; timezone?: string | null } | null;
 }
 
 /** Com o token do usuário, o RLS só devolve as linhas de school_members dele. */
 async function fetchSchool(userId: string): Promise<SchoolSummary | null> {
   const { data, error } = await supabase
     .from('school_members')
-    .select('school_id, schools(id, name)')
+    .select('school_id, schools(id, name, timezone)')
     .eq('user_id', userId)
     .order('created_at')
     .limit(1);
   if (error) throw error;
   // Sem tipos gerados do banco, o cliente não sabe o formato da junção com schools.
   const [row] = data as unknown as MemberRow[];
-  return row?.schools ?? null;
+  return row?.schools ? toSchoolSummary(row.schools) : null;
 }
 
 /** Confere a escola; falha de rede vira `failed`, nunca "sem escola". */
@@ -134,9 +149,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [userId],
   );
 
+  // A fila da chamada e as listas guardadas no aparelho são da conta: saem junto com ela.
   const signOut = useCallback(async () => {
+    if (userId) await clearAttendanceStorage(userId);
     await supabase.auth.signOut();
-  }, []);
+  }, [userId]);
 
   const current = userId !== null && check?.userId === userId ? check : null;
   const schoolCheckFailed = current?.failed === true;
