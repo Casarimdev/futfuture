@@ -6,3 +6,6 @@
 *.ico binary
 *.xlsx binary
 *.pdf binary
+
+# Arquivos de exemplo da importação: bytes exatos (Windows-1252, CRLF, BOM), sem conversão.
+packages/shared/test/fixtures/import/** binary
