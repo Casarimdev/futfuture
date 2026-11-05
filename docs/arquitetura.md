@@ -95,7 +95,7 @@ pending ──(pagamento confirmado)──▶ paid
 
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
-| `sessions` | `class_group_id`, `date`, `cancelled` (bool), `cancel_reason` | Um treino de uma turma num dia. Gerado a partir dos `weekdays` da turma. Base da sequência de presença (Fase 2) |
+| `sessions` | `class_group_id`, `date`, `cancelled` (bool), `cancel_reason` | Um treino de uma turma num dia. Gerado a partir dos `weekdays` da turma. Base da sequência de presença e dos "sumidos dos treinos" (tarefa 23, Fase 1) |
 | `attendance` | `session_id`, `student_id`, `status` (`present`/`absent`/`excused`), `marked_by` | Único por (`session_id`, `student_id`) |
 | `announcements` | `title`, `body`, `class_group_ids uuid[]` (vazio = escola toda), `sent_at`, `created_by` | |
 | `notification_log` | `channel` (`whatsapp`/`email`), `guardian_id`, `kind` (`invoice_created`, `reminder_before`, `due_today`, `overdue`, `paid`, `announcement`), `related_id`, `status` (`queued`/`sent`/`delivered`/`failed`), `error`, `cost_cents` | Alimenta o painel "quem não recebeu" |
