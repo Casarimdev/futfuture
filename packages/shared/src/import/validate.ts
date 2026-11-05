@@ -93,7 +93,7 @@ export interface UnknownClassGroup {
   suggestedId: string | null;
 }
 
-/** Nomes de turma da planilha que não casam com nenhuma turma ativa. */
+/** Nomes de turma da planilha que não casam com nenhuma turma ativa (sem as linhas de exemplo). */
 export function unknownClassGroups(
   rows: readonly RawStudentRow[],
   classGroups: readonly ImportClassGroup[],
@@ -102,6 +102,8 @@ export function unknownClassGroups(
   const unknown = new Map<string, UnknownClassGroup>();
   for (const row of rows) {
     if (row.classGroupName === null) continue;
+    // As linhas de exemplo do modelo são ignoradas: a turma delas não interessa.
+    if (isTemplateExample(cleanPersonName(row.name), toBrazilE164(row.guardianPhone))) continue;
     const key = classGroupKey(row.classGroupName);
     if (key === '' || known.has(key)) continue;
     const entry = unknown.get(key);
