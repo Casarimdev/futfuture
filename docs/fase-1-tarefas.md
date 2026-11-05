@@ -378,15 +378,20 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Objetivo:** os dois recursos que mais prendem o dono e o pai, usando só a chamada (tarefa 15). É o que aparece no desenho da direção A (sequência na chamada, "maiores sequências" e "sumidos" no início).
 
 **Escopo:**
-- Funções puras em `packages/shared`, com testes:
-  - `attendanceStreak`: treinos seguidos com presença. Treino cancelado e falta justificada não quebram nem somam; falta comum zera.
-  - `missingStudents`: alunos ativos que faltaram aos 2 últimos treinos da turma (número configurável depois).
-- Na chamada: "N treinos seguidos" em laranja ao lado do aluno (só com N ≥ 1).
+- Funções puras em `packages/shared`, com testes. Entrada: a lista de presenças do aluno (dia, turma, status), em ordem; nada de banco.
+  - `attendanceStreak` (sequência atual e maior sequência): treinos seguidos com presença. Falta comum zera. Falta justificada não quebra nem soma. Treino cancelado não tem chamada (tarefa 15), então não entra.
+  - **Conta só treino com chamada:** treino sem chamada salva não existe no banco e não quebra a sequência (a escola que esquece a chamada não pune o aluno).
+  - **O aluno, não a turma:** a sequência é da criança e atravessa as turmas dela. Aluno em duas turmas soma os treinos das duas, em ordem de dia (e de horário no mesmo dia). Quem troca de turma continua a sequência.
+  - Aluno novo começa do zero na primeira chamada; os treinos de antes da matrícula não contam.
+  - `missingStudents`: alunos com matrícula aberta que faltaram (falta comum, não justificada) às 2 últimas chamadas feitas de cada turma em que estão (número configurável depois). Aluno inativo nunca aparece.
+- **De onde vêm os dados:** uma leitura com o token do usuário que traz, para os alunos de uma turma (ou da escola), só id do aluno, dia, turma e status das presenças. Se a leitura ficar pesada, uma função no banco que já devolve o necessário; medir com os dados do seed e das importações de teste.
+- Na chamada: "N treinos seguidos" em laranja ao lado do aluno, no espaço já reservado (só com N ≥ 1). O número é o de antes da chamada de hoje (não muda enquanto se marca).
 - Na tela do aluno: sequência atual e maior sequência.
-- Lista "Sumidos dos treinos" com o botão "Mandar mensagem": abre o WhatsApp do próprio dono com a mensagem pronta para o responsável (link `wa.me` com o telefone e o texto), sem provedor e sem custo. Texto em `shared`, revisado pelo Lucas.
+- **Lista "Sumidos dos treinos"**, por enquanto um cartão no início (o lugar definitivo vem na tarefa 20): nome do aluno, turma e há quantos treinos falta. Para owner e admin, o botão "Mandar mensagem" abre o WhatsApp do próprio dono com a mensagem pronta para o responsável (link `wa.me` com o telefone e o texto), sem provedor e sem custo. O coach vê a lista sem o botão (ele não lê telefones).
+- **Texto da mensagem** em `shared`, revisado pelo Lucas antes do merge. Proposta: "Oi, {primeiro nome do responsável}! Aqui é da {escola}. Sentimos falta do(a) {primeiro nome do aluno} nos últimos treinos da {turma}. Está tudo bem? Se precisar de alguma coisa, é só falar." Sem "do(a)" quando der para evitar (usar o nome sem artigo: "Sentimos falta de {nome}").
 - Meta, ranking da turma, lembrete ao treinador e prêmios ficam para a fase 2.
 
-**Pronto quando:** testes cobrem cancelamento, falta justificada, aluno novo no meio do mês e troca de turma; a mensagem do `wa.me` abre com o telefone e o texto certos no celular e na web.
+**Pronto quando:** testes cobrem falta justificada, treino sem chamada, aluno novo no meio do mês, aluno em duas turmas e troca de turma; um aluno inativo não aparece em "sumidos"; a mensagem do `wa.me` abre com o telefone e o texto certos no celular e na web.
 
 ## 24. ⚠️ Equipe: convidar treinador e administrador
 
