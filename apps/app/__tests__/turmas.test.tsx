@@ -61,7 +61,9 @@ describe('Lista de turmas', () => {
       await screen.findByText('Nenhuma turma ainda. Crie a primeira com o botão Nova turma.'),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Nova turma' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
+    // Turmas é tela raiz: sem voltar; a barra inferior leva às outras seções.
+    expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Início' })).toBeOnTheScreen();
   });
 
   it('ordena pelo primeiro dia da semana (segunda → domingo) e depois pelo horário', async () => {
@@ -118,9 +120,9 @@ describe('Lista de turmas', () => {
     expect(screen.queryByText(NETWORK_ERROR_MESSAGE)).toBeNull();
   });
 
-  it('a seta Voltar leva ao início', async () => {
+  it('a barra inferior leva ao início', async () => {
     const app = await openList();
-    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Início' }));
     await waitFor(() => expect(app.getPathname()).toBe('/inicio'));
   });
 });

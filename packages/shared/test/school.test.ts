@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createSchoolSchema, fieldErrors, PHONE_INVALID_MESSAGE, toBrazilE164 } from '../src';
+import {
+  createSchoolSchema,
+  fieldErrors,
+  greeting,
+  PHONE_INVALID_MESSAGE,
+  toBrazilE164,
+} from '../src';
 
 describe('toBrazilE164', () => {
   it.each([
@@ -77,5 +83,31 @@ describe('createSchoolSchema', () => {
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(fieldErrors(result.error).phone).toBe('Digite o telefone ou WhatsApp da escola.');
+  });
+});
+
+describe('greeting', () => {
+  const SAO_PAULO = 'America/Sao_Paulo';
+
+  it.each([
+    // 08:00 em São Paulo (UTC−3) = 11:00 UTC
+    ['2026-11-04T11:00:00Z', 'Bom dia'],
+    // 11:59 em São Paulo
+    ['2026-11-04T14:59:00Z', 'Bom dia'],
+    ['2026-11-04T15:00:00Z', 'Boa tarde'],
+    ['2026-11-04T21:00:00Z', 'Boa noite'],
+    // 23:59 em São Paulo, já 02:59 do dia seguinte em UTC
+    ['2026-11-05T02:59:00Z', 'Boa noite'],
+    // 00:30 em São Paulo: madrugada ainda é "Boa noite"
+    ['2026-11-05T03:30:00Z', 'Boa noite'],
+  ])('%s em São Paulo → %s', (iso, expected) => {
+    expect(greeting(SAO_PAULO, new Date(iso))).toBe(expected);
+  });
+
+  it('usa o fuso da escola, não o do aparelho', () => {
+    // 10:00 UTC: 7h em São Paulo, 19h em Tóquio.
+    const now = new Date('2026-11-04T10:00:00Z');
+    expect(greeting(SAO_PAULO, now)).toBe('Bom dia');
+    expect(greeting('Asia/Tokyo', now)).toBe('Boa noite');
   });
 });

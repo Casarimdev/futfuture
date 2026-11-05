@@ -121,3 +121,74 @@ describe('celular: barra inferior', () => {
     ).toBeSelected();
   });
 });
+
+describe('alunos do cartão da escola', () => {
+  beforeEach(() => jest.mocked(useLayoutMode).mockReturnValue('wide'));
+
+  const countReads = () =>
+    supabaseMock
+      .mockGetSelects()
+      .filter(([table, columns]) => table === 'students' && columns === 'id').length;
+
+  it('lê uma vez e não relê a cada navegação', async () => {
+    await openAt('/inicio');
+    await screen.findByRole('button', { name: /· 2 alunos$/ });
+    const reads = countReads();
+    await act(async () => router.push('/turmas'));
+    await act(async () => router.push('/alunos'));
+    await screen.findByRole('header', { name: 'Alunos' });
+    expect(countReads()).toBe(reads);
+  });
+
+  it('atualiza ao inativar um aluno', async () => {
+    await openAt('/alunos');
+    await screen.findByRole('button', { name: /· 2 alunos$/ });
+    const arthur = mockGetStudentsId('Arthur Lima Teste');
+    await act(async () => router.push({ pathname: '/alunos/[id]', params: { id: arthur } }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Inativar aluno' }));
+    await fireEvent.press(
+      within(screen.getByTestId('confirm-card')).getByRole('button', { name: 'Inativar aluno' }),
+    );
+    expect(await screen.findByRole('button', { name: /· 1 aluno$/ })).toBeOnTheScreen();
+  });
+});
+
+describe('listas em colunas na web larga', () => {
+  beforeEach(() => jest.mocked(useLayoutMode).mockReturnValue('wide'));
+
+  it('turmas: cabeçalho e colunas com dias, horário e número de alunos', async () => {
+    await openAt('/turmas');
+    expect(
+      await screen.findByTestId('data-header', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    const row = screen.getByRole('button', { name: /^Sub-9 manhã,/ });
+    expect(within(row).getByText('Ter e Qui, 8h às 9h')).toBeOnTheScreen();
+    expect(within(row).getByText('2 alunos')).toBeOnTheScreen();
+  });
+
+  it('alunos: colunas de turma, responsável e o selo Inativo', async () => {
+    await openAt('/alunos');
+    const row = await screen.findByRole('button', { name: /^Arthur Lima Teste,/ });
+    expect(within(row).getByText('Sub-9 manhã')).toBeOnTheScreen();
+    expect(within(row).getByText('Responsável de Arthur Lima Teste')).toBeOnTheScreen();
+    expect(screen.getByText('Responsável', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+
+  it('para o coach, a coluna Responsável nem aparece', async () => {
+    mockSetSchool(school, 'coach');
+    supabaseMock.mockHideGuardians();
+    await openAt('/alunos');
+    await screen.findByRole('button', { name: /^Arthur Lima Teste/ });
+    const header = screen.getAllByTestId('data-header', { includeHiddenElements: true })[0]!;
+    expect(within(header).getByText('Turmas', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Responsável', { includeHiddenElements: true }),
+    ).not.toBeOnTheScreen();
+  });
+});
+
+function mockGetStudentsId(name: string): string {
+  const student = supabaseMock.mockGetStudents().find((row) => row.name === name);
+  if (!student) throw new Error(`Aluno ${name} não está no mock`);
+  return student.id;
+}

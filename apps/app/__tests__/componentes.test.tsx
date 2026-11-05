@@ -10,9 +10,10 @@ describe('catálogo /dev/componentes', () => {
     // 5 chips na seção de status em cada tema
     expect(screen.getAllByLabelText('Status: Atrasado')).toHaveLength(2);
     expect(screen.getAllByText('Pagar com Pix')).toHaveLength(4);
-    // Barra superior e dias da semana, nos dois temas
-    // Duas TopBar e um FrameHeader em cada tema
-    expect(screen.getAllByRole('button', { name: 'Voltar' })).toHaveLength(6);
+    // Um FrameHeader (com voltar) em cada tema
+    expect(screen.getAllByRole('button', { name: 'Voltar' })).toHaveLength(2);
+    // Sobre o topo escuro: busca e sininho, nos dois temas
+    expect(screen.getAllByRole('button', { name: 'Avisos' })).toHaveLength(2);
     // Chamada: os três selos e a linha do aluno, nos dois temas
     expect(screen.getAllByText('Justificada', { includeHiddenElements: true })).toHaveLength(2);
     expect(screen.getAllByLabelText('11 de 12 presentes')).toHaveLength(2);

@@ -1,12 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ViewStyle,
-} from 'react-native';
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFrame } from '../frame/FrameContext';
 import { useLayoutMode } from '../frame/useLayoutMode';
@@ -16,8 +9,6 @@ interface ScreenProps {
   children: ReactNode;
   /** Rola o conteúdo quando passa da altura da tela. Padrão: sim. */
   scroll?: boolean;
-  /** Barra presa no topo, na coluna do conteúdo (ex.: TopBar). */
-  header?: ReactNode;
   /** Topo de largura total (ex.: FrameHeader), que cuida da área segura de cima. */
   top?: ReactNode;
   /** Ação principal fixa no rodapé (ex.: "Salvar chamada"), fora da rolagem. */
@@ -42,7 +33,6 @@ interface ScreenProps {
 export function Screen({
   children,
   scroll = true,
-  header,
   top,
   footer,
   width = 'form',
@@ -51,7 +41,6 @@ export function Screen({
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
   const { bottomNav } = useFrame();
-  const [scrolled, setScrolled] = useState(false);
   const gutter = wide ? theme.space[10] : theme.space[4];
 
   // Fora: a página (centralizada até page-max). Dentro: a coluna do formulário, à esquerda.
@@ -61,7 +50,7 @@ export function Screen({
     alignSelf: 'center',
     paddingHorizontal: gutter,
     paddingBottom: wide ? theme.space[10] : theme.space[4],
-    paddingTop: header ? 0 : wide ? theme.space[8] : theme.space[4],
+    paddingTop: wide ? theme.space[8] : theme.space[4],
     ...(wide && overlap && top ? { marginTop: -theme.space[16], paddingTop: 0 } : null),
   };
   const column: ViewStyle = {
@@ -69,29 +58,6 @@ export function Screen({
     width: '100%',
     maxWidth: wide && width === 'form' ? theme.size.formMax : undefined,
   };
-
-  const headerBar = header ? (
-    <View
-      testID="screen-header"
-      style={{
-        width: '100%',
-        maxWidth: wide ? theme.size.formMax + 2 * gutter : undefined,
-        paddingHorizontal: gutter,
-        backgroundColor: theme.colors.surface,
-        paddingVertical: theme.space[2],
-        borderBottomWidth: theme.line.border,
-        // A borda existe sempre (nada pula); só aparece com o conteúdo rolado por baixo.
-        borderBottomColor: scrolled ? theme.colors.border : theme.colors.surface,
-      }}
-    >
-      {header}
-    </View>
-  ) : null;
-
-  function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    const next = event.nativeEvent.contentOffset.y > 0;
-    if (next !== scrolled) setScrolled(next);
-  }
 
   // Com topo, rodapé ou barra inferior próprios, a área segura daquele lado fica com eles.
   const edges = (['top', 'right', 'bottom', 'left'] as const).filter(
@@ -110,20 +76,13 @@ export function Screen({
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
       {wide ? null : top}
       {scroll ? (
-        <ScrollView
-          testID="screen-content"
-          stickyHeaderIndices={header ? [wide && top ? 1 : 0] : undefined}
-          onScroll={header ? handleScroll : undefined}
-          scrollEventThrottle={16}
-        >
+        <ScrollView testID="screen-content">
           {wide ? top : null}
-          {headerBar}
           {body}
         </ScrollView>
       ) : (
         <View style={styles.fill} testID="screen-content">
           {wide ? top : null}
-          {headerBar}
           {body}
         </View>
       )}

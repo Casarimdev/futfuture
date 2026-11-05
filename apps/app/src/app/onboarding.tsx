@@ -9,7 +9,8 @@ import {
   type CreateSchoolInput,
 } from '@futfuture/shared';
 import { useState } from 'react';
-import { Button, Screen, Text, TextField } from '../components';
+import { Button, Text, TextField } from '../components';
+import { AuthFrame } from '../frame/AuthFrame';
 import { toSchoolSummary, useAuth } from '../auth/AuthProvider';
 import { FormMessage } from '../auth/FormMessage';
 import { supabase } from '../lib/supabase';
@@ -78,11 +79,10 @@ export default function OnboardingScreen() {
   }
 
   return (
-    <Screen>
-      <Text variant="displayLg" color="brand" accessibilityRole="header">
-        FUTFuture
+    <AuthFrame>
+      <Text variant="title" accessibilityRole="header">
+        Vamos criar sua escola
       </Text>
-      <Text variant="title">Vamos criar sua escola</Text>
       <Text color="inkMuted">Só o essencial agora. O resto você completa depois.</Text>
       <TextField
         label="Nome da escola"
@@ -127,6 +127,6 @@ export default function OnboardingScreen() {
       <FormMessage message={formError} tone="error" />
       <Button label="Criar escola" onPress={handleSubmit} loading={loading} />
       <Button label="Sair" variant="secondary" onPress={signOut} />
-    </Screen>
+    </AuthFrame>
   );
 }

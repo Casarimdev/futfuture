@@ -82,12 +82,15 @@ function SidebarItem({ item, active }: { item: NavItem; active: boolean }) {
           size={theme.size.icon}
           strokeWidth={theme.line.icon}
         />
-        <Text color="onFrameMuted" style={styles.fill}>
-          {label}
-        </Text>
-        <Text variant="micro" color="frameAccent">
-          Em breve
-        </Text>
+        {/* "Em breve" embaixo do nome: ao lado, quebraria a linha nos nomes longos. */}
+        <View style={styles.fill}>
+          <Text color="onFrameMuted" numberOfLines={1}>
+            {label}
+          </Text>
+          <Text variant="micro" color="frameAccent">
+            Em breve
+          </Text>
+        </View>
       </View>
     );
   }

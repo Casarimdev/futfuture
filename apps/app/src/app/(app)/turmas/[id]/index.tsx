@@ -2,7 +2,8 @@ import { formatSchedule, formatStudentCount, sortByName } from '@futfuture/share
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { Button, Card, Screen, Text, TopBar } from '../../../../components';
+import { Pencil, Plus } from 'lucide-react-native';
+import { Button, Card, FrameHeader, Screen, Text } from '../../../../components';
 import { useAuth } from '../../../../auth/AuthProvider';
 import { FormMessage } from '../../../../auth/FormMessage';
 import {
@@ -63,7 +64,7 @@ export default function ClassGroupScreen() {
 
   if (load.status !== 'ready') {
     return (
-      <Screen header={<TopBar title="Turma" fallbackHref="/turmas" />}>
+      <Screen top={<FrameHeader eyebrow="Turma" title="Turma" fallbackHref="/turmas" />}>
         {load.status === 'loading' ? (
           <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando a turma" />
         ) : (
@@ -85,31 +86,42 @@ export default function ClassGroupScreen() {
 
   return (
     <Screen
-      header={
-        <TopBar
+      width="page"
+      top={
+        <FrameHeader
+          eyebrow="Turma"
           title={group.name}
+          subtitle={group.category ? `${schedule} · ${group.category}` : schedule}
           fallbackHref="/turmas"
-          action={{
-            label: 'Editar turma',
-            onPress: () => router.push({ pathname: '/turmas/[id]/editar', params: { id } }),
-          }}
+          actions={
+            <>
+              <Button
+                label="Editar turma"
+                Icon={Pencil}
+                variant="ghostOnFrame"
+                onPress={() => router.push({ pathname: '/turmas/[id]/editar', params: { id } })}
+              />
+              {group.active ? (
+                <Button
+                  label="Adicionar aluno"
+                  Icon={Plus}
+                  variant="primaryOnFrame"
+                  onPress={() =>
+                    router.push({ pathname: '/alunos/novo', params: { turma: group.id } })
+                  }
+                />
+              ) : null}
+            </>
+          }
         />
       }
     >
-      {group.active ? (
-        <Button
-          label="Adicionar aluno"
-          onPress={() => router.push({ pathname: '/alunos/novo', params: { turma: group.id } })}
-        />
-      ) : (
+      {group.active ? null : (
         <Text color="inkMuted">
           Turma arquivada. Para colocar alunos nela de novo, reative a turma em Editar turma.
         </Text>
       )}
       <Card>
-        <Text color="inkMuted">
-          {group.category ? `${schedule} · ${group.category}` : schedule}
-        </Text>
         <Text variant="heading" accessibilityRole="header">
           {formatStudentCount(students.length)}
         </Text>
@@ -118,6 +130,7 @@ export default function ClassGroupScreen() {
             students={students}
             classGroupNames={names}
             currentClassGroupId={group.id}
+            showGuardian={school?.role !== 'coach'}
             onOpen={(studentId) =>
               router.push({ pathname: '/alunos/[id]', params: { id: studentId } })
             }

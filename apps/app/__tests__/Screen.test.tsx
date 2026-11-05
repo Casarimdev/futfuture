@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { Screen, Text } from '../src/components';
 import { useLayoutMode } from '../src/frame/useLayoutMode';
@@ -83,23 +83,5 @@ describe('Screen', () => {
       </Screen>,
     );
     expect(flat('screen-footer').boxShadow).toBe(theme.shadow.sheet);
-  });
-
-  it('a barra fica presa no topo e a borda só aparece com rolagem', async () => {
-    await renderWithTheme(
-      <Screen header={<Text>Barra</Text>}>
-        <Text>Conteúdo</Text>
-      </Screen>,
-    );
-
-    const content = screen.getByTestId('screen-content');
-    expect(content.props.stickyHeaderIndices).toEqual([0]);
-
-    const borderColor = () => flat('screen-header').borderBottomColor;
-    expect(borderColor()).toBe(theme.colors.surface);
-    await fireEvent.scroll(content, { nativeEvent: { contentOffset: { x: 0, y: 40 } } });
-    expect(borderColor()).toBe(theme.colors.border);
-    await fireEvent.scroll(content, { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
-    expect(borderColor()).toBe(theme.colors.surface);
   });
 });
