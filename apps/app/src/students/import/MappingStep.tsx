@@ -1,0 +1,102 @@
+import {
+  cellToText,
+  REQUIRED_IMPORT_FIELDS,
+  type ColumnMapping,
+  type ImportField,
+  type PreparedTable,
+} from '@futfuture/shared';
+import { useState } from 'react';
+import { Button, ChoiceList, Text, type ChoiceOption } from '../../components';
+
+const FIELD_LABELS: Record<ImportField, string> = {
+  name: 'Nome do aluno',
+  lastName: 'Sobrenome do aluno (se estiver numa coluna separada)',
+  guardianName: 'Nome do responsável',
+  guardianPhone: 'Telefone do responsável (WhatsApp)',
+  classGroup: 'Turma',
+  birthDate: 'Data de nascimento',
+};
+
+const FIELD_ORDER: readonly ImportField[] = [
+  'name',
+  'lastName',
+  'guardianName',
+  'guardianPhone',
+  'classGroup',
+  'birthDate',
+];
+
+const NONE = 'none';
+
+/** "A", "B", ... "AA", para coluna sem cabeçalho. */
+function columnLetter(index: number): string {
+  let letter = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letter = String.fromCharCode(65 + ((n - 1) % 26)) + letter;
+  }
+  return letter;
+}
+
+interface MappingStepProps {
+  table: PreparedTable;
+  onConfirm: (mapping: ColumnMapping) => void;
+}
+
+/**
+ * Só aparece quando falta coluna obrigatória ou há dúvida (ex.: "Mãe" e "Pai"). Começa com a
+ * sugestão pelos sinônimos; o dono confirma ou troca.
+ */
+export function MappingStep({ table, onConfirm }: MappingStepProps) {
+  const [mapping, setMapping] = useState<ColumnMapping>(table.suggestion.mapping);
+  const firstRow = table.dataRows[0];
+
+  const columnOptions: ChoiceOption[] = table.headers.map((header, index) => {
+    const sample = firstRow ? cellToText(firstRow.cells[index]) : '';
+    return {
+      value: String(index),
+      title: header.trim() || `Coluna ${columnLetter(index)}`,
+      detail: sample ? `ex.: ${sample}` : undefined,
+    };
+  });
+
+  const missing = REQUIRED_IMPORT_FIELDS.filter((field) => mapping[field] === null);
+  const { suggestion } = table;
+  const intro =
+    suggestion.missing.length > 0
+      ? 'Não achamos todas as colunas obrigatórias. Diga onde está cada informação.'
+      : 'Algumas colunas podem ser mais de uma coisa. Confira onde está cada informação.';
+
+  return (
+    <>
+      <Text>{intro}</Text>
+      {FIELD_ORDER.map((field) => {
+        const required = REQUIRED_IMPORT_FIELDS.includes(field);
+        const value = mapping[field];
+        return (
+          <ChoiceList
+            key={field}
+            label={`${FIELD_LABELS[field]}${required ? ' (obrigatória)' : ''}`}
+            options={
+              required
+                ? columnOptions
+                : [...columnOptions, { value: NONE, title: 'A planilha não tem' }]
+            }
+            value={value === null ? (required ? null : NONE) : String(value)}
+            onChange={(next) =>
+              setMapping((current) => ({
+                ...current,
+                [field]: next === NONE ? null : Number(next),
+              }))
+            }
+          />
+        );
+      })}
+      {missing.length > 0 ? (
+        <Text color="inkMuted">
+          Falta escolher: {missing.map((field) => FIELD_LABELS[field]).join(', ')}.
+        </Text>
+      ) : null}
+      <Button label="Continuar" disabled={missing.length > 0} onPress={() => onConfirm(mapping)} />
+    </>
+  );
+}

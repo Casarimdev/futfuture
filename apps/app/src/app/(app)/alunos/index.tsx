@@ -180,6 +180,11 @@ export default function StudentsScreen() {
           )
         }
       />
+      <Button
+        label="Importar planilha"
+        variant="secondary"
+        onPress={() => router.push('/alunos/importar')}
+      />
       <TextField
         label="Buscar aluno"
         value={query}

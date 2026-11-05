@@ -26,3 +26,4 @@ Arquivos:
 - `create-school.test.ts`: regras do `create_school` (uma escola por owner, chamadas simultâneas).
 - `class-groups.test.ts`: `class_groups` (quem cria e edita, sem delete, isolamento entre escolas e as regras de dias e horário).
 - `students.test.ts`: `guardians`, `students`, `enrollments` e as funções de alunos (irmãos no mesmo responsável, coach sem acesso aos responsáveis, FK composta entre escolas, matrícula aberta só para aluno ativo em turma ativa, `archive_class_group`, apagar a escola em cascata).
+- `imports.test.ts`: `imports` e `import_students` (isolamento entre escolas, coach sem acesso, ponto de salvamento por linha, importar duas vezes não duplica, irmãos no mesmo responsável, `errors` sem dado pessoal, limite e tempo de 500 linhas) e o `create_student` sem turma.

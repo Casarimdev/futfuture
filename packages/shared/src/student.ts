@@ -51,7 +51,7 @@ export function formatDateInput(next: string): string {
 }
 
 /** Data de hoje no relógio do aparelho, como "YYYY-MM-DD". */
-function localToday(): string {
+export function localToday(): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -65,20 +65,25 @@ export function parseBirthDate(input: string, today: string = localToday()): str
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(input.trim());
   if (!match) return null;
   const [, dd = '', mm = '', yyyy = ''] = match;
-  const day = Number(dd);
-  const month = Number(mm);
-  const year = Number(yyyy);
+  const iso = calendarDate(Number(yyyy), Number(mm), Number(dd));
+  if (!iso || Number(yyyy) < BIRTH_DATE_MIN_YEAR || iso > today) return null;
+  return iso;
+}
+
+/** Dia, mês e ano de uma data que existe (31/02 não) → "YYYY-MM-DD"; senão `null`. */
+export function calendarDate(year: number, month: number, day: number): string | null {
   const date = new Date(Date.UTC(year, month - 1, day));
   if (
+    year < 1000 ||
+    year > 9999 ||
     date.getUTCFullYear() !== year ||
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
   ) {
     return null;
   }
-  const iso = `${yyyy}-${mm}-${dd}`;
-  if (year < BIRTH_DATE_MIN_YEAR || iso > today) return null;
-  return iso;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${year}-${pad(month)}-${pad(day)}`;
 }
 
 /** "2016-05-10" (como o banco devolve) → "10/05/2016", para pôr no campo. */
@@ -164,9 +169,19 @@ export type StudentEditData = z.output<typeof studentEditSchema>;
 // Lista: busca, filtro e ordem
 // ---------------------------------------------------------------------------
 
-/** Sem acento e em minúsculas, para a busca: "João" e "joao" se encontram. */
+/**
+ * Sem acento, em minúsculas, com espaços repetidos juntados e apóstrofo tipográfico (’) como o
+ * simples: "João" e "joao" se encontram. Mesmo critério do `normalize_person_name` do banco
+ * (casos em test/fixtures/nameNormalizationCases.ts).
+ */
 export function normalizeForSearch(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[’ʼ]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** Filtro da lista: todos, só quem está sem turma, ou o id de uma turma. */

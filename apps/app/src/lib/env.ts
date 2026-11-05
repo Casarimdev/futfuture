@@ -25,3 +25,25 @@ export function readPublicEnv(extra: unknown = Constants.expoConfig?.extra): Pub
   }
   return result.data;
 }
+
+const apiUrlSchema = z.url({ error: 'precisa ser a URL da API, ex.: http://localhost:3333.' });
+
+/**
+ * Endereço da API (EXPO_PUBLIC_API_URL). Lido só quando uma tela chama a API: sem ele, só a
+ * importação deixa de funcionar, com uma mensagem clara, e o resto do app abre normalmente.
+ */
+export function readApiUrl(extra: unknown = Constants.expoConfig?.extra): string {
+  const source =
+    typeof extra === 'object' && extra !== null && 'publicEnv' in extra ? extra.publicEnv : {};
+  const value =
+    typeof source === 'object' && source !== null && 'EXPO_PUBLIC_API_URL' in source
+      ? source.EXPO_PUBLIC_API_URL
+      : undefined;
+  const result = apiUrlSchema.safeParse(value);
+  if (!result.success) {
+    throw new Error(
+      'Falta EXPO_PUBLIC_API_URL no .env da raiz (veja o .env.example) e reinicie o Expo.',
+    );
+  }
+  return result.data.replace(/\/+$/, '');
+}

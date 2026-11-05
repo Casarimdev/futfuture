@@ -22,3 +22,40 @@ export function readSupabaseEnv(env: NodeJS.ProcessEnv = process.env): SupabaseE
   }
   return result.data;
 }
+
+/** "http://localhost:8081" sim; "*", sem esquema, com caminho ou barra no fim, não. */
+function isOrigin(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.origin === value;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Origens que podem chamar a API pelo navegador (o app na web). Lista separada por vírgula em
+ * API_CORS_ORIGINS. Vazia: nenhuma (o app no celular não precisa de CORS). Nunca "*".
+ */
+export function readCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
+  const origins = (env.API_CORS_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const invalid = origins.filter((origin) => !isOrigin(origin));
+  if (invalid.length > 0) {
+    throw new Error(
+      `API_CORS_ORIGINS no .env da raiz tem origem inválida (${invalid.join(', ')}): ` +
+        'use só a origem, sem caminho nem barra no fim, ex.: http://localhost:8081.',
+    );
+  }
+  return origins;
+}
+
+/**
+ * Onde a API escuta. Padrão: só o próprio computador. Para testar no celular (Expo Go), ponha
+ * API_HOST=0.0.0.0 no .env (só em desenvolvimento; ver docs/setup-windows.md).
+ */
+export function readApiHost(env: NodeJS.ProcessEnv = process.env): string {
+  return env.API_HOST?.trim() || '127.0.0.1';
+}

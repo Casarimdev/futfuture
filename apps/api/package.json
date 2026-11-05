@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.0",
     "@futfuture/shared": "workspace:*",
     "@supabase/supabase-js": "^2.118.0",
     "fastify": "^5.12.8",
