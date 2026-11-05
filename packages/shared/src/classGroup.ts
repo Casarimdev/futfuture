@@ -168,6 +168,9 @@ export function classGroupErrorMessage(error: DbErrorLike, status?: number): str
   if (status === 0) {
     return NETWORK_ERROR_MESSAGE;
   }
+  if (error.hint === 'class_group_not_found') {
+    return 'Não encontramos essa turma. Volte para a lista e tente de novo.';
+  }
   if (error.code === PERMISSION_DENIED) {
     return 'Só o dono ou um administrador pode mudar as turmas.';
   }
