@@ -9,7 +9,9 @@
 --   (no fuso da escola); treino não cancelado só até hoje;
 -- - treino cancelado nunca tem chamada: cancelar com chamada é recusado e salvar chamada em
 --   treino cancelado também;
--- - chamada só de 7 dias atrás até hoje, só de aluno ativo matriculado na turma naquele dia;
+-- - chamada só de 7 dias atrás até hoje, só de aluno matriculado na turma naquele dia
+--   (enrollment_covers; inativar o aluno encerra as matrículas hoje, então ele sai da chamada
+--   de hoje em diante e continua na dos dias em que estava matriculado);
 -- - marked_by e marked_at são sempre de quem salvou, agora.
 --
 -- Todo membro (owner, admin e coach) faz chamada e cancela treino. Ninguém apaga.
@@ -198,11 +200,9 @@ begin
   if not exists (
     select 1
     from public.enrollments e
-    join public.students st on st.id = e.student_id and st.school_id = e.school_id
     where e.student_id = new.student_id
       and e.class_group_id = v_class_group_id
       and e.school_id = new.school_id
-      and st.active
       and public.enrollment_covers(e.start_date, e.end_date, v_date)
   ) then
     raise exception 'Este aluno não estava na turma neste dia.'
@@ -325,8 +325,10 @@ $$;
 revoke execute on function public.open_session(uuid, date) from public, anon;
 grant execute on function public.open_session(uuid, date) to authenticated;
 
--- Lista da chamada: alunos ativos matriculados na turma naquele dia, com o status salvo (nulo
--- se ainda não houve chamada). Só id e nome: nada de CPF, nascimento ou responsável.
+-- Lista da chamada: alunos matriculados na turma naquele dia, com o status salvo (nulo se
+-- ainda não houve chamada). Sem filtro de students.active: o aluno inativado hoje continua na
+-- chamada de ontem (já feita ou não) e dá para corrigir a presença dele.
+-- Só id e nome: nada de CPF, nascimento ou responsável.
 create function public.attendance_roster(p_class_group_id uuid, p_date date)
 returns table (student_id uuid, name text, status text)
 language sql
@@ -340,15 +342,14 @@ as $$
     on se.class_group_id = p_class_group_id and se.date = p_date
   left join public.attendance a
     on a.session_id = se.id and a.student_id = st.id
-  where st.active
-    and exists (
-      select 1
-      from public.enrollments e
-      where e.student_id = st.id
-        and e.school_id = st.school_id
-        and e.class_group_id = p_class_group_id
-        and public.enrollment_covers(e.start_date, e.end_date, p_date)
-    )
+  where exists (
+    select 1
+    from public.enrollments e
+    where e.student_id = st.id
+      and e.school_id = st.school_id
+      and e.class_group_id = p_class_group_id
+      and public.enrollment_covers(e.start_date, e.end_date, p_date)
+  )
   order by st.name, st.id;
 $$;
 

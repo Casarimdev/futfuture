@@ -54,6 +54,22 @@ function entries(...pairs: [Student, 'present' | 'absent' | 'excused'][]) {
   return pairs.map(([student, status]) => ({ student_id: student.id, status }));
 }
 
+interface RosterRow {
+  student_id: string;
+  name: string;
+  status: 'present' | 'absent' | 'excused' | null;
+}
+
+/** Lista da chamada com o token do owner A. */
+async function roster(classGroupId: string, date: string): Promise<RosterRow[]> {
+  const { data, error } = await userA.client.rpc('attendance_roster', {
+    p_class_group_id: classGroupId,
+    p_date: date,
+  });
+  if (error) throw error;
+  return data as RosterRow[];
+}
+
 beforeAll(async () => {
   [userA, userB, userC, userD, userE] = await Promise.all([
     createTestUser('at-a'),
@@ -306,35 +322,54 @@ describe('quem entra na lista', () => {
     expect(current.results).toEqual([{ student_id: student.id, status: 'saved' }]);
   });
 
-  it('matriculado hoje não aparece ontem; inativo não aparece', async () => {
+  it('matriculado hoje não aparece ontem', async () => {
     const newcomer = await createStudent(userA, schoolA.id, groupA.id, {
       p_name: 'Novato (teste)',
     });
+    expect(await roster(groupA.id, today)).toContainEqual(
+      expect.objectContaining({ student_id: newcomer.id }),
+    );
+    expect((await roster(groupA.id, yesterday)).map((row) => row.student_id)).not.toContain(
+      newcomer.id,
+    );
+
+    const saved = await saveAttendance(userA, groupA.id, yesterday, entries([newcomer, 'present']));
+    expect(saved.results[0]?.code).toBe('student_not_enrolled');
+  });
+
+  it('inativado hoje continua na chamada de ontem (e dá para corrigir), mas não na de hoje', async () => {
     const leaving = await createStudent(userA, schoolA.id, groupA.id, { p_name: 'Saindo (teste)' });
     await adminBackdateEnrollments(leaving.id, addDays(today, -10));
+    await saveAttendance(userA, groupA.id, yesterday, entries([leaving, 'present']));
+
     const inactivated = await userA.client
       .from('students')
       .update({ active: false })
       .eq('id', leaving.id);
     expect(inactivated.error).toBeNull();
 
-    const { data: todayRoster } = await userA.client.rpc('attendance_roster', {
-      p_class_group_id: groupA.id,
-      p_date: today,
+    expect(await roster(groupA.id, yesterday)).toContainEqual({
+      student_id: leaving.id,
+      name: 'Saindo (teste)',
+      status: 'present',
     });
-    const { data: yesterdayRoster } = await userA.client.rpc('attendance_roster', {
-      p_class_group_id: groupA.id,
-      p_date: yesterday,
-    });
-    const idsToday = (todayRoster as { student_id: string }[]).map((row) => row.student_id);
-    const idsYesterday = (yesterdayRoster as { student_id: string }[]).map((row) => row.student_id);
-    expect(idsToday).toContain(newcomer.id);
-    expect(idsYesterday).not.toContain(newcomer.id);
-    expect(idsToday).not.toContain(leaving.id);
-    expect(idsYesterday).not.toContain(leaving.id);
+    expect((await roster(groupA.id, today)).map((row) => row.student_id)).not.toContain(leaving.id);
 
-    const saved = await saveAttendance(userA, groupA.id, yesterday, entries([newcomer, 'present']));
-    expect(saved.results[0]?.code).toBe('student_not_enrolled');
+    const corrected = await saveAttendance(
+      userA,
+      groupA.id,
+      yesterday,
+      entries([leaving, 'absent']),
+    );
+    expect(corrected.results).toEqual([{ student_id: leaving.id, status: 'saved' }]);
+    expect(await roster(groupA.id, yesterday)).toContainEqual(
+      expect.objectContaining({ student_id: leaving.id, status: 'absent' }),
+    );
+
+    const todaySave = await saveAttendance(userA, groupA.id, today, entries([leaving, 'present']));
+    expect(todaySave.results).toEqual([
+      { student_id: leaving.id, status: 'error', code: 'student_not_enrolled' },
+    ]);
   });
 
   it('a lista traz só id, nome e status salvo, também para o coach', async () => {
