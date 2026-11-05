@@ -134,6 +134,25 @@ export async function getRoster(
   };
 }
 
+/**
+ * Data da matrícula mais antiga entre os alunos atuais da turma (matrículas abertas), ou `null`
+ * se a turma não tem aluno nenhum. Só datas: nada do aluno.
+ */
+export async function earliestCurrentEnrollment(
+  classGroupId: string,
+): Promise<Result<string | null>> {
+  const response = await supabase
+    .from('enrollments')
+    .select('start_date')
+    .eq('class_group_id', classGroupId)
+    .is('end_date', null)
+    .order('start_date')
+    .limit(1);
+  if (response.error) return failure(response);
+  const dates = ((response.data ?? []) as { start_date: string }[]).map((row) => row.start_date);
+  return { data: dates.length > 0 ? dates.reduce((a, b) => (a < b ? a : b)) : null, error: null };
+}
+
 /** Resposta crua do `save_attendance`: a fila decide pelo erro e pelo status HTTP. */
 export interface SaveResponse {
   data: { results: { student_id: string; status: 'saved' | 'error'; code?: string }[] } | null;

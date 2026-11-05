@@ -8,6 +8,7 @@ import {
   formatSessionDateLong,
   isCalendarDate,
   schoolToday,
+  noStudentsOnDayMessage,
   sessionDayKind,
   sortByName,
   weekdayOf,
@@ -23,6 +24,7 @@ import { useAttendanceQueue } from '../../../../attendance/AttendanceQueueProvid
 import { AttendanceRow } from '../../../../attendance/AttendanceRow';
 import {
   cancelSession,
+  earliestCurrentEnrollment,
   getRoster,
   getSession,
   openSession,
@@ -51,6 +53,8 @@ type Ready = {
   students: { id: string; name: string }[];
   /** Já tem chamada salva no banco (então não dá para cancelar o treino). */
   hasSavedAttendance: boolean;
+  /** Lista do dia vazia: a matrícula mais antiga dos alunos atuais (`null`: turma sem alunos). */
+  earliestStart: string | null;
   offline: boolean;
 };
 
@@ -123,6 +127,7 @@ export default function AttendanceScreen() {
         session: null,
         students,
         hasSavedAttendance: false,
+        earliestStart: null,
         offline: true,
       });
       return;
@@ -166,7 +171,14 @@ export default function AttendanceScreen() {
       start_time: group.start_time,
       end_time: group.end_time,
     };
-    if (kind === 'attendance') {
+    // Ninguém matriculado no dia: desde quando estão os alunos atuais (ex.: acabou de importar).
+    let earliestStart: string | null = null;
+    if (kind === 'attendance' && roster.length === 0) {
+      const earliest = await earliestCurrentEnrollment(group.id);
+      earliestStart = earliest.error === null ? earliest.data : null;
+    }
+    // Só a lista de hoje fica guardada: a de um dia passado pode ter menos alunos que a atual.
+    if (kind === 'attendance' && date === today) {
       await updateCache(userId, (current) => ({
         classGroups: [
           ...current.classGroups.filter((row) => row.id !== group.id),
@@ -181,9 +193,10 @@ export default function AttendanceScreen() {
       session: sessionResult.data,
       students,
       hasSavedAttendance: roster.some((student) => student.status !== null),
+      earliestStart,
       offline: false,
     });
-  }, [userId, kind, classGroupId, date]);
+  }, [userId, kind, classGroupId, date, today]);
 
   useFocusEffect(
     useCallback(() => {
@@ -376,7 +389,7 @@ export default function AttendanceScreen() {
       ) : null}
 
       {kind === 'attendance' && !cancelled && students.length === 0 ? (
-        <Text color="inkMuted">Nenhum aluno nesta turma neste dia.</Text>
+        <Text color="inkMuted">{noStudentsOnDayMessage(date, ready.earliestStart)}</Text>
       ) : null}
 
       {canCancel ? (

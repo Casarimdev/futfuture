@@ -321,6 +321,48 @@ describe('Chamada de uma turma', () => {
   });
 });
 
+describe('Chamada de um dia sem ninguém matriculado', () => {
+  async function openPastFriday() {
+    await openHome();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sub-9 manhã' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'sexta-feira, 30 de outubro, A fazer' }),
+    );
+    await screen.findByRole('header', { name: 'Sub-9 manhã' });
+  }
+
+  it('alunos importados depois: diz desde quando os atuais estão na turma', async () => {
+    // Importou ontem e hoje; abre a chamada da sexta passada.
+    for (const enrollment of mockGetEnrollments()) {
+      if (enrollment.class_group_id === 'sub9') enrollment.start_date = TODAY;
+    }
+    mockGetEnrollments().find((e) => e.student_id === 'bia')!.start_date = '2026-11-03';
+    await openPastFriday();
+
+    expect(
+      await screen.findByText(
+        'Ninguém estava matriculado nesta turma em 30 de outubro. ' +
+          'Os alunos atuais entraram a partir de 3 de novembro.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Nenhum aluno nesta turma neste dia.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Salvar chamada' })).toBeNull();
+  });
+
+  it('turma sem aluno nenhum: mantém a frase de sempre', async () => {
+    await openHome();
+    await openSession('Sub-11 tarde');
+    expect(await screen.findByText('Nenhum aluno nesta turma neste dia.')).toBeOnTheScreen();
+    expect(screen.queryByText(/Ninguém estava matriculado/)).toBeNull();
+  });
+
+  it('com alunos matriculados no dia, a lista aparece normalmente', async () => {
+    await openPastFriday();
+    expect(await screen.findByLabelText('3 de 3 presentes')).toBeOnTheScreen();
+    expect(screen.queryByText(/Ninguém estava matriculado/)).toBeNull();
+  });
+});
+
 describe('Cancelar treino', () => {
   it('cancela com motivo obrigatório e descancela', async () => {
     await openHome();

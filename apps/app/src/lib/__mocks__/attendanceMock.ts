@@ -1,6 +1,6 @@
 // Treinos e chamada em memória para o mock do Supabase (src/lib/__mocks__/supabase.ts).
-// Mesmas regras e hints da migração 20261105180000, simplificadas: matriculado = matrícula
-// aberta (o mock não simula datas de início) e sem as janelas de dias (a tela já não oferece).
+// Mesmas regras e hints da migração 20261105180000, simplificadas: sem as janelas de dias (a
+// tela já não oferece).
 
 export interface MockError {
   message: string;
@@ -36,7 +36,7 @@ export type AttendanceFailure = 'network' | 'server' | 'expired' | null;
 
 /** O que o mock do Supabase empresta: alunos matriculados e se a turma existe. */
 export interface AttendanceWorld {
-  enrolledIn: (classGroupId: string) => { id: string; name: string }[];
+  enrolledIn: (classGroupId: string, date: string) => { id: string; name: string }[];
   classGroupExists: (classGroupId: string) => boolean;
 }
 
@@ -143,7 +143,7 @@ export function createAttendanceMock(world: AttendanceWorld) {
         case 'attendance_roster': {
           const session = find(classGroupId, date);
           return ok(
-            world.enrolledIn(classGroupId).map((student) => ({
+            world.enrolledIn(classGroupId, date).map((student) => ({
               student_id: student.id,
               name: student.name,
               status:
@@ -156,7 +156,9 @@ export function createAttendanceMock(world: AttendanceWorld) {
         case 'save_attendance': {
           const session = ensure(classGroupId, date);
           if (session.cancelled) return error('P0001', 'session_cancelled');
-          const enrolled = new Set(world.enrolledIn(classGroupId).map((student) => student.id));
+          const enrolled = new Set(
+            world.enrolledIn(classGroupId, date).map((student) => student.id),
+          );
           const entries = args.p_entries as {
             student_id: string;
             status: AttendanceRow['status'];

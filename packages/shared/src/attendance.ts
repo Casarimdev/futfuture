@@ -126,6 +126,26 @@ export function formatSessionDateLong(date: string): string {
   return `${weekday(date).long}, ${parsed.getUTCDate()} de ${MONTHS_LONG[parsed.getUTCMonth()]}`;
 }
 
+/** "2026-11-04" → "4 de novembro"; com o ano quando é outro que `sameYearAs`. */
+export function formatDayMonth(date: string, sameYearAs: string = date): string {
+  const parsed = toUtcDate(date);
+  const text = `${parsed.getUTCDate()} de ${MONTHS_LONG[parsed.getUTCMonth()]}`;
+  return date.slice(0, 4) === sameYearAs.slice(0, 4) ? text : `${text} de ${date.slice(0, 4)}`;
+}
+
+/**
+ * Chamada sem ninguém matriculado no dia. `earliestStart`: a matrícula mais antiga entre os
+ * alunos atuais da turma, ou `null` se a turma não tem aluno nenhum. Acontece com quem acabou
+ * de importar os alunos e abre a chamada de um dia anterior.
+ */
+export function noStudentsOnDayMessage(day: string, earliestStart: string | null): string {
+  if (earliestStart === null || earliestStart <= day) return 'Nenhum aluno nesta turma neste dia.';
+  return (
+    `Ninguém estava matriculado nesta turma em ${formatDayMonth(day)}. ` +
+    `Os alunos atuais entraram a partir de ${formatDayMonth(earliestStart, day)}.`
+  );
+}
+
 interface SortableSession {
   name: string;
   start_time: string;
