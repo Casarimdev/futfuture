@@ -14,7 +14,7 @@ Regras:
 Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é esta:
 
 **Bloco 1 · Demo de gestão** (o que mostrar aos donos nas conversas)
-**7 → 8 → 15 → 23**: alunos e responsáveis, importação, chamada (já no desenho da direção A no celular) e sequência de presença com "sumidos dos treinos".
+**7 → 8 → 27 → 15 → 23**: alunos e responsáveis, importação, conserto do typecheck local, chamada (já no desenho da direção A no celular) e sequência de presença com "sumidos dos treinos".
 
 **Bloco 2 · Cara de produto**
 **22 → 20**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). Inclui a decisão "web no Expo ou app web próprio".
@@ -70,6 +70,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | a fazer |
 | 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
+| 27 | Typecheck local que não depende de arquivo gerado | 1 | a fazer |
 
 ---
 
@@ -209,6 +210,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Um CSV salvo pelo Excel em português (com `;` e acentos) é lido certo.
 - Importar a mesma planilha duas vezes não cria nenhum aluno a mais.
 
+**Pendente (Lucas):** exportar as planilhas de exemplo do Google Sheets e do LibreOffice (`packages/shared/test/fixtures/import/README.md`); os testes já existem e rodam quando os arquivos entrarem. Acabamento visual da importação vai junto com a tarefa 20.
+
 ## 9. ⚠️ Mensalidade por aluno e geração mensal de cobranças
 
 **Escopo:**
@@ -288,14 +291,18 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 ## 15. Chamada rápida
 
 **Escopo:**
-- Migrações `sessions` e `attendance` com RLS e testes.
-- Job `generate-sessions`.
-- Tela de chamada no celular: lista da turma do treino de hoje, todos começam como presentes, um toque marca falta, segurar marca falta justificada. Salvar.
-- A tela de chamada já segue o desenho da direção A no celular: `docs/design/direcao-a-chamada-celular.png` e `docs/design-direcao-a.md` (topo escuro com turma, horário e placar de presentes; selo Presente/Faltou com ícone; sequência em laranja; "Salvar chamada" fixo no rodapé). Se faltar token ou componente para isso, criar o mínimo necessário, no tema, sem escrever cor na mão.
-- Cancelar um treino (chuva, feriado) com motivo.
-- Treinador (`coach`) consegue fazer chamada (o convite de treinador é a tarefa 24; até lá, testar com membro criado no banco de dev).
+- Migrações `sessions` e `attendance` com RLS e testes. As duas com `school_id` e chaves compostas (como na tarefa 7): treino, turma e aluno sempre da mesma escola.
+- **Treino criado na hora, sem job:** o treino (`session`) de uma turma num dia nasce quando alguém abre a chamada, cancela o treino ou salva a chamada, por função no banco (`security invoker`), única por (`class_group_id`, `date`). A agenda (quais dias têm treino) sai dos `weekdays` da turma. Assim a Fase 1 não precisa do job `generate-sessions` nem de agendador; treino sem chamada simplesmente não tem registro.
+- **Que dias:** a tela de chamada mostra os treinos de hoje (no fuso da escola) e permite escolher um treino dos últimos 7 dias pela turma (o dono que esquece de fazer a chamada no dia). Nunca dia futuro, salvo para cancelar (ex.: feriado na semana que vem). Dia que não é dia de treino da turma não aparece.
+- **Quem entra na lista:** alunos ativos com matrícula na turma naquele dia: `start_date <= dia` e (`end_date` nula ou `end_date > dia`). Quem trocou de turma hoje aparece só na turma nova. A função de salvar recusa aluno que não está matriculado na turma naquele dia.
+- Tela de chamada no celular: lista da turma, todos começam como presentes, um toque alterna presente/faltou, segurar marca falta justificada. Segurar não se descobre sozinho: texto curto na tela ("Segure o nome para falta justificada") e, para o leitor de tela, ações nomeadas (presente, faltou, falta justificada). Salvar.
+- **Salvar de novo substitui:** refazer ou corrigir a chamada (no mesmo dia ou nos últimos 7) grava por cima, aluno por aluno, com `marked_by` de quem salvou. Duas pessoas salvando a mesma chamada: vale a última.
+- A tela de chamada já segue o desenho da direção A no celular: `docs/design/direcao-a-chamada-celular.png` e `docs/design-direcao-a.md` (topo escuro com turma, horário e placar de presentes; selo Presente/Faltou com ícone; "Salvar chamada" fixo no rodapé). Se faltar token ou componente para isso, criar o mínimo necessário no tema (os tokens de `frame` já estão definidos em `docs/design-direcao-a.md`), sem escrever cor na mão. **A sequência em laranja não entra aqui:** é da tarefa 23; deixar o espaço na linha do aluno.
+- Cancelar um treino (chuva, feriado) com motivo, inclusive de um dia futuro. Treino cancelado não pede chamada; descancelar é possível enquanto não tiver chamada.
+- **Conexão ruim:** a lista da turma fica guardada no aparelho depois de aberta uma vez (só id, nome do aluno e turma; nada de telefone, CPF ou nascimento). Salvar sem internet guarda a chamada numa fila no aparelho (só ids e status) e mostra "Chamada guardada no celular. Ela vai ser enviada quando a internet voltar."; a fila tenta de novo quando o app volta para a frente, quando a tela abre e a cada 30 s enquanto houver pendência, sem biblioteca nova. O envio é idempotente (turma + dia + aluno), então mandar duas vezes não duplica. A fila é limpa ao sair da conta.
+- Treinador (`coach`) faz chamada e cancela treino; não edita turmas nem alunos. O convite de treinador é a tarefa 24; até lá, testar com membro criado no banco de dev.
 
-**Pronto quando:** chamada de uma turma de 15 alunos em menos de 30 segundos. Funciona com conexão ruim (salva e sincroniza quando voltar a internet).
+**Pronto quando:** chamada de uma turma de 15 alunos em menos de 30 segundos. Funciona com conexão ruim: salvar sem internet, fechar o app, abrir com internet e a chamada aparecer no banco uma vez só (teste). Aluno que trocou de turma hoje aparece só na turma nova (teste).
 
 ## 16. Comunicados
 
@@ -390,6 +397,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Convite com token seguro, de uso único e com validade; quem abre o link cria a conta (ou entra) e vira membro da escola com o papel do convite.
 - Migração `school_invites` com RLS e testes de isolamento; aceitar convite por função no banco (`security definer`) com as mesmas travas do `create_school`.
 - Treinador vê turmas, alunos e chamada; não vê financeiro (regras da tabela de papéis em `docs/arquitetura.md`).
+- Esconder do coach os botões de ações que ele não pode fazer (hoje aparecem para todos e a API ou o banco recusam): "Novo aluno", "Importar planilha", editar aluno e turma, arquivar.
 - **Treinador não lê dados pessoais da criança.** Desde a tarefa 7 o coach já não lê `guardians`, mas lê a tabela `students` inteira pela API, inclusive CPF (`document`) e data de nascimento (a tela não mostra, mas uma chamada direta mostra). Antes do primeiro treinador entrar: tirar essas colunas do alcance do coach (por exemplo, uma view só com o necessário para a chamada ou uma tabela separada com acesso de owner e admin), com teste.
 
 **Pronto quando:** um treinador convidado entra pelo link e faz a chamada; convite usado, vencido ou de outra escola é recusado (teste); treinador não lê cobranças, nem CPF ou data de nascimento de aluno (teste).
@@ -420,3 +428,10 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Pronto quando:** não dá para criar conta sem aceitar; o aceite fica gravado com versão e data (teste).
 
+## 27. Typecheck local que não depende de arquivo gerado
+
+**Problema (visto nas tarefas 7 e 8):** o `pnpm typecheck` local usa os tipos de rota do Expo Router gerados em `apps/app/.expo/types/router.d.ts` (fora do Git). Esse arquivo é regravado por qualquer servidor Expo aberto e pelos testes do app, às vezes com rotas erradas (`/alunos/index` em vez de `/alunos`). Resultado: o typecheck local fica vermelho dependendo da ordem dos comandos, e no CI passa.
+
+**Escopo:** fazer o typecheck dar o mesmo resultado sempre, no computador e no CI, rodando antes ou depois dos testes e com ou sem servidor Expo aberto. Investigar a causa (configuração do jest-expo, geração dos tipos) e escolher a correção mais simples; se precisar de mudança grande, parar e perguntar. No CI, rodar o typecheck também depois dos testes, para pegar a regressão.
+
+**Pronto quando:** `pnpm test && pnpm typecheck` e `pnpm typecheck && pnpm test` passam no Windows e no CI.

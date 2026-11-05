@@ -99,7 +99,7 @@ pending ──(pagamento confirmado)──▶ paid
 
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
-| `sessions` | `class_group_id`, `date`, `cancelled` (bool), `cancel_reason` | Um treino de uma turma num dia. Gerado a partir dos `weekdays` da turma. Base da sequência de presença e dos "sumidos dos treinos" (tarefa 23, Fase 1) |
+| `sessions` | `class_group_id`, `date`, `cancelled` (bool), `cancel_reason` | Um treino de uma turma num dia, único por (`class_group_id`, `date`). Criado na hora em que alguém abre a chamada, salva ou cancela o treino (sem job na Fase 1); a agenda sai dos `weekdays` da turma. Base da sequência de presença e dos "sumidos dos treinos" (tarefa 23, Fase 1) |
 | `attendance` | `session_id`, `student_id`, `status` (`present`/`absent`/`excused`), `marked_by` | Único por (`session_id`, `student_id`) |
 | `announcements` | `title`, `body`, `class_group_ids uuid[]` (vazio = escola toda), `sent_at`, `created_by` | |
 | `notification_log` | `channel` (`whatsapp`/`email`), `guardian_id`, `kind` (`invoice_created`, `reminder_before`, `due_today`, `overdue`, `paid`, `announcement`), `related_id`, `status` (`queued`/`sent`/`delivered`/`failed`), `error`, `cost_cents` | Alimenta o painel "quem não recebeu" |
@@ -188,7 +188,7 @@ interface PaymentProvider {
 | `charge-recurring` | Diário | Para responsáveis com Pix Automático ativo, agenda o débito no provedor com a antecedência que ele exigir |
 | `mark-overdue` | Diário, 00:30 | `pending` com vencimento passado vira `overdue` |
 | `send-reminders` | Diário, 09:00 | Lembretes 3 dias antes, no dia e 1, 7 e 15 dias depois |
-| `generate-sessions` | Semanal | Cria os `sessions` das próximas semanas a partir das turmas |
+| `generate-sessions` | Não usado na Fase 1 | O treino nasce quando a chamada é aberta, salva ou cancelada (tarefa 15). Volta a ser útil se um lembrete de "chamada não feita" precisar dos treinos antes de acontecerem |
 
 Na Fase 1, os jobs podem rodar com um agendador simples na API (ex.: `node-cron`) ou com Supabase Scheduled Functions. Todo job é idempotente e registra o que fez.
 
