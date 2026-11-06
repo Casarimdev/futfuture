@@ -9,6 +9,7 @@ import ForgotPasswordScreen from '../src/app/(auth)/esqueci-a-senha';
 import OnboardingScreen from '../src/app/onboarding';
 import SignedInLayout from '../src/app/(app)/_layout';
 import HomeScreen from '../src/app/(app)/inicio';
+import SearchScreen from '../src/app/(app)/busca';
 import ClassGroupsScreen from '../src/app/(app)/turmas/index';
 import NewClassGroupScreen from '../src/app/(app)/turmas/nova';
 import ClassGroupScreen from '../src/app/(app)/turmas/[id]/index';
@@ -51,6 +52,7 @@ export function renderApp(initialUrl = '/') {
       onboarding: OnboardingScreen,
       '(app)/_layout': SignedInLayout,
       '(app)/inicio': HomeScreen,
+      '(app)/busca': SearchScreen,
       '(app)/turmas/index': ClassGroupsScreen,
       '(app)/turmas/nova': NewClassGroupScreen,
       '(app)/turmas/[id]/index': ClassGroupScreen,

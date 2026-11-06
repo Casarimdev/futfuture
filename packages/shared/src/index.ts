@@ -158,3 +158,11 @@ export {
   type TopStreak,
 } from './home';
 export { latestPastDueDate, overdueMessage } from './finance';
+export {
+  SEARCH_MAX_RESULTS,
+  searchSchool,
+  noSearchResultsMessage,
+  type SearchableStudent,
+  type SearchableClassGroup,
+  type SearchResult,
+} from './search';

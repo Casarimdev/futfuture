@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLayoutMode } from '../frame/useLayoutMode';
+import { useSearch } from '../search/searchContext';
 import { useFocusVisible, useTheme } from '../theme';
 import { FieldLines } from './FieldLines';
 import { NotificationsButton } from './NotificationsButton';
@@ -68,6 +69,7 @@ export function FrameHeader({
 }: FrameHeaderProps) {
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
+  const { resultsOpen } = useSearch();
   const progress = score && score.total > 0 ? score.value / score.total : 0;
 
   const eyebrowRow =
@@ -112,14 +114,22 @@ export function FrameHeader({
   const searchRow = (
     <View style={[styles.row, { gap: theme.space[3] }]}>
       <View style={styles.fill}>
-        <SearchField shortcutHint={wide && Platform.OS === 'web'} />
+        <SearchField
+          mode={wide ? 'inline' : 'launcher'}
+          shortcutHint={wide && Platform.OS === 'web'}
+        />
       </View>
       <NotificationsButton />
     </View>
   );
 
   return (
-    <View testID="frame-header" style={{ backgroundColor: theme.colors.frame, overflow: 'hidden' }}>
+    // Sem overflow: as linhas de campo se recortam sozinhas, e a lista da busca sai do topo. Com
+    // ela aberta, o topo fica na frente dos cartões que sobem por cima dele.
+    <View
+      testID="frame-header"
+      style={{ backgroundColor: theme.colors.frame, zIndex: resultsOpen ? 1 : 0 }}
+    >
       {/* Só na web larga; no celular o topo fica liso. */}
       {wide ? <FieldLines animate={Platform.OS === 'web'} /> : null}
       <SafeAreaView edges={['top']}>

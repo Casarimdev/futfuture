@@ -16,7 +16,6 @@ import {
   ListRow,
   Screen,
   Text,
-  TextField,
   type FilterChipOption,
 } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
@@ -31,9 +30,8 @@ type Load =
   | { status: 'error'; message: string }
   | { status: 'ready'; students: StudentListItem[]; groups: ClassGroup[] };
 
-/** Frase da lista vazia: pela busca, pelo filtro de turma ou com "Todas" (só inativos). */
-function emptyMessage(query: string, filter: string): string {
-  if (query) return `Nenhum aluno com "${query}".`;
+/** Frase da lista vazia: pelo filtro de turma ou com "Todas" (só inativos). */
+function emptyMessage(filter: string): string {
   if (filter === STUDENT_FILTER_ALL) return 'Nenhum aluno ativo.';
   if (filter === STUDENT_FILTER_NONE) return 'Nenhum aluno sem turma.';
   return 'Nenhum aluno nesta turma ainda.';
@@ -49,7 +47,6 @@ export default function StudentsScreen() {
   // "Ver os alunos da turma" abre a lista já filtrada (?turma=<id>).
   const params = useLocalSearchParams<{ turma?: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(params.turma ?? STUDENT_FILTER_ALL);
   const [inactiveOpen, setInactiveOpen] = useState(false);
 
@@ -117,18 +114,17 @@ export default function StudentsScreen() {
     // O filtro guardado pode ter sumido (turma arquivada, ninguém mais sem turma).
     const current = options.some((option) => option.value === filter) ? filter : STUDENT_FILTER_ALL;
 
-    const active = sortByName(filterStudents(activeStudents, { query, filter: current }));
+    const active = sortByName(filterStudents(activeStudents, { query: '', filter: current }));
     const inactive =
       current === STUDENT_FILTER_ALL
         ? sortByName(
             filterStudents(
               load.students.filter((student) => !student.active),
-              { query, filter: STUDENT_FILTER_ALL },
+              { query: '', filter: STUDENT_FILTER_ALL },
             ),
           )
         : [];
     const Chevron = inactiveOpen ? ChevronUp : ChevronDown;
-    const trimmed = query.trim();
 
     content = (
       <>
@@ -148,7 +144,7 @@ export default function StudentsScreen() {
             />
           </Card>
         ) : (
-          <Text color="inkMuted">{emptyMessage(trimmed, current)}</Text>
+          <Text color="inkMuted">{emptyMessage(current)}</Text>
         )}
         {inactive.length > 0 ? (
           // Começa fechada para não poluir a lista; um toque abre.
@@ -212,14 +208,7 @@ export default function StudentsScreen() {
         />
       }
     >
-      <TextField
-        label="Buscar aluno"
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-      />
+      {/* Sem campo próprio: a busca do topo (Ctrl K na web) acha aluno, turma e responsável. */}
       {content}
     </Screen>
   );
