@@ -14,6 +14,24 @@ export interface DataColumn {
   flex?: number;
 }
 
+/** Célula sem nada para mostrar (texto vazio, `null`, `undefined` ou `false`). */
+function isEmptyCell(value: ReactNode): boolean {
+  return value === null || value === undefined || value === false || value === '';
+}
+
+/**
+ * Só as colunas em que alguma linha tem valor: coluna toda vazia some do cabeçalho e das linhas
+ * (ex.: "Situação" sem nenhum inativo). A primeira coluna (o nome) fica sempre.
+ */
+export function visibleColumns(
+  columns: readonly DataColumn[],
+  rows: readonly Readonly<Record<string, ReactNode>>[],
+): DataColumn[] {
+  return columns.filter(
+    (column, index) => index === 0 || rows.some((cells) => !isEmptyCell(cells[column.key])),
+  );
+}
+
 interface DataRowProps {
   columns: readonly DataColumn[];
   /** O valor de cada coluna pela `key`. Texto vira `Text`; o resto aparece como está. */

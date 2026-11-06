@@ -4,7 +4,7 @@ export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { ConfirmCard, type ConfirmAction } from './ConfirmCard';
-export { DataHeader, DataRow, type DataColumn } from './DataRow';
+export { DataHeader, DataRow, visibleColumns, type DataColumn } from './DataRow';
 export { DayPicker } from './DayPicker';
 export { FilterChips, type FilterChipOption } from './FilterChips';
 export { FrameHeader, type FrameScore } from './FrameHeader';

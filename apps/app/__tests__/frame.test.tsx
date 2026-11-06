@@ -174,6 +174,16 @@ describe('listas em colunas na web larga', () => {
     expect(screen.getByText('Responsável', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
+  it('coluna vazia em todas as linhas some: sem inativos, sem "Situação"', async () => {
+    await openAt('/alunos');
+    await screen.findByRole('button', { name: /^Arthur Lima Teste,/ });
+    const header = screen.getAllByTestId('data-header', { includeHiddenElements: true })[0]!;
+    expect(within(header).getByText('Turmas', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(
+      within(header).queryByText('Situação', { includeHiddenElements: true }),
+    ).not.toBeOnTheScreen();
+  });
+
   it('para o coach, a coluna Responsável nem aparece', async () => {
     mockSetSchool(school, 'coach');
     supabaseMock.mockHideGuardians();
