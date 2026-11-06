@@ -132,6 +132,8 @@ export const shadow = {
   device: '0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08)',
   brandBlock: '0 30px 60px rgba(29,78,216,.35)',
   badgeGlow: '0 18px 50px rgba(37,99,235,.55)',
+  float:
+    'inset 0 1px 0 rgba(255,255,255,.9), 0 2px 6px rgba(15,23,42,.12), 0 28px 56px rgba(2,6,23,.45)',
 } as const;
 
 /** Durações em milissegundos. */

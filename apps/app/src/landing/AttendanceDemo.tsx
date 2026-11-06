@@ -1,10 +1,9 @@
-import { initials } from '@futfuture/shared';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { streakLabel } from '@futfuture/shared';
+import { initials, streakLabel } from '@futfuture/shared';
 import { Flame } from 'lucide-react-native';
-import { AttendanceChip, ProgressBar, Text } from '../components';
-import { focusRing, useFocusVisible, useTheme, webTransition } from '../theme';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AttendanceChip, ProgressBar, PulseDot, Text } from '../components';
+import { focusRing, useFocusVisible, useReducedMotion, useTheme, webTransition } from '../theme';
 import { DEMO_ATTENDANCE, type DemoStudent } from './content';
 
 // Medidas da ilustração do celular (não são tamanhos da interface, como as coordenadas do
@@ -19,6 +18,43 @@ export function demoScore(students: DemoStudent[], absent: ReadonlySet<string>) 
   const total = students.length;
   const present = students.filter((s) => !absent.has(s.id)).length;
   return { present, total };
+}
+
+/**
+ * O número do placar dá um pulo curto quando muda (só depois da primeira vez; parado com
+ * "reduzir movimento").
+ */
+function useScorePop(value: number) {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (reducedMotion) return;
+    const half = theme.motion.chipIn / 2;
+    const native = Platform.OS !== 'web';
+    const animation = Animated.sequence([
+      Animated.timing(scale, {
+        toValue: 1.18,
+        duration: half,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: native,
+      }),
+      Animated.timing(scale, {
+        toValue: 1,
+        duration: half,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: native,
+      }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [reducedMotion, scale, theme.motion.chipIn, value]);
+  return scale;
 }
 
 export function studentLabel(name: string, isAbsent: boolean) {
@@ -37,6 +73,7 @@ export function AttendanceDemo() {
     () => new Set(DEMO_ATTENDANCE.initiallyAbsent),
   );
   const { present, total } = demoScore(DEMO_ATTENDANCE.students, absent);
+  const pop = useScorePop(present);
 
   function toggle(id: string) {
     setAbsent((current) => {
@@ -83,23 +120,33 @@ export function AttendanceDemo() {
               <Text variant="displayMd" color="onFrame">
                 {DEMO_ATTENDANCE.classGroup}
               </Text>
-              <Text variant="caption" color="onFrameMuted">
-                {DEMO_ATTENDANCE.time}
-              </Text>
+              <View style={[styles.row, { gap: theme.space[2] }]}>
+                <Text variant="caption" color="onFrameMuted">
+                  {DEMO_ATTENDANCE.time}
+                </Text>
+                <View style={[styles.row, { gap: theme.space[1] + theme.space[1] / 2 }]}>
+                  <PulseDot />
+                  <Text variant="micro" color="frameStreak">
+                    {DEMO_ATTENDANCE.live}
+                  </Text>
+                </View>
+              </View>
             </View>
-            <Text
-              testID="demo-score"
-              variant="displayXl"
-              color="onFrame"
-              accessibilityLiveRegion="polite"
-              aria-live="polite"
-              accessibilityLabel={`${present} de ${total} presentes`}
-            >
-              {present}
-              <Text variant="displayMd" color="onFrameSubtle">
-                /{total}
+            <Animated.View style={{ transform: [{ scale: pop }] }}>
+              <Text
+                testID="demo-score"
+                variant="displayXl"
+                color="onFrame"
+                accessibilityLiveRegion="polite"
+                aria-live="polite"
+                accessibilityLabel={`${present} de ${total} presentes`}
+              >
+                {present}
+                <Text variant="displayMd" color="onFrameSubtle">
+                  /{total}
+                </Text>
               </Text>
-            </Text>
+            </Animated.View>
           </View>
           <ProgressBar value={present / total} tone="frame" testID="demo-progress" />
           <Text variant="micro" color="onFrameMuted">
