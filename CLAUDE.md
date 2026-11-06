@@ -110,7 +110,7 @@ pnpm supabase ...     # Supabase CLI do projeto (ex.: pnpm supabase link --proje
 pnpm --filter @futfuture/app theme:generate   # regenera apps/app/src/theme/tokens.ts depois de mudar o design/tokens.json
 ```
 
-Para rodar um pacote só: `pnpm --filter @futfuture/api test` (ou `@futfuture/app`, `@futfuture/shared`). No celular, rode `pnpm --filter @futfuture/app start` e leia o QR Code com o Expo Go. O catálogo de componentes fica em `/dev/componentes` (só em desenvolvimento).
+Para rodar um pacote só: `pnpm --filter @futfuture/api test` (ou `@futfuture/app`, `@futfuture/shared`). No celular, rode `pnpm --filter @futfuture/app start` e leia o QR Code com o Expo Go. O catálogo de componentes fica em `/dev/componentes` e as telas com dados fictícios, sem login, em `/dev/telas` (moldura de celular 390 × 844 ou de computador 1440 × 900, para conferir quebra de linha e sobreposição); as duas só em desenvolvimento.
 
 Dependências que rodam script de instalação precisam ser liberadas em `allowBuilds` no `pnpm-workspace.yaml`.
 
