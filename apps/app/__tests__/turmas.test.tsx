@@ -28,7 +28,7 @@ beforeEach(() => {
 /** Do início, pelo atalho Turmas (como o dono faz). */
 async function openList() {
   const app = await renderApp('/');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Turmas' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Turmas' }));
   await screen.findByRole('header', { name: 'Turmas' });
   return app;
 }
@@ -316,7 +316,7 @@ describe('Tela da turma', () => {
 
   it('Adicionar aluno é o botão principal e abre o cadastro com a turma marcada', async () => {
     const app = await renderApp('/');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Turmas' }));
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Turmas' }));
     await fireEvent.press(await screen.findByRole('button', { name: /^Sub-13 noite,/ }));
     await screen.findByRole('header', { name: 'Sub-13 noite' });
 

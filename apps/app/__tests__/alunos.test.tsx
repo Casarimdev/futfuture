@@ -46,7 +46,7 @@ beforeEach(() => {
 /** Do início, pelo atalho Alunos (como o dono faz). */
 async function openList() {
   const app = await renderApp('/');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Alunos' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Alunos' }));
   await screen.findByRole('header', { name: 'Alunos' });
   return app;
 }
