@@ -1,4 +1,5 @@
 import {
+  formatHomeDate,
   formatSessionDateLong,
   greeting,
   homeSubtitle,
@@ -199,7 +200,9 @@ export default function HomeScreen() {
           back={false}
           search
           overlap
-          eyebrow={formatSessionDateLong(today)}
+          eyebrow={formatHomeDate(today)}
+          eyebrowAccessibilityLabel={formatSessionDateLong(today)}
+          eyebrowCaps
           title={greeting(timezone, at)}
           subtitle={sessionsToday ? homeSubtitle(sessionsToday) : undefined}
           actions={actions}

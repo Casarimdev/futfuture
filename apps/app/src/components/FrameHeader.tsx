@@ -23,6 +23,11 @@ interface FrameHeaderProps {
   eyebrow?: string;
   /** Para o leitor de tela, quando o `eyebrow` abrevia ("Chamada, terça-feira, 4 de novembro"). */
   eyebrowAccessibilityLabel?: string;
+  /**
+   * Linha pequena em caixa alta e `label` nos dois layouts (a data do início: igual na web e no
+   * celular). Sem isso, no celular ela fica em `body-strong` sem caixa alta ("Chamada · Ter").
+   */
+  eyebrowCaps?: boolean;
   /** Título da tela ("Alunos"), em Inter 700: `title-xl` na web larga, `title` no celular. */
   title: string;
   /** Celular: título em Barlow `display-lg` (só o nome da turma no topo da chamada). */
@@ -54,6 +59,7 @@ interface FrameHeaderProps {
 export function FrameHeader({
   eyebrow,
   eyebrowAccessibilityLabel,
+  eyebrowCaps = false,
   title,
   displayTitle = false,
   subtitle,
@@ -77,10 +83,10 @@ export function FrameHeader({
         {back ? <BackButton fallbackHref={fallbackHref} /> : null}
         {eyebrow ? (
           <Text
-            variant={wide ? 'label' : 'bodyStrong'}
+            variant={wide || eyebrowCaps ? 'label' : 'bodyStrong'}
             color="frameAccent"
             accessibilityLabel={eyebrowAccessibilityLabel}
-            style={[styles.fill, wide && styles.upper]}
+            style={[styles.fill, (wide || eyebrowCaps) && styles.upper]}
           >
             {eyebrow}
           </Text>

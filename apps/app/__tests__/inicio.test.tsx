@@ -1,6 +1,6 @@
 import { overdueMessage } from '@futfuture/shared';
 import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 import type { FinanceSource, FinanceSummary } from '../src/finance/financeSummary';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
@@ -67,7 +67,11 @@ describe('Início', () => {
     await renderApp('/');
 
     expect(await screen.findByRole('header', { name: 'Boa noite' })).toBeOnTheScreen();
-    expect(screen.getByText('terça-feira, 3 de novembro')).toBeOnTheScreen();
+    // Mesma data na web e no celular: "TERÇA, 3 DE NOVEMBRO" (caixa alta pelo estilo); o leitor
+    // de tela ouve a data completa.
+    const date = screen.getByText('terça, 3 de novembro');
+    expect(date).toHaveAccessibleName('terça-feira, 3 de novembro');
+    expect(StyleSheet.flatten(date.props.style)).toMatchObject({ textTransform: 'uppercase' });
     await waitFor(() =>
       expect(
         within(screen.getByTestId('frame-header')).getByText('Nenhum treino hoje.'),
