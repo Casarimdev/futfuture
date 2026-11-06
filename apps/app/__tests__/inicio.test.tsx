@@ -5,6 +5,9 @@ import { supabaseMock } from '../test/supabaseMock';
 
 jest.mock('../src/lib/supabase');
 
+let mockNow = new Date('2026-11-04T14:00:00Z');
+jest.mock('../src/lib/clock', () => ({ now: () => mockNow }));
+
 const { mockReset, mockSession, mockSetSchool, mockSetSession } = supabaseMock;
 
 beforeEach(() => {
@@ -14,10 +17,29 @@ beforeEach(() => {
 });
 
 describe('Início', () => {
-  it('mostra o nome da escola', async () => {
+  it('topo: data e saudação no fuso da escola, nome da escola e as ações', async () => {
+    // 23h30 de terça em São Paulo = 02h30 de quarta em UTC: o dia e a saudação são os da escola.
+    mockNow = new Date('2026-11-04T02:30:00Z');
     await renderApp('/');
 
-    expect(await screen.findByRole('header', { name: 'Escolinha Bola de Ouro' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Boa noite' })).toBeOnTheScreen();
+    expect(screen.getByText('terça-feira, 3 de novembro')).toBeOnTheScreen();
+    expect(screen.getByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Novo aluno' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Fazer chamada' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Buscar aluno ou turma')).toBeOnTheScreen();
+  });
+
+  it('Fazer chamada abre a chamada e Novo aluno abre o cadastro', async () => {
+    const app = await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Fazer chamada' }));
+    expect(await screen.findByRole('header', { name: 'Chamada' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/chamada');
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Início' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Novo aluno' }));
+    expect(await screen.findByRole('header', { name: 'Novo aluno' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/alunos/novo');
   });
 
   it('Turmas, Alunos e Chamada abrem as telas; os outros atalhos seguem como ainda não disponíveis', async () => {
@@ -40,12 +62,12 @@ describe('Início', () => {
     expect(await screen.findByRole('header', { name: 'Turmas' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/turmas');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Início' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Alunos' }));
     expect(await screen.findByRole('header', { name: 'Alunos' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/alunos');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Início' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Chamada' }));
     expect(await screen.findByRole('header', { name: 'Chamada' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/chamada');

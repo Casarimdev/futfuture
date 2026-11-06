@@ -148,6 +148,17 @@ export async function listStudents(schoolId: string): Promise<Result<StudentList
   );
 }
 
+/** Quantos alunos ativos a escola tem (cartão da escola no menu). Só a contagem, sem linhas. */
+export async function countSchoolActiveStudents(schoolId: string): Promise<Result<number>> {
+  const { count, error, status } = await supabase
+    .from('students')
+    .select('id', { count: 'exact', head: true })
+    .eq('school_id', schoolId)
+    .eq('active', true);
+  if (error) return { data: null, error: studentErrorMessage(error, status) };
+  return { data: count ?? 0, error: null };
+}
+
 export async function getStudent(id: string): Promise<Result<StudentDetail>> {
   return toResult<StudentDetail, DetailRow>(
     await supabase

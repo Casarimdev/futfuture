@@ -7,7 +7,7 @@ import {
   ChoiceList,
   Screen,
   Text,
-  TopBar,
+  FrameHeader,
   type ChoiceOption,
 } from '../../../../components';
 import { useAuth } from '../../../../auth/AuthProvider';
@@ -150,7 +150,9 @@ export default function StudentClassGroupScreen() {
 
   return (
     <Screen
-      header={<TopBar title={title} fallbackHref={{ pathname: '/alunos/[id]', params: { id } }} />}
+      top={
+        <FrameHeader title={title} fallbackHref={{ pathname: '/alunos/[id]', params: { id } }} />
+      }
     >
       {content}
     </Screen>

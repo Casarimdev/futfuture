@@ -1,9 +1,14 @@
 import { useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '../theme';
+import { useLayoutMode } from '../frame/useLayoutMode';
+import { useFocusVisible, useTheme } from '../theme';
+import { FieldLines } from './FieldLines';
+import { NotificationsButton } from './NotificationsButton';
+import { ProgressBar } from './ProgressBar';
+import { SearchField } from './SearchField';
 import { Text } from './Text';
 
 export interface FrameScore {
@@ -14,11 +19,11 @@ export interface FrameScore {
 }
 
 interface FrameHeaderProps {
-  /** Linha pequena ao lado do voltar, em `frame-accent` ("Chamada · Ter, 4 nov"). */
-  eyebrow: string;
+  /** Linha pequena em `frame-accent` acima do título ("Chamada · Ter, 4 nov"). */
+  eyebrow?: string;
   /** Para o leitor de tela, quando o `eyebrow` abrevia ("Chamada, terça-feira, 4 de novembro"). */
   eyebrowAccessibilityLabel?: string;
-  /** Título grande (o nome da turma). */
+  /** Título grande (o nome da turma, "Alunos"). */
   title: string;
   /** Abaixo do título ("8h às 9h"). */
   subtitle?: string;
@@ -26,14 +31,23 @@ interface FrameHeaderProps {
   score?: FrameScore;
   /** Texto de apoio no rodapé do topo. */
   note?: string;
+  /** Mostra o voltar. Desligue nas telas raiz (Início, Chamada, Turmas, Alunos). */
+  back?: boolean;
   /** Para onde o voltar leva quando não há tela anterior (link aberto direto na web). */
   fallbackHref?: Href;
+  /** Ações da tela sobre o frame (`Button` `primaryOnFrame` e `ghostOnFrame`). */
+  actions?: ReactNode;
+  /** No celular, mostra a busca e o sininho no alto (início). Na web larga, aparecem sempre. */
+  search?: boolean;
+  /** Web larga: espaço embaixo para os primeiros cartões subirem por cima do topo. */
+  overlap?: boolean;
   children?: ReactNode;
 }
 
 /**
- * Topo da direção A no celular: fundo `frame` até a borda de cima (área segura incluída),
- * voltar 44×44, data, título em Barlow Condensed e o placar da tela.
+ * Topo da direção A (fundo `frame`). Na web larga: linhas de campo no fundo, busca e sininho em
+ * cima, título grande e as ações à direita. No celular: voltar 44×44, título em Barlow Condensed,
+ * placar, e as ações embaixo do título.
  */
 export function FrameHeader({
   eyebrow,
@@ -42,13 +56,127 @@ export function FrameHeader({
   subtitle,
   score,
   note,
+  back = true,
   fallbackHref = '/inicio',
+  actions,
+  search = false,
+  overlap = false,
   children,
 }: FrameHeaderProps) {
   const theme = useTheme();
-  const router = useRouter();
-  const [backFocused, setBackFocused] = useState(false);
+  const wide = useLayoutMode() === 'wide';
   const progress = score && score.total > 0 ? score.value / score.total : 0;
+
+  const eyebrowRow =
+    back || eyebrow ? (
+      <View style={[styles.row, { gap: theme.space[2] }]}>
+        {back ? <BackButton fallbackHref={fallbackHref} /> : null}
+        {eyebrow ? (
+          <Text
+            variant={wide ? 'label' : 'bodyStrong'}
+            color="frameAccent"
+            accessibilityLabel={eyebrowAccessibilityLabel}
+            style={[styles.fill, wide && styles.upper]}
+          >
+            {eyebrow}
+          </Text>
+        ) : null}
+      </View>
+    ) : null;
+
+  const scoreView = score ? (
+    <View
+      accessible
+      accessibilityLabel={score.accessibilityLabel}
+      testID="frame-header-score"
+      style={styles.score}
+    >
+      <Text variant="displayXl" color="onFrame" tabular>
+        {score.value}
+      </Text>
+      <Text variant="displayMd" color="onFrameMuted" tabular>
+        /{score.total}
+      </Text>
+    </View>
+  ) : null;
+
+  const actionsView = actions ? (
+    <View testID="frame-header-actions" style={[styles.actions, { gap: theme.space[3] }]}>
+      {actions}
+    </View>
+  ) : null;
+
+  const searchRow = (
+    <View style={[styles.row, { gap: theme.space[3] }]}>
+      <View style={styles.fill}>
+        <SearchField shortcutHint={wide && Platform.OS === 'web'} />
+      </View>
+      <NotificationsButton />
+    </View>
+  );
+
+  return (
+    <View testID="frame-header" style={{ backgroundColor: theme.colors.frame, overflow: 'hidden' }}>
+      {/* Só na web larga; no celular o topo fica liso. */}
+      {wide ? <FieldLines animate={Platform.OS === 'web'} /> : null}
+      <SafeAreaView edges={['top']}>
+        <View
+          testID="frame-header-body"
+          style={{
+            paddingHorizontal: wide ? theme.space[10] : theme.space[4],
+            paddingTop: wide ? theme.space[6] : theme.space[2],
+            paddingBottom:
+              (wide ? theme.space[8] : theme.space[5]) + (wide && overlap ? theme.space[16] : 0),
+            gap: wide ? theme.space[5] : theme.space[3],
+            width: '100%',
+            maxWidth: wide ? theme.size.pageMax + 2 * theme.space[10] : undefined,
+            alignSelf: 'center',
+          }}
+        >
+          {wide || search ? searchRow : null}
+          {wide ? (
+            <View style={[styles.row, styles.bottom, { gap: theme.space[6] }]}>
+              <View style={[styles.fill, { gap: theme.space[1] }]}>
+                {eyebrowRow}
+                <Text variant="displayXl" color="onFrame" accessibilityRole="header">
+                  {title}
+                </Text>
+                {subtitle ? <Text color="onFrameMuted">{subtitle}</Text> : null}
+              </View>
+              {scoreView}
+              {actionsView}
+            </View>
+          ) : (
+            <>
+              {eyebrowRow}
+              <View style={[styles.row, { gap: theme.space[3] }]}>
+                <View style={styles.fill}>
+                  <Text variant="displayLg" color="onFrame" accessibilityRole="header">
+                    {title}
+                  </Text>
+                  {subtitle ? <Text color="onFrameMuted">{subtitle}</Text> : null}
+                </View>
+                {scoreView}
+              </View>
+              {actionsView}
+            </>
+          )}
+
+          {score ? (
+            <ProgressBar value={progress} tone="frame" testID="frame-header-progress" />
+          ) : null}
+          {note ? <Text color="onFrameMuted">{note}</Text> : null}
+          {children}
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function BackButton({ fallbackHref }: { fallbackHref: Href }) {
+  const theme = useTheme();
+  const router = useRouter();
+  const { focusVisible, onFocus, onBlur } = useFocusVisible();
 
   function goBack() {
     if (router.canGoBack()) {
@@ -59,116 +187,44 @@ export function FrameHeader({
   }
 
   return (
-    <SafeAreaView edges={['top']} style={{ backgroundColor: theme.colors.frame }}>
-      <View
-        testID="frame-header"
-        style={{
-          paddingHorizontal: theme.space[4],
-          paddingTop: theme.space[2],
-          paddingBottom: theme.space[5],
-          gap: theme.space[3],
-          width: '100%',
-          maxWidth: theme.size.contentMax,
-          alignSelf: 'center',
-        }}
-      >
-        <View style={[styles.row, { gap: theme.space[2] }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            onPress={goBack}
-            onFocus={() => setBackFocused(true)}
-            onBlur={() => setBackFocused(false)}
-            testID="frame-header-back"
-            style={[
-              styles.center,
-              {
-                minWidth: theme.size.touch,
-                minHeight: theme.size.touch,
-                borderRadius: theme.radius.md,
-                marginLeft: -(theme.size.touch - theme.size.icon) / 2,
-              },
-              // Sobre o frame, o anel de foco usa frame-accent (o focus azul some no escuro).
-              backFocused && {
-                outlineColor: theme.colors.frameAccent,
-                outlineWidth: theme.line.focus,
-                outlineStyle: 'solid',
-              },
-            ]}
-          >
-            <ChevronLeft
-              color={theme.colors.onFrame}
-              size={theme.size.icon}
-              strokeWidth={theme.line.icon}
-            />
-          </Pressable>
-          <Text
-            variant="bodyStrong"
-            color="frameAccent"
-            accessibilityLabel={eyebrowAccessibilityLabel}
-            style={styles.fill}
-          >
-            {eyebrow}
-          </Text>
-        </View>
-
-        <View style={[styles.row, { gap: theme.space[3] }]}>
-          <View style={styles.fill}>
-            <Text variant="displayLg" color="onFrame" accessibilityRole="header">
-              {title}
-            </Text>
-            {subtitle ? <Text color="onFrameMuted">{subtitle}</Text> : null}
-          </View>
-          {score ? (
-            <View
-              accessible
-              accessibilityLabel={score.accessibilityLabel}
-              testID="frame-header-score"
-              style={styles.score}
-            >
-              <Text variant="displayXl" color="onFrame" tabular>
-                {score.value}
-              </Text>
-              <Text variant="displayMd" color="onFrameMuted" tabular>
-                /{score.total}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-
-        {score ? (
-          <View
-            importantForAccessibility="no-hide-descendants"
-            accessibilityElementsHidden
-            style={{
-              height: theme.space[2],
-              borderRadius: theme.radius.pill,
-              backgroundColor: theme.colors.frameLine,
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              testID="frame-header-progress"
-              style={{
-                width: `${Math.round(progress * 100)}%`,
-                height: '100%',
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.colors.frameSuccess,
-              }}
-            />
-          </View>
-        ) : null}
-
-        {note ? <Text color="onFrameMuted">{note}</Text> : null}
-        {children}
-      </View>
-    </SafeAreaView>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Voltar"
+      onPress={goBack}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      testID="frame-header-back"
+      style={[
+        styles.center,
+        {
+          minWidth: theme.size.touch,
+          minHeight: theme.size.touch,
+          borderRadius: theme.radius.md,
+          marginLeft: -(theme.size.touch - theme.size.icon) / 2,
+        },
+        // Sobre o frame, o anel de foco usa frame-accent (o focus azul some no escuro).
+        focusVisible && {
+          outlineColor: theme.colors.frameAccent,
+          outlineWidth: theme.line.focus,
+          outlineStyle: 'solid',
+        },
+      ]}
+    >
+      <ChevronLeft
+        color={theme.colors.onFrame}
+        size={theme.size.icon}
+        strokeWidth={theme.line.icon}
+      />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
+  bottom: { alignItems: 'flex-end' },
   center: { alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1 },
+  upper: { textTransform: 'uppercase' },
   score: { flexDirection: 'row', alignItems: 'baseline' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
 });

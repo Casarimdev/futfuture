@@ -1,7 +1,6 @@
 import { Check } from 'lucide-react-native';
-import { useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { focusRing, useTheme } from '../theme';
+import { focusRing, useFocusVisible, useTheme } from '../theme';
 import { Text } from './Text';
 
 interface SelectableChipProps {
@@ -34,7 +33,7 @@ export function SelectableChip({
   testID,
 }: SelectableChipProps) {
   const theme = useTheme();
-  const [focused, setFocused] = useState(false);
+  const { focusVisible: focused, onFocus, onBlur } = useFocusVisible();
   const borderWidth = checked ? theme.line.focus : theme.line.border;
   return (
     <Pressable
@@ -42,8 +41,8 @@ export function SelectableChip({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ checked }}
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       testID={testID}
       style={[
         style,

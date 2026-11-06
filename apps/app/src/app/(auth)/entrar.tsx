@@ -1,7 +1,8 @@
 import { authErrorMessage, fieldErrors, signInSchema, type SignInInput } from '@futfuture/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Button, Screen, Text, TextField } from '../../components';
+import { Button, Text, TextField } from '../../components';
+import { AuthFrame } from '../../frame/AuthFrame';
 import { FormMessage } from '../../auth/FormMessage';
 import { supabase } from '../../lib/supabase';
 
@@ -39,11 +40,10 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen>
-      <Text variant="displayLg" color="brand" accessibilityRole="header">
-        FUTFuture
+    <AuthFrame>
+      <Text variant="title" accessibilityRole="header">
+        Entrar
       </Text>
-      <Text variant="title">Entrar</Text>
       <TextField
         label="E-mail"
         value={email}
@@ -72,6 +72,6 @@ export default function SignInScreen() {
         variant="secondary"
         onPress={() => router.push({ pathname: '/esqueci-a-senha', params: { email } })}
       />
-    </Screen>
+    </AuthFrame>
   );
 }

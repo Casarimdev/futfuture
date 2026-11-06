@@ -1,14 +1,12 @@
 import {
   ATTENDANCE_SPOKEN,
-  initials,
   streakLabel,
   toggleAttendance,
   type AttendanceStatus,
 } from '@futfuture/shared';
-import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type AccessibilityActionEvent } from 'react-native';
-import { AttendanceChip, StreakBadge, Text } from '../components';
-import { focusRing, useTheme } from '../theme';
+import { AttendanceChip, Avatar, StreakBadge, Text } from '../components';
+import { focusRing, useFocusVisible, useTheme } from '../theme';
 
 interface AttendanceRowProps {
   name: string;
@@ -45,7 +43,7 @@ const WEB_KEY_HINT = ' No teclado, Enter alterna e J marca falta justificada.';
 export function AttendanceRow({ name, status, onChange, streak = 0 }: AttendanceRowProps) {
   const theme = useTheme();
   const streakText = streak >= 1 ? `, ${streakLabel(streak)}` : '';
-  const [focused, setFocused] = useState(false);
+  const { focusVisible: focused, onFocus, onBlur } = useFocusVisible();
   const web = Platform.OS === 'web';
 
   function handleAction(event: AccessibilityActionEvent) {
@@ -70,8 +68,8 @@ export function AttendanceRow({ name, status, onChange, streak = 0 }: Attendance
       onAccessibilityAction={handleAction}
       onPress={() => onChange(toggleAttendance(status))}
       onLongPress={() => onChange('excused')}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       testID={`attendance-row-${name}`}
       {...webKeys}
       style={({ pressed }) => [
@@ -86,23 +84,7 @@ export function AttendanceRow({ name, status, onChange, streak = 0 }: Attendance
         focusRing(theme, focused),
       ]}
     >
-      <View
-        importantForAccessibility="no-hide-descendants"
-        accessibilityElementsHidden
-        style={[
-          styles.avatar,
-          {
-            width: theme.size.touch,
-            height: theme.size.touch,
-            borderRadius: theme.radius.pill,
-            backgroundColor: theme.colors.brandTint,
-          },
-        ]}
-      >
-        <Text variant="label" bold color="brand">
-          {initials(name)}
-        </Text>
-      </View>
+      <Avatar name={name} />
       <View style={styles.text}>
         <Text variant="bodyStrong">{name}</Text>
         {/* O rótulo da linha já diz a sequência. */}
@@ -117,6 +99,5 @@ export function AttendanceRow({ name, status, onChange, streak = 0 }: Attendance
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  avatar: { alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
 });

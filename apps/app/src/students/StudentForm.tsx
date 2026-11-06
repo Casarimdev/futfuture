@@ -18,7 +18,7 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Button, ChoiceList, ListRow, Text, TextField, type ChoiceOption } from '../components';
 import { FormMessage } from '../auth/FormMessage';
-import { focusRing, useTheme } from '../theme';
+import { focusRing, useFocusVisible, useTheme } from '../theme';
 import { findGuardianByPhone, type GuardianMatch, type StudentDetail } from './api';
 
 type Errors = Partial<Record<keyof StudentInput, string>>;
@@ -262,14 +262,14 @@ export function StudentForm(props: StudentFormProps) {
 /** Link "Não é esse responsável? Confira o telefone": leva o foco de volta ao telefone. */
 function CheckPhoneLink({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
-  const [focused, setFocused] = useState(false);
+  const { focusVisible: focused, onFocus, onBlur } = useFocusVisible();
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel="Não é esse responsável? Confira o telefone"
       onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       style={[
         styles.link,
         { minHeight: theme.size.touch, borderRadius: theme.radius.sm },

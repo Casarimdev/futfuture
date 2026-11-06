@@ -7,7 +7,8 @@ import {
 } from '@futfuture/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Button, Screen, Text, TextField } from '../../components';
+import { Button, Text, TextField } from '../../components';
+import { AuthFrame } from '../../frame/AuthFrame';
 import { FormMessage } from '../../auth/FormMessage';
 import { supabase } from '../../lib/supabase';
 
@@ -63,7 +64,7 @@ export default function VerifyEmailScreen() {
   }
 
   return (
-    <Screen>
+    <AuthFrame>
       <Text variant="title" accessibilityRole="header">
         Confirme seu e-mail
       </Text>
@@ -89,6 +90,6 @@ export default function VerifyEmailScreen() {
         loading={resending}
       />
       <Button label="Voltar" variant="secondary" onPress={() => router.back()} />
-    </Screen>
+    </AuthFrame>
   );
 }

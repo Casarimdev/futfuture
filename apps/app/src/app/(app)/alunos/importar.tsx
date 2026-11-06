@@ -19,9 +19,10 @@ import {
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { Button, Screen, TopBar } from '../../../components';
+import { Button, FrameHeader, Screen } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { FormMessage } from '../../../auth/FormMessage';
+import { useStudentCount } from '../../../frame/StudentCountProvider';
 import { listClassGroups } from '../../../classGroups/api';
 import { importStudents, listExistingStudents } from '../../../students/import/api';
 import { ClassGroupsStep, type ClassGroupChoices } from '../../../students/import/ClassGroupsStep';
@@ -58,6 +59,7 @@ function nextFrame(): Promise<void> {
 
 export default function ImportStudentsScreen() {
   const router = useRouter();
+  const { refreshStudentCount } = useStudentCount();
   const theme = useTheme();
   const { school } = useAuth();
   const schoolId = school?.id;
@@ -209,6 +211,7 @@ export default function ImportStudentsScreen() {
       setStep({ name: 'preview', sending: false, message: error });
       return;
     }
+    refreshStudentCount();
     setStep({ name: 'result', outcome: { response: data, rejected: request.rejected } });
   }
 
@@ -281,6 +284,6 @@ export default function ImportStudentsScreen() {
   }
 
   return (
-    <Screen header={<TopBar title="Importar alunos" fallbackHref="/alunos" />}>{content}</Screen>
+    <Screen top={<FrameHeader title="Importar alunos" fallbackHref="/alunos" />}>{content}</Screen>
   );
 }

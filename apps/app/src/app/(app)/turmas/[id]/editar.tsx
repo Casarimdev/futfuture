@@ -2,7 +2,7 @@ import { archiveWarningMessage } from '@futfuture/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { Button, ConfirmCard, Screen, TopBar } from '../../../../components';
+import { Button, ConfirmCard, FrameHeader, Screen } from '../../../../components';
 import { FormMessage } from '../../../../auth/FormMessage';
 import {
   archiveClassGroup,
@@ -156,8 +156,11 @@ export default function EditClassGroupScreen() {
 
   return (
     <Screen
-      header={
-        <TopBar title="Editar turma" fallbackHref={{ pathname: '/turmas/[id]', params: { id } }} />
+      top={
+        <FrameHeader
+          title="Editar turma"
+          fallbackHref={{ pathname: '/turmas/[id]', params: { id } }}
+        />
       }
     >
       {content}

@@ -30,6 +30,10 @@ export const colors = {
     frameAccent: '#93C5FD',
     frameLine: 'rgba(255,255,255,.18)',
     frameSuccess: '#22C55E',
+    frameRaised: 'rgba(255,255,255,.06)',
+    framePattern: 'rgba(96,165,250,.14)',
+    brandBright: '#2563EB',
+    brandRing: 'rgba(96,165,250,.35)',
   },
   dark: {
     brand: '#60A5FA',
@@ -59,6 +63,10 @@ export const colors = {
     frameAccent: '#93C5FD',
     frameLine: 'rgba(255,255,255,.18)',
     frameSuccess: '#22C55E',
+    frameRaised: 'rgba(255,255,255,.06)',
+    framePattern: 'rgba(96,165,250,.14)',
+    brandBright: '#2563EB',
+    brandRing: 'rgba(96,165,250,.35)',
   },
 } as const;
 
@@ -71,11 +79,41 @@ export const space = {
   '6': 24,
   '8': 32,
   '10': 40,
+  '16': 64,
 } as const;
 
 export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
 
-export const size = { touch: 44, button: 52, icon: 24, contentMax: 480 } as const;
+export const size = {
+  touch: 44,
+  button: 52,
+  icon: 24,
+  contentMax: 480,
+  formMax: 720,
+  pageMax: 1216,
+  popover: 320,
+  sidebar: 248,
+  wideMin: 768,
+} as const;
+
+export const shadow = {
+  card: '0 1px 2px rgba(15,23,42,.06), 0 10px 28px rgba(15,23,42,.08)',
+  cardHover: '0 2px 4px rgba(15,23,42,.06), 0 18px 40px rgba(15,23,42,.14)',
+  buttonBrand: '0 8px 24px rgba(37,99,235,.45)',
+  sheet: '0 -8px 24px rgba(15,23,42,.08)',
+  popover: '0 2px 6px rgba(15,23,42,.10), 0 24px 48px rgba(15,23,42,.24)',
+} as const;
+
+/** Durações em milissegundos. */
+export const motion = {
+  press: 120,
+  rowHover: 150,
+  hover: 200,
+  chipIn: 250,
+  progress: 1000,
+  pulse: 1600,
+  fieldLines: 40000,
+} as const;
 
 export const typeScale = {
   displayXl: { family: 'display', fontSize: 44, lineHeight: 44, fontWeight: 700 },

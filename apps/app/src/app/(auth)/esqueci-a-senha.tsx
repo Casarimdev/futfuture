@@ -11,7 +11,8 @@ import {
 } from '@futfuture/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Button, Screen, Text, TextField } from '../../components';
+import { Button, Text, TextField } from '../../components';
+import { AuthFrame } from '../../frame/AuthFrame';
 import { useAuth } from '../../auth/AuthProvider';
 import { FormMessage } from '../../auth/FormMessage';
 import { supabase } from '../../lib/supabase';
@@ -109,7 +110,7 @@ export default function ForgotPasswordScreen() {
 
   if (step === 'email') {
     return (
-      <Screen>
+      <AuthFrame>
         <Text variant="title" accessibilityRole="header">
           Esqueci a senha
         </Text>
@@ -130,12 +131,12 @@ export default function ForgotPasswordScreen() {
         <FormMessage message={message?.text ?? null} tone={message?.tone ?? 'info'} />
         <Button label="Enviar código" onPress={handleSendCode} loading={loading} />
         <Button label="Voltar" variant="secondary" onPress={() => router.back()} />
-      </Screen>
+      </AuthFrame>
     );
   }
 
   return (
-    <Screen>
+    <AuthFrame>
       <Text variant="title" accessibilityRole="header">
         Criar senha nova
       </Text>
@@ -174,6 +175,6 @@ export default function ForgotPasswordScreen() {
         />
       )}
       <Button label="Voltar" variant="secondary" onPress={() => router.back()} />
-    </Screen>
+    </AuthFrame>
   );
 }
