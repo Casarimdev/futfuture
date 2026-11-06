@@ -495,6 +495,13 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Referência:** o desenho aprovado está em `docs/design/landing/` (`landing-computador.png`, `landing-celular.png`, a página estática `landing-estatica.html` para abrir no navegador e o fonte do canvas `landing.dc.html`, que tem os textos e as interações). Siga o desenho e preserve o que está nele; não é para redesenhar.
 
 **Escopo:**
+- **Abertura animada antes da landing** (pedido do Lucas): referência em `docs/design/landing/abertura-estatica.html` (abra no navegador; "Ver de novo" recarrega), `abertura.dc.html` e os PNGs `abertura-1-icones.png` e `abertura-2-final.png`. Linhas do campo se desenhando, ícones de esporte (bola, troféu, camisa, cronômetro, cone) entrando em volta e se juntando no centro, o selo "10" com um anel, "FUTFuture" letra por letra, "Sua escolinha em boas mãos." e uma barra curta. Regras para não atrapalhar quem chega:
+  - dura no máximo ~3 s e some com um fade assim que a landing estiver pronta; nunca segura a página além disso;
+  - aparece só na primeira visita da sessão (guardado em `sessionStorage`, com try/catch); ao voltar para a landing na mesma aba, não repete;
+  - clique, toque ou qualquer tecla pula a abertura;
+  - com "reduzir movimento", não anima: mostra a marca por um instante ou pula direto;
+  - nunca aparece para quem está logado nem no app instalado;
+  - só CSS e componentes do projeto, sem biblioteca de animação; leitor de tela ouve "FUTFuture. Sua escolinha em boas mãos." uma vez.
 - Rota pública só na web, para quem não está logado: o endereço principal (`/`) mostra a landing; logado, segue a regra de hoje (início ou onboarding). No app instalado (Android e iPhone), a landing não aparece: sem sessão, vai direto para "Entrar".
 - Seções do desenho, nesta ordem: cabeçalho fixo (logo, links para as seções, "Entrar" e "Quero ser piloto"; no celular, só logo e "Entrar"), hero com a chamada interativa (o visitante toca nos alunos e o placar muda), faixa de modalidades em movimento, o problema, como funciona (3 passos e os números do produto), recursos em mosaico (Pix Automático e página dos pais com "Em breve"), "cada um vê só o que precisa" com abas, confiança (privacidade, dados exportáveis, funciona sem sinal), programa de escolinhas fundadoras com "Chamar no WhatsApp", perguntas frequentes que abrem e fecham, rodapé sem "Entrar".
 - **Posicionamento (decisão do Lucas, 06/11):** gestão para escolinhas esportivas, com foco atual em futebol infantil. Nada de cidade ou região (sem Taubaté, sem Vale do Paraíba), nada de academia, sem a seção do fundador. Nenhum número inventado (escolas atendidas, depoimentos): só fatos do produto.
