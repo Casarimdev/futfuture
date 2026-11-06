@@ -111,6 +111,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
       </Text>
 
       <Section title="Tipografia">
+        <Text variant="titleXl">Bom dia</Text>
         <Text variant="displayXl">44</Text>
         <Text variant="displayLg">12 treinos</Text>
         <Text variant="displayMd">R$ 150</Text>

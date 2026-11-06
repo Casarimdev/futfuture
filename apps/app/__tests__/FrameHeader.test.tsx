@@ -52,6 +52,27 @@ describe('FrameHeader', () => {
     expect(screen.getByRole('button', { name: 'Avisos' })).toBeOnTheScreen();
   });
 
+  const titleFont = () =>
+    StyleSheet.flatten(screen.getByRole('header', { name: 'Alunos' }).props.style);
+
+  it('título em Inter 700: title-xl na web larga', async () => {
+    jest.mocked(useLayoutMode).mockReturnValue('wide');
+    await renderWithTheme(<FrameHeader back={false} title="Alunos" />);
+    expect(titleFont()).toMatchObject(theme.typography.titleXl.style);
+  });
+
+  it('título em Inter 700: title no celular', async () => {
+    await renderWithTheme(<FrameHeader back={false} title="Alunos" />);
+    expect(titleFont()).toMatchObject(theme.typography.title.style);
+  });
+
+  it('no celular, o nome da turma da chamada fica em Barlow (displayTitle)', async () => {
+    await renderWithTheme(<FrameHeader back={false} title="Sub-9 manhã" displayTitle />);
+    expect(
+      StyleSheet.flatten(screen.getByRole('header', { name: 'Sub-9 manhã' }).props.style),
+    ).toMatchObject(theme.typography.displayLg.style);
+  });
+
   it('o placar e a barra de presentes', async () => {
     await renderWithTheme(
       <FrameHeader

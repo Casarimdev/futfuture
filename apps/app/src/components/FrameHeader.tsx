@@ -23,8 +23,10 @@ interface FrameHeaderProps {
   eyebrow?: string;
   /** Para o leitor de tela, quando o `eyebrow` abrevia ("Chamada, terça-feira, 4 de novembro"). */
   eyebrowAccessibilityLabel?: string;
-  /** Título grande (o nome da turma, "Alunos"). */
+  /** Título da tela ("Alunos"), em Inter 700: `title-xl` na web larga, `title` no celular. */
   title: string;
+  /** Celular: título em Barlow `display-lg` (só o nome da turma no topo da chamada). */
+  displayTitle?: boolean;
   /** Abaixo do título ("8h às 9h"). */
   subtitle?: string;
   /** Placar à direita ("11/12") e a barra de progresso embaixo. */
@@ -46,13 +48,14 @@ interface FrameHeaderProps {
 
 /**
  * Topo da direção A (fundo `frame`). Na web larga: linhas de campo no fundo, busca e sininho em
- * cima, título grande e as ações à direita. No celular: voltar 44×44, título em Barlow Condensed,
- * placar, e as ações embaixo do título.
+ * cima, título em Inter `title-xl` e as ações à direita. No celular: voltar 44×44, título em
+ * `title` (Barlow só no nome da turma da chamada), placar, e as ações embaixo do título.
  */
 export function FrameHeader({
   eyebrow,
   eyebrowAccessibilityLabel,
   title,
+  displayTitle = false,
   subtitle,
   score,
   note,
@@ -138,7 +141,7 @@ export function FrameHeader({
             <View style={[styles.row, styles.bottom, { gap: theme.space[6] }]}>
               <View style={[styles.fill, { gap: theme.space[1] }]}>
                 {eyebrowRow}
-                <Text variant="displayXl" color="onFrame" accessibilityRole="header">
+                <Text variant="titleXl" color="onFrame" accessibilityRole="header">
                   {title}
                 </Text>
                 {subtitle ? <Text color="onFrameMuted">{subtitle}</Text> : null}
@@ -151,7 +154,11 @@ export function FrameHeader({
               {eyebrowRow}
               <View style={[styles.row, { gap: theme.space[3] }]}>
                 <View style={styles.fill}>
-                  <Text variant="displayLg" color="onFrame" accessibilityRole="header">
+                  <Text
+                    variant={displayTitle ? 'displayLg' : 'title'}
+                    color="onFrame"
+                    accessibilityRole="header"
+                  >
                     {title}
                   </Text>
                   {subtitle ? <Text color="onFrameMuted">{subtitle}</Text> : null}
