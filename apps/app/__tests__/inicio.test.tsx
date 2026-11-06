@@ -380,6 +380,9 @@ describe('Início: sumidos dos treinos', () => {
     // A linha fica marcada só enquanto o painel está aberto.
     const row = screen.getByTestId('whatsapp-ana');
     expect(within(row).getByText('Aberto no WhatsApp')).toBeOnTheScreen();
+    // O botão sai; o aviso fica embaixo do nome, sem espremê-lo.
+    expect(within(row).queryByRole('button', { name: /^Mandar mensagem/ })).toBeNull();
+    expect(within(row).getByText('Ana Lima')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Mandar mensagem aos pais' }));
     expect(

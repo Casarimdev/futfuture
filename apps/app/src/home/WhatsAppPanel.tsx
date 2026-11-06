@@ -1,12 +1,12 @@
 import { whatsAppLink } from '@futfuture/shared';
 import { Check, X } from 'lucide-react-native';
 import { useEffect, useState, type ComponentRef, type RefObject } from 'react';
-import { ActivityIndicator, Linking, Modal, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
 import { Button, Popover, Tag, Text } from '../components';
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { getStudentContacts, type StudentContact } from '../students/api';
+import type { Result } from '../classGroups/api';
 import { useTheme } from '../theme';
 
 export interface WhatsAppItem {
@@ -29,7 +29,11 @@ interface WhatsAppPanelProps {
   /** Verbo do botão de cada linha: "Mandar mensagem" ou "Cobrar". */
   action: 'Mandar mensagem' | 'Cobrar';
   items: readonly WhatsAppItem[];
+  /** De onde vêm os contatos. Padrão: o banco (só a tela /dev/telas troca, com dados fictícios). */
+  loadContacts?: (ids: string[]) => Promise<Result<StudentContact[]>>;
 }
+
+const loadFromDatabase = (ids: string[]) => getStudentContacts(ids, true);
 
 /** Só monta enquanto aberto: ao abrir de novo, contatos lidos de novo e nenhuma linha marcada. */
 export function WhatsAppPanel(props: WhatsAppPanelProps) {
@@ -50,7 +54,15 @@ type Contacts =
  * só é lido quando o painel abre (owner e admin). Depois de abrir, a linha mostra "Aberto no
  * WhatsApp" enquanto o painel estiver aberto; nada é gravado.
  */
-function OpenPanel({ visible, onClose, anchorRef, title, action, items }: WhatsAppPanelProps) {
+function OpenPanel({
+  visible,
+  onClose,
+  anchorRef,
+  title,
+  action,
+  items,
+  loadContacts = loadFromDatabase,
+}: WhatsAppPanelProps) {
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
   const [contacts, setContacts] = useState<Contacts>({ status: 'loading' });
@@ -60,7 +72,7 @@ function OpenPanel({ visible, onClose, anchorRef, title, action, items }: WhatsA
 
   useEffect(() => {
     let current = true;
-    void getStudentContacts(idsKey ? idsKey.split(',') : [], true).then((result) => {
+    void loadContacts(idsKey ? idsKey.split(',') : []).then((result) => {
       if (!current) return;
       setContacts(
         result.error === null
@@ -71,7 +83,7 @@ function OpenPanel({ visible, onClose, anchorRef, title, action, items }: WhatsA
     return () => {
       current = false;
     };
-  }, [idsKey]);
+  }, [idsKey, loadContacts]);
 
   async function open(item: WhatsAppItem, guardian: { name: string; phone: string }) {
     setOpenError(null);
@@ -96,10 +108,10 @@ function OpenPanel({ visible, onClose, anchorRef, title, action, items }: WhatsA
         <FormMessage message={openError} tone="error" />
         {items.map((item, index) => {
           const guardian = contacts.byId.get(item.id)?.guardian ?? null;
-          let right;
-          if (opened.has(item.id)) {
-            right = <Tag label="Aberto no WhatsApp" Icon={Check} />;
-          } else if (guardian) {
+          // Depois de abrir, o botão sai e o aviso fica embaixo do nome (sem espremer o nome).
+          const isOpened = opened.has(item.id);
+          let right = null;
+          if (!isOpened && guardian) {
             right = (
               <Button
                 label={action}
@@ -112,7 +124,7 @@ function OpenPanel({ visible, onClose, anchorRef, title, action, items }: WhatsA
                 onPress={() => void open(item, guardian)}
               />
             );
-          } else {
+          } else if (!isOpened) {
             right = (
               <Text variant="caption" color="inkMuted">
                 Sem responsável cadastrado
@@ -132,11 +144,12 @@ function OpenPanel({ visible, onClose, anchorRef, title, action, items }: WhatsA
                 },
               ]}
             >
-              <View style={styles.fill}>
+              <View style={[styles.fill, { gap: theme.space[1] }]}>
                 <Text variant="bodyStrong">{item.name}</Text>
                 <Text variant="caption" color="inkMuted">
                   {item.detail}
                 </Text>
+                {isOpened ? <Tag label="Aberto no WhatsApp" Icon={Check} /> : null}
               </View>
               {right}
             </View>
@@ -167,34 +180,43 @@ function OpenPanel({ visible, onClose, anchorRef, title, action, items }: WhatsA
     );
   }
 
+  // Celular: tela cheia na camada de cima, abaixo da barra de status (área segura).
   return (
-    <Modal visible={visible} onRequestClose={onClose} animationType="slide">
-      <SafeAreaView
-        testID="whatsapp-panel"
-        style={[styles.fill, { backgroundColor: theme.colors.surfaceRaised }]}
+    <Popover
+      visible={visible}
+      onClose={onClose}
+      fullScreen
+      accessibilityLabel={title}
+      testID="whatsapp-panel"
+    >
+      <View
+        testID="whatsapp-panel-header"
+        style={[
+          styles.header,
+          {
+            paddingHorizontal: theme.space[4],
+            paddingVertical: theme.space[2],
+            gap: theme.space[3],
+            borderBottomWidth: theme.line.border,
+            borderBottomColor: theme.colors.border,
+          },
+        ]}
       >
-        <View
-          style={[
-            styles.row,
-            {
-              paddingHorizontal: theme.space[4],
-              paddingVertical: theme.space[2],
-              gap: theme.space[3],
-            },
-          ]}
-        >
-          <View style={styles.fill}>{heading}</View>
-          <Button label="Fechar" Icon={X} variant="secondary" onPress={onClose} />
-        </View>
-        <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2] }}>
-          {body}
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
+        <View style={styles.fill}>{heading}</View>
+        <Button label="Fechar" Icon={X} variant="secondary" onPress={onClose} />
+      </View>
+      <ScrollView
+        style={styles.fill}
+        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2] }}
+      >
+        {body}
+      </ScrollView>
+    </Popover>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center' },
 });

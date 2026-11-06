@@ -18,9 +18,6 @@ interface SearchContextValue {
   data: SearchData;
   /** Lê alunos e turmas de novo (a cada vez que a busca abre: a lista muda com o uso). */
   load: () => void;
-  /** Resultados abertos sob o campo do topo (o topo sobe por cima dos cartões enquanto isso). */
-  resultsOpen: boolean;
-  setResultsOpen: (open: boolean) => void;
   /** O campo do topo visível se registra para o Ctrl K achar ele. */
   registerInput: (input: InputInstance) => () => void;
 }
@@ -29,8 +26,6 @@ interface SearchContextValue {
 const INERT: SearchContextValue = {
   data: { status: 'idle' },
   load: () => undefined,
-  resultsOpen: false,
-  setResultsOpen: () => undefined,
   registerInput: () => () => undefined,
 };
 

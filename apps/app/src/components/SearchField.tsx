@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, TextInput, View, type TextInputKeyPressEvent } f
 import { SearchResults, useOpenResult } from '../search/SearchResults';
 import { useSearch } from '../search/searchContext';
 import { useTheme } from '../theme';
+import { Popover } from './Popover';
 import { Text } from './Text';
 
 export const SEARCH_PLACEHOLDER = 'Buscar aluno ou turma';
@@ -21,11 +22,21 @@ interface SearchFieldProps {
    * parece o campo, mas um toque abre a busca em tela cheia.
    */
   mode?: 'inline' | 'launcher';
+  /** Texto já digitado (só a tela /dev/telas, para mostrar a busca aberta). */
+  defaultQuery?: string;
 }
 
 /** Campo de busca do topo escuro (docs/design-direcao-a.md, Busca). */
-export function SearchField({ shortcutHint = false, mode = 'inline' }: SearchFieldProps) {
-  return mode === 'launcher' ? <SearchLauncher /> : <InlineSearch shortcutHint={shortcutHint} />;
+export function SearchField({
+  shortcutHint = false,
+  mode = 'inline',
+  defaultQuery,
+}: SearchFieldProps) {
+  return mode === 'launcher' ? (
+    <SearchLauncher />
+  ) : (
+    <InlineSearch shortcutHint={shortcutHint} defaultQuery={defaultQuery} />
+  );
 }
 
 function useFieldStyle(focused: boolean) {
@@ -87,14 +98,21 @@ function SearchLauncher() {
 }
 
 /** Web larga: digita no topo e os resultados aparecem embaixo; setas, Enter e Esc. */
-function InlineSearch({ shortcutHint }: { shortcutHint: boolean }) {
+function InlineSearch({
+  shortcutHint,
+  defaultQuery = '',
+}: {
+  shortcutHint: boolean;
+  defaultQuery?: string;
+}) {
   const theme = useTheme();
-  const { data, load, setResultsOpen, registerInput } = useSearch();
+  const { data, load, registerInput } = useSearch();
   const openResult = useOpenResult();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const anchor = useRef<ComponentRef<typeof View>>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [focused, setFocused] = useState(false);
-  const [query, setQuery] = useState('');
+  const [focused, setFocused] = useState(defaultQuery !== '');
+  const [query, setQuery] = useState(defaultQuery);
   const [active, setActive] = useState(0);
   const fieldStyle = useFieldStyle(focused);
 
@@ -106,9 +124,8 @@ function InlineSearch({ shortcutHint }: { shortcutHint: boolean }) {
   useEffect(
     () => () => {
       if (closeTimer.current) clearTimeout(closeTimer.current);
-      setResultsOpen(false);
     },
-    [setResultsOpen],
+    [],
   );
 
   const results =
@@ -117,19 +134,15 @@ function InlineSearch({ shortcutHint }: { shortcutHint: boolean }) {
       : [];
   const showResults = focused && query.trim() !== '';
 
-  /** Guarda o estado e avisa o topo (que sobe por cima dos cartões com a lista aberta). */
-  function update(next: { focused?: boolean; query?: string }) {
-    const nextFocused = next.focused ?? focused;
-    const nextQuery = next.query ?? query;
-    if (next.focused !== undefined) setFocused(next.focused);
-    if (next.query !== undefined) setQuery(next.query);
-    setResultsOpen(nextFocused && nextQuery.trim() !== '');
+  function close() {
+    setFocused(false);
+    input.current?.blur();
   }
 
   function select(result: SearchResult) {
-    update({ query: '' });
+    setQuery('');
     setActive(0);
-    input.current?.blur();
+    close();
     openResult(result);
   }
 
@@ -142,13 +155,17 @@ function InlineSearch({ shortcutHint }: { shortcutHint: boolean }) {
       event.preventDefault();
       setActive((index) => (index - 1 + results.length) % results.length);
     } else if (key === 'Escape') {
-      update({ query: '' });
-      input.current?.blur();
+      setQuery('');
+      close();
     }
   }
 
   return (
-    <View style={styles.anchor}>
+    <View
+      ref={anchor}
+      collapsable={false}
+      style={[styles.anchor, { maxWidth: theme.size.contentMax }]}
+    >
       <View testID="search-field" style={fieldStyle}>
         <SearchIcon />
         <TextInput
@@ -158,16 +175,16 @@ function InlineSearch({ shortcutHint }: { shortcutHint: boolean }) {
           placeholderTextColor={theme.colors.onFrameMuted}
           value={query}
           onChangeText={(text) => {
-            update({ query: text });
+            setQuery(text);
             setActive(0);
           }}
           onFocus={() => {
             if (closeTimer.current) clearTimeout(closeTimer.current);
-            update({ focused: true });
+            setFocused(true);
             load();
           }}
           onBlur={() => {
-            closeTimer.current = setTimeout(() => update({ focused: false }), BLUR_CLOSE_DELAY);
+            closeTimer.current = setTimeout(() => setFocused(false), BLUR_CLOSE_DELAY);
           }}
           onKeyPress={onKeyPress}
           onSubmitEditing={() => {
@@ -180,8 +197,15 @@ function InlineSearch({ shortcutHint }: { shortcutHint: boolean }) {
           style={[
             theme.typography.body.style,
             styles.input,
-            // O anel fica no campo inteiro (acima), não só na área do texto.
-            { color: theme.colors.onFrame, minHeight: theme.size.touch, outlineWidth: 0 },
+            // Sem borda, fundo nem contorno próprios: o anel de foco é só o do campo inteiro
+            // (acima). Sem isso, o navegador desenha um retângulo dentro da borda.
+            {
+              color: theme.colors.onFrame,
+              minHeight: theme.size.touch,
+              borderWidth: 0,
+              backgroundColor: 'transparent',
+              outlineWidth: 0,
+            },
           ]}
         />
         {shortcutHint ? (
@@ -201,31 +225,24 @@ function InlineSearch({ shortcutHint }: { shortcutHint: boolean }) {
           </View>
         ) : null}
       </View>
-      {showResults ? (
-        <View
-          testID="search-popover"
-          accessibilityLabel="Resultados da busca"
-          style={[
-            styles.popover,
-            {
-              marginTop: theme.space[2],
-              maxWidth: theme.size.contentMax,
-              padding: theme.space[2],
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.colors.surfaceRaised,
-              boxShadow: theme.shadow.popover,
-            },
-          ]}
-        >
-          <SearchResults
-            query={query}
-            data={data}
-            results={results}
-            activeIndex={active}
-            onSelect={select}
-          />
-        </View>
-      ) : null}
+      {/* Na camada de sobreposição: por cima do topo e dos cartões, com clique fora fechando. */}
+      <Popover
+        visible={showResults}
+        onClose={close}
+        anchorRef={anchor}
+        placement="below-start"
+        matchAnchorWidth
+        accessibilityLabel="Resultados da busca"
+        testID="search-popover"
+      >
+        <SearchResults
+          query={query}
+          data={data}
+          results={results}
+          activeIndex={active}
+          onSelect={select}
+        />
+      </Popover>
     </View>
   );
 }
@@ -234,5 +251,4 @@ const styles = StyleSheet.create({
   anchor: { alignSelf: 'stretch' },
   field: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
   input: { flex: 1 },
-  popover: { position: 'absolute', top: '100%', left: 0, right: 0 },
 });
