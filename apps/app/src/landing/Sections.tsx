@@ -25,7 +25,7 @@ import {
   sectionSpace,
   useLandingLayout,
 } from './layout';
-import { Reveal } from './motion';
+import { Reveal, RevealGroup, STAGGER } from './motion';
 
 const problemTones: Record<
   (typeof PROBLEM.items)[number]['tone'],
@@ -82,10 +82,10 @@ export function ProblemSection() {
         gap: sectionGap(theme),
       }}
     >
-      <Reveal style={{ gap: theme.space[4], maxWidth: theme.size.formMax + theme.space[10] }}>
+      <RevealGroup style={{ gap: theme.space[4], maxWidth: theme.size.formMax + theme.space[10] }}>
         <Eyebrow>{PROBLEM.eyebrow}</Eyebrow>
         <SectionTitle>{PROBLEM.title}</SectionTitle>
-      </Reveal>
+      </RevealGroup>
       <Grid
         columns={wide ? 3 : 1}
         gap={theme.space[5]}
@@ -94,7 +94,7 @@ export function ProblemSection() {
           return {
             key: item.title,
             node: (
-              <Reveal delay={index * 80} style={styles.fill}>
+              <Reveal delay={STAGGER * (index + 2)} style={styles.fill}>
                 <Card
                   style={[
                     styles.fill,

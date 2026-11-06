@@ -42,7 +42,7 @@ import {
   sectionSpace,
   useLandingLayout,
 } from './layout';
-import { Reveal, useFinePointer, useRevealed } from './motion';
+import { Reveal, RevealGroup, STAGGER, useFinePointer, useRevealed } from './motion';
 
 const native = Platform.OS !== 'web';
 // Ilustração do celular da página dos pais (menor que o do hero), como no desenho.
@@ -56,7 +56,7 @@ export function FeaturesBento() {
   const columns = wide ? 3 : narrow ? 1 : 2;
   return (
     <Wrap style={{ paddingVertical: sectionSpace(theme, narrow), gap: sectionGap(theme) }}>
-      <Reveal
+      <RevealGroup
         style={{
           gap: theme.space[4],
           maxWidth: theme.size.formMax + theme.space[16] + theme.space[4],
@@ -67,7 +67,7 @@ export function FeaturesBento() {
         <Text variant="landingLead" color="inkMuted">
           {FEATURES.lead}
         </Text>
-      </Reveal>
+      </RevealGroup>
       <Grid
         columns={columns}
         gap={theme.space[5]}
@@ -92,7 +92,16 @@ const CardReplay = createContext(0);
 /** Raio do brilho que segue o cursor (ilustração). */
 const SPOTLIGHT_RADIUS = 360;
 
-function BentoCard({ children, row = false }: { children: ReactNode; row?: boolean }) {
+function BentoCard({
+  children,
+  row = false,
+  order = 0,
+}: {
+  children: ReactNode;
+  row?: boolean;
+  /** Posição no mosaico: os cartões aparecem um depois do outro. */
+  order?: number;
+}) {
   const theme = useTheme();
   const { narrow } = useLandingLayout();
   const reducedMotion = useReducedMotion();
@@ -115,7 +124,7 @@ function BentoCard({ children, row = false }: { children: ReactNode; row?: boole
   }
 
   return (
-    <Reveal style={styles.fill}>
+    <Reveal style={styles.fill} delay={STAGGER * order}>
       <View
         onPointerEnter={
           finePointer
@@ -180,7 +189,7 @@ function DashboardCard() {
   const theme = useTheme();
   const { dashboard } = FEATURES;
   return (
-    <BentoCard row>
+    <BentoCard row order={0}>
       <View style={[styles.fill, { gap: theme.space[3] }]}>
         <Heading level={3} variant="landingTitleLg">
           {dashboard.title}
@@ -270,7 +279,7 @@ function ImportCard() {
   const theme = useTheme();
   const { import: data } = FEATURES;
   return (
-    <BentoCard>
+    <BentoCard order={1}>
       <Heading level={3} variant="title">
         {data.title}
       </Heading>
@@ -378,7 +387,7 @@ function StreakCard() {
   const theme = useTheme();
   const { streak } = FEATURES;
   return (
-    <BentoCard>
+    <BentoCard order={2}>
       <Heading level={3} variant="title">
         {streak.title}
       </Heading>
@@ -412,7 +421,7 @@ function MissingCard() {
   const theme = useTheme();
   const { missing } = FEATURES;
   return (
-    <BentoCard>
+    <BentoCard order={3}>
       <Heading level={3} variant="title">
         {missing.title}
       </Heading>
@@ -449,7 +458,7 @@ function MissingCard() {
 function PixCard() {
   const { pix } = FEATURES;
   return (
-    <BentoCard>
+    <BentoCard order={4}>
       <SoonTag />
       <Heading level={3} variant="title">
         {pix.title}
@@ -515,7 +524,7 @@ function ParentsCard() {
   const { parents } = FEATURES;
   const [color, setColor] = useState<string>(DEMO_SCHOOL.color);
   return (
-    <BentoCard row>
+    <BentoCard row order={5}>
       <View style={[styles.fill, { gap: theme.space[3] }]}>
         <SoonTag />
         <Heading level={3} variant="landingTitleLg">

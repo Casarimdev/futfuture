@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -16,8 +17,9 @@ import { NAV_LINKS, SEO, type SectionId } from './content';
 import { Faq } from './Faq';
 import { FeaturesBento } from './Features';
 import { Hero } from './Hero';
-import { LandingHeader } from './LandingHeader';
-import { Section, SectionRegistryProvider } from './layout';
+import { LandingHeader, headerHeight } from './LandingHeader';
+import { Section, SectionRegistryProvider, useLandingLayout } from './layout';
+import { MobileCta, showMobileCta } from './MobileCta';
 import { HowItWorks } from './HowItWorks';
 import { LandingFooter, PilotCta, ProblemSection, TrustSection } from './Sections';
 import { SportsMarquee } from './SportsMarquee';
@@ -53,6 +55,10 @@ export function Landing() {
   const mainRef = useRef<ComponentRef<typeof View>>(null);
   const positions = useRef<Partial<Record<SectionId, number>>>({});
   const [active, setActive] = useState<SectionId | null>(null);
+  const { narrow } = useLandingLayout();
+  const { height } = useWindowDimensions();
+  const heroEnd = useRef(0);
+  const [ctaVisible, setCtaVisible] = useState(false);
   const contact = useMemo(() => contactAction(readContact()), []);
   // As posições são medidas dentro do <main>, que começa logo abaixo do cabeçalho fixo: rolar até
   // a posição deixa a seção encostada embaixo dele. Folga para marcar a seção um pouco antes.
@@ -74,6 +80,17 @@ export function Landing() {
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const next = activeSection(positions.current, event.nativeEvent.contentOffset.y, slack);
     setActive((current) => (current === next ? current : next));
+    // Posições medidas dentro do <main>: somam a altura do cabeçalho para virar posição na rolagem.
+    const header = headerHeight(theme.size.touch, theme.space[1]);
+    const pilot = positions.current.piloto;
+    const show = showMobileCta(
+      narrow,
+      event.nativeEvent.contentOffset.y,
+      height,
+      heroEnd.current + header,
+      pilot === undefined ? undefined : pilot + header,
+    );
+    setCtaVisible((current) => (current === show ? current : show));
   }
 
   return (
@@ -105,7 +122,9 @@ export function Landing() {
             tabIndex={-1}
             style={styles.noOutline}
           >
-            <Hero onPrimary={() => scrollTo('piloto')} onSecondary={() => scrollTo('como')} />
+            <View onLayout={(event) => (heroEnd.current = event.nativeEvent.layout.height)}>
+              <Hero onPrimary={() => scrollTo('piloto')} onSecondary={() => scrollTo('como')} />
+            </View>
             <SportsMarquee />
             <ProblemSection />
             <Section id="como">
@@ -128,6 +147,7 @@ export function Landing() {
         </SectionRegistryProvider>
         <LandingFooter />
       </ScrollView>
+      <MobileCta visible={ctaVisible} onPress={() => scrollTo('piloto')} />
     </View>
   );
 }
