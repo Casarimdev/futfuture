@@ -19,6 +19,7 @@ import { FormMessage } from '../../auth/FormMessage';
 import { DEFAULT_SCHOOL_TIMEZONE, useAuth } from '../../auth/AuthProvider';
 import { Button, FrameHeader, Screen } from '../../components';
 import { useLayoutMode } from '../../frame/useLayoutMode';
+import { FirstStepsCard, firstStepsDone } from '../../home/FirstStepsCard';
 import { MissingStudentsCard, type MissingRow } from '../../home/MissingStudentsCard';
 import {
   ActiveStudentsCard,
@@ -117,6 +118,16 @@ export default function HomeScreen() {
         )
       : null;
 
+  // Primeiros passos (owner e admin; o coach não cria turma nem aluno): só com os três sabidos.
+  const firstSteps =
+    coreData && history.status === 'ready' && canAddStudents
+      ? {
+          hasClassGroup: coreData.hasAnyClassGroup,
+          hasStudent: coreData.students.length > 0,
+          hasAttendance: history.data.some((item) => item.history.length > 0),
+        }
+      : null;
+
   let summary: ReactNode = null;
   if (coreData && sessionsToday) {
     const active = sessionsToday.filter((session) => !session.cancelled);
@@ -208,6 +219,7 @@ export default function HomeScreen() {
       ) : core.status === 'loading' ? (
         <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando o início" />
       ) : null}
+      {firstSteps && firstStepsDone(firstSteps) < 3 ? <FirstStepsCard steps={firstSteps} /> : null}
       {summary}
       {sessionsToday ? (
         <View style={[wide && styles.row, { gap: theme.space[6] }]}>

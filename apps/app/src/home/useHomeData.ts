@@ -19,6 +19,8 @@ export type Section<T> =
 export interface HomeCore {
   /** Turmas ativas. */
   groups: ClassGroup[];
+  /** A escola já criou alguma turma (mesmo arquivada): primeiro passo feito. */
+  hasAnyClassGroup: boolean;
   students: ActiveStudent[];
   /** Treinos de segunda a domingo da semana de hoje, com o placar da chamada. */
   weekSessions: SessionSummary[];
@@ -63,6 +65,7 @@ export function useHomeData(school: SchoolSummary | null, today: string): HomeDa
       status: 'ready',
       data: {
         groups: groups.data.filter((group) => group.active),
+        hasAnyClassGroup: groups.data.length > 0,
         students: students.data,
         weekSessions: sessions.data,
       },
