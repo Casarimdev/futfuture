@@ -84,4 +84,29 @@ describe('Screen', () => {
     );
     expect(flat('screen-footer').boxShadow).toBe(theme.shadow.sheet);
   });
+
+  it('na web larga, o rodapé fixo alinha com a coluna do conteúdo', async () => {
+    setWidth(1440);
+    await renderWithTheme(
+      <Screen footer={<Text>Salvar</Text>}>
+        <Text>Conteúdo</Text>
+      </Screen>,
+    );
+    for (const key of ['maxWidth', 'paddingHorizontal', 'alignSelf'] as const) {
+      expect(flat('screen-footer-page')[key]).toBe(flat('screen-page')[key]);
+    }
+    expect(flat('screen-footer-column').maxWidth).toBe(flat('screen-column').maxWidth);
+    expect(flat('screen-footer-column').maxWidth).toBe(theme.size.formMax);
+  });
+
+  it('na web larga, rodapé de tela de página usa a largura da página', async () => {
+    setWidth(1440);
+    await renderWithTheme(
+      <Screen width="page" footer={<Text>Salvar</Text>}>
+        <Text>Conteúdo</Text>
+      </Screen>,
+    );
+    expect(flat('screen-footer-page').maxWidth).toBe(theme.size.pageMax + 2 * theme.space[10]);
+    expect(flat('screen-footer-column').maxWidth).toBeUndefined();
+  });
 });
