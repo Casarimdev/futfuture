@@ -45,7 +45,7 @@ beforeEach(() => {
 
 async function openImport() {
   const app = await renderApp('/');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Alunos' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Alunos' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Importar planilha' }));
   await screen.findByRole('header', { name: 'Importar alunos' });
   return app;
