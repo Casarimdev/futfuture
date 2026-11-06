@@ -10,3 +10,6 @@ apps/app/expo-env.d.ts
 # documentação e tokens escritos à mão: não reformatar
 *.md
 design/tokens.json
+
+# referências do desenho (exportadas do canvas): guardar como vieram
+docs/design/landing/
