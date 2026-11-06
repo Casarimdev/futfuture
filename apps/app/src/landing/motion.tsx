@@ -1,4 +1,5 @@
 import {
+  Children,
   createContext,
   useContext,
   useEffect,
@@ -188,4 +189,32 @@ export function useFinePointer(): boolean {
       window.matchMedia('(hover: hover) and (pointer: fine)').matches,
   );
   return fine;
+}
+
+/** Intervalo entre os itens de um grupo que aparece em sequência. */
+export const STAGGER = 90;
+
+/**
+ * Grupo que aparece em sequência ao entrar na tela (rótulo, título, texto...): cada filho sobe
+ * um pouco depois do anterior. Com "reduzir movimento", tudo já visível.
+ */
+export function RevealGroup({
+  children,
+  style,
+  start = 0,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** Atraso do primeiro item (ms). */
+  start?: number;
+}) {
+  return (
+    <View style={style}>
+      {Children.toArray(children).map((child, index) => (
+        <Reveal key={index} delay={start + index * STAGGER}>
+          {child}
+        </Reveal>
+      ))}
+    </View>
+  );
 }

@@ -23,7 +23,7 @@ import {
   sectionSpace,
   useLandingLayout,
 } from './layout';
-import { Reveal } from './motion';
+import { Reveal, RevealGroup } from './motion';
 import { Scoreboard } from './Scoreboard';
 
 /** Quanto cada passo ocupa na rolagem do computador (fração da altura da janela). */
@@ -71,10 +71,10 @@ export function HowItWorks() {
 
   return (
     <Wrap style={{ paddingVertical: sectionSpace(theme, narrow), gap: sectionGap(theme) }}>
-      <Reveal style={{ gap: theme.space[4], maxWidth: theme.size.formMax }}>
+      <RevealGroup style={{ gap: theme.space[4], maxWidth: theme.size.formMax }}>
         <Eyebrow>{HOW_IT_WORKS.eyebrow}</Eyebrow>
         <SectionTitle>{HOW_IT_WORKS.title}</SectionTitle>
-      </Reveal>
+      </RevealGroup>
 
       {scrolly ? (
         <View style={[styles.row, { gap: theme.space[16] }]}>

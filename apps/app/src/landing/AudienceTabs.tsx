@@ -5,7 +5,7 @@ import { Card, Text } from '../components';
 import { focusRing, useFocusVisible, useReducedMotion, useTheme, webTransition } from '../theme';
 import { AUDIENCE, type AudienceKey } from './content';
 import { Eyebrow, Heading, SectionTitle, Wrap, sectionSpace, useLandingLayout } from './layout';
-import { Reveal } from './motion';
+import { RevealGroup } from './motion';
 
 /** Próxima aba pelas setas (com volta nas pontas), Home e End, como pede o padrão de abas. */
 export function nextTab(current: number, key: string, count: number): number | null {
@@ -62,7 +62,7 @@ export function AudienceTabs() {
         gap: theme.space[10] + theme.space[2],
       }}
     >
-      <Reveal style={{ flex: wide ? 0.9 : undefined, gap: theme.space[5] }}>
+      <RevealGroup style={{ flex: wide ? 0.9 : undefined, gap: theme.space[5] }}>
         <Eyebrow>{AUDIENCE.eyebrow}</Eyebrow>
         <SectionTitle>{AUDIENCE.title}</SectionTitle>
         <View
@@ -89,7 +89,7 @@ export function AudienceTabs() {
             />
           ))}
         </View>
-      </Reveal>
+      </RevealGroup>
       <Card
         hoverable={false}
         style={{

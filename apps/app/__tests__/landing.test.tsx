@@ -5,6 +5,7 @@ import { demoScore, studentLabel } from '../src/landing/AttendanceDemo';
 import { DEMO_ATTENDANCE } from '../src/landing/content';
 import { activeSection } from '../src/landing/Landing';
 import { packRows } from '../src/landing/layout';
+import { showMobileCta } from '../src/landing/MobileCta';
 import { countAt } from '../src/landing/Scoreboard';
 import { PilotCta } from '../src/landing/Sections';
 import { clearPendingHref } from '../src/lib/pendingHref';
@@ -313,6 +314,16 @@ describe('regras de layout', () => {
       await screen.findByLabelText('30 segundos para a chamada de uma turma de 15 alunos'),
     ).toBeOnTheScreen();
     expect(screen.getByLabelText('Zero aplicativos para os pais instalarem')).toBeOnTheScreen();
+  });
+
+  it('a barra "Quero ser piloto" do celular aparece depois do hero e some no piloto', () => {
+    // celular, hero até 900, piloto em 5000, tela de 800
+    expect(showMobileCta(true, 100, 800, 900, 5000)).toBe(false);
+    expect(showMobileCta(true, 1200, 800, 900, 5000)).toBe(true);
+    expect(showMobileCta(true, 4300, 800, 900, 5000)).toBe(false);
+    expect(showMobileCta(true, 6000, 800, 900, 5000)).toBe(false);
+    // computador: nunca
+    expect(showMobileCta(false, 1200, 800, 900, 5000)).toBe(false);
   });
 
   it('o menu marca a seção em que a pessoa está', () => {
