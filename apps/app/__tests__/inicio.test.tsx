@@ -354,7 +354,7 @@ describe('Início: sumidos dos treinos', () => {
     await waitFor(() => expect(missingNames()).toEqual(['davi', 'ana']));
     expect(
       screen.getByText(
-        '2 alunos faltaram aos 2 últimos treinos. Uma mensagem agora costuma trazer de volta.',
+        '2 alunos faltaram a 2 ou mais treinos seguidos. Uma mensagem agora costuma trazer de volta.',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByTestId('missing-davi')).toHaveAccessibleName(

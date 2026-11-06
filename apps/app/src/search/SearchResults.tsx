@@ -2,8 +2,9 @@ import { noSearchResultsMessage, type SearchResult } from '@futfuture/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { FormMessage } from '../auth/FormMessage';
-import { Avatar, Text } from '../components';
+// Direto dos arquivos (não do index): o SearchField, que está no index, usa esta lista.
+import { Avatar } from '../components/Avatar';
+import { Text } from '../components/Text';
 import { useTheme, webTransition } from '../theme';
 import type { SearchData } from './searchContext';
 
@@ -40,7 +41,13 @@ export function SearchResults({
   if (data.status === 'loading' || data.status === 'idle') {
     return <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando a busca" />;
   }
-  if (data.status === 'error') return <FormMessage message={data.message} tone="error" />;
+  if (data.status === 'error') {
+    return (
+      <Text color="danger" accessibilityRole="alert">
+        {data.message}
+      </Text>
+    );
+  }
   if (results.length === 0) {
     return (
       <Text color="inkMuted" accessibilityRole="alert">
@@ -95,7 +102,8 @@ function ResultRow({
         (active || hovered || pressed) && { backgroundColor: theme.colors.surface },
       ]}
     >
-      <Avatar name={result.badge} />
+      {/* Turma: "T"; aluno: as iniciais do nome (o Avatar tira as iniciais do texto). */}
+      <Avatar name={result.kind === 'student' ? result.name : result.badge} />
       <View style={styles.fill}>
         <Text variant="bodyStrong">{result.name}</Text>
         {result.detail ? (

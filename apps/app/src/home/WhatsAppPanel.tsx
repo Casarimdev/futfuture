@@ -19,7 +19,7 @@ export interface WhatsAppItem {
   message: (guardianName: string) => string;
 }
 
-interface WhatsAppPanelProps {
+export interface WhatsAppPanelProps {
   visible: boolean;
   onClose: () => void;
   /** O botão que abriu o painel (web larga: o balão aparece colado nele). */

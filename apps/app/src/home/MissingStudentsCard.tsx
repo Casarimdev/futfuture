@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
 import { Button, Card, EmptyState, Skeleton, Text } from '../components';
 import { useTheme } from '../theme';
-import { WhatsAppPanel } from './WhatsAppPanel';
+import { WhatsAppPanel, type WhatsAppPanelProps } from './WhatsAppPanel';
 
 export interface MissingRow {
   id: string;
@@ -22,8 +22,8 @@ type MissingState =
 /** "3 alunos faltaram aos 2 últimos treinos." */
 function missingSummary(count: number): string {
   return count === 1
-    ? `1 aluno faltou aos ${MISSING_THRESHOLD} últimos treinos.`
-    : `${count} alunos faltaram aos ${MISSING_THRESHOLD} últimos treinos.`;
+    ? `1 aluno faltou a ${MISSING_THRESHOLD} ou mais treinos seguidos.`
+    : `${count} alunos faltaram a ${MISSING_THRESHOLD} ou mais treinos seguidos.`;
 }
 
 /**
@@ -36,11 +36,13 @@ export function MissingStudentsCard({
   schoolName,
   canMessage,
   onRetry,
+  loadContacts,
 }: {
   state: MissingState;
   schoolName: string;
   canMessage: boolean;
   onRetry: () => void;
+  loadContacts?: WhatsAppPanelProps['loadContacts'];
 }) {
   const theme = useTheme();
   const anchor = useRef<ComponentRef<typeof View>>(null);
@@ -114,6 +116,7 @@ export function MissingStudentsCard({
             anchorRef={anchor}
             title="Sumidos dos treinos"
             action="Mandar mensagem"
+            loadContacts={loadContacts}
             items={rows.map((row) => ({
               id: row.id,
               name: row.name,

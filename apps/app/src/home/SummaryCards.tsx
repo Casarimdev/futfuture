@@ -13,7 +13,7 @@ import { Card, Money, ProgressBar, Tag, Text, TextLink } from '../components';
 import type { FinanceSummary } from '../finance/financeSummary';
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
-import { WhatsAppPanel } from './WhatsAppPanel';
+import { WhatsAppPanel, type WhatsAppPanelProps } from './WhatsAppPanel';
 
 /** Cartão de resumo: título pequeno em cima e o número grande (docs/design/…-inicio-computador). */
 function SummaryCard({
@@ -190,7 +190,7 @@ export function MissingCountCard({ count }: { count: number | null }) {
         {count === null ? '–' : count}
       </Text>
       <Text variant="caption" color="inkMuted">
-        {`Faltaram aos ${MISSING_THRESHOLD} últimos treinos`}
+        {`Faltaram a ${MISSING_THRESHOLD} ou mais treinos seguidos`}
       </Text>
     </SummaryCard>
   );
@@ -226,9 +226,11 @@ export function ReceivedCard({ finance }: { finance: FinanceSummary }) {
 export function OverdueCard({
   finance,
   schoolName,
+  loadContacts,
 }: {
   finance: FinanceSummary;
   schoolName: string;
+  loadContacts?: WhatsAppPanelProps['loadContacts'];
 }) {
   const anchor = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
@@ -258,6 +260,7 @@ export function OverdueCard({
         anchorRef={anchor}
         title="Mensalidades atrasadas"
         action="Cobrar"
+        loadContacts={loadContacts}
         items={finance.overdue.map((item) => ({
           id: item.studentId,
           name: item.studentName,
