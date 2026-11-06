@@ -93,6 +93,7 @@ Acrescentados em 06/11/2026 para a landing pública (`docs/design/landing/`), co
 | `display-opening` / `display-opening-badge` | Barlow 700, 54 e 64 | Nome e selo "10" na abertura |
 | `radius-xl` / `radius-xxl` | 20 / 28 | Cartões da landing / blocos grandes |
 | `shadow-device`, `shadow-brand-block`, `shadow-badge-glow` | ver `design/tokens.json` | Celular do hero, bloco azul, selo da abertura |
+| `shadow-float` | brilho fino em cima + sombra em camadas | Cartões que flutuam sobre o hero (Pix, sequência) |
 | `motion-marquee`, `-float`, `-toast`, `-reveal` | 28 s, 6 s, 9 s, 1 s | Faixa, flutuação, aviso do Pix, entrada das seções |
 | `motion-opening` / `motion-opening-short` | 3 s / 1,2 s | Abertura completa / curta |
 | `motion-pitch-draw` / `motion-sweep` | 1,6 s / 14 s | Linhas do campo do hero se desenhando / luz no gramado (só web larga) |

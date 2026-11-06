@@ -1,18 +1,13 @@
-import { ArrowRight, Check, Flame } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { ArrowRight, Check, Pause, Play } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, PulseDot, Text } from '../components';
-import { useReducedMotion, useTheme } from '../theme';
-import { AttendanceDemo, DEVICE } from './AttendanceDemo';
-import { DEMO_ATTENDANCE, HERO, HERO_STREAK, HERO_TOAST } from './content';
+import { focusRing, useFocusVisible, useReducedMotion, useTheme, webTransition } from '../theme';
+import { HERO } from './content';
 import { HeroPitch } from './HeroPitch';
+import { HeroStage } from './HeroStage';
 import { Heading, Wrap, useLandingLayout } from './layout';
-import { Float } from './motion';
-
-// Medidas da composição do hero (ilustração): altura da área do celular no computador e
-// largura do cartão da sequência, iguais ao desenho.
-const STAGE_MIN_HEIGHT = 640;
-const STREAK_CARD_WIDTH = 230;
+import { useFinePointer } from './motion';
 
 interface HeroProps {
   onPrimary: () => void;
@@ -22,6 +17,13 @@ interface HeroProps {
 export function Hero({ onPrimary, onSecondary }: HeroProps) {
   const theme = useTheme();
   const { wide, narrow } = useLandingLayout();
+  const reducedMotion = useReducedMotion();
+  const finePointer = useFinePointer();
+  // Movimento só na web larga com mouse: no celular e em tela de toque, tudo parado (leve num
+  // Android simples). Mais de 5 s de movimento pede pausa: o botão no canto do hero.
+  const canMove = wide && finePointer && !reducedMotion;
+  const [paused, setPaused] = useState(false);
+  const looping = canMove && !paused;
   return (
     <View
       style={{
@@ -31,7 +33,7 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
         borderBottomColor: theme.colors.frameDivider,
       }}
     >
-      <HeroPitch sweep={wide} paused={false} />
+      <HeroPitch sweep={canMove} paused={paused} />
       <Wrap
         style={{
           flexDirection: wide ? 'row' : 'column',
@@ -113,170 +115,54 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
           </View>
         </View>
 
-        <View
-          style={{
-            flex: wide ? 0.95 : undefined,
-            alignItems: 'center',
-            minHeight: wide ? STAGE_MIN_HEIGHT : undefined,
-            paddingTop: theme.space[10] + theme.space[2],
-            paddingBottom: theme.space[8],
-          }}
-        >
-          <Float style={styles.device}>
-            <AttendanceDemo />
-          </Float>
-          <View style={styles.toastSpot}>
-            <PixToast />
-          </View>
-          <Float
-            delay={theme.motion.float / 3}
-            style={[
-              styles.streakSpot,
-              { bottom: theme.space[16] + theme.space[1] + theme.space[1] / 2 },
-              narrow ? { right: 0 } : { right: -theme.space[2] },
-            ]}
-          >
-            <StreakCard />
-          </Float>
-          <Text
-            variant="caption"
-            color="onFrameSubtle"
-            style={[styles.tryIt, { bottom: 0 }]}
-            numberOfLines={1}
-          >
-            {DEMO_ATTENDANCE.tryIt}
-          </Text>
-        </View>
+        <HeroStage looping={looping} tilt={canMove} wide={wide} narrow={narrow} />
       </Wrap>
+      {canMove ? <PauseButton paused={paused} onToggle={() => setPaused((p) => !p)} /> : null}
     </View>
   );
 }
 
-/** Aviso "Pix recebido" que entra, fica e sai em loop. Com "reduzir movimento", fica parado. */
-function PixToast() {
+/** Pausa e retoma as animações do hero (campo, celular flutuando, aviso do Pix). */
+function PauseButton({ paused, onToggle }: { paused: boolean; onToggle: () => void }) {
   const theme = useTheme();
-  const reducedMotion = useReducedMotion();
-  const [shown] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
-
-  useEffect(() => {
-    if (reducedMotion) {
-      shown.setValue(1);
-      return;
-    }
-    // 9 s: entra aos 8%, fica até 62%, sai até 70% (como o desenho).
-    const total = theme.motion.toast;
-    const native = Platform.OS !== 'web';
-    const ease = Easing.out(Easing.cubic);
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(total * 0.08),
-        Animated.timing(shown, {
-          toValue: 1,
-          duration: total * 0.06,
-          easing: ease,
-          useNativeDriver: native,
-        }),
-        Animated.delay(total * 0.48),
-        Animated.timing(shown, {
-          toValue: 0,
-          duration: total * 0.08,
-          easing: ease,
-          useNativeDriver: native,
-        }),
-        Animated.delay(total * 0.3),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reducedMotion, shown, theme.motion.toast]);
-
+  const { focusVisible, onFocus, onBlur } = useFocusVisible();
+  const [hovered, setHovered] = useState(false);
+  const Icon = paused ? Play : Pause;
   return (
-    <Animated.View
-      testID="pix-toast"
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={paused ? 'Retomar animações' : 'Pausar animações'}
+      onPress={onToggle}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      testID="hero-pause"
       style={[
-        styles.row,
+        styles.center,
+        styles.pause,
         {
-          gap: theme.space[3],
-          paddingVertical: theme.space[3],
-          paddingHorizontal: theme.space[4],
-          borderRadius: theme.radius.lg,
-          backgroundColor: theme.colors.surfaceRaised,
-          boxShadow: theme.shadow.popover,
-          opacity: shown,
-          transform: [
-            {
-              translateY: shown.interpolate({
-                inputRange: [0, 1],
-                outputRange: [theme.space[4], 0],
-              }),
-            },
-            { scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
-          ],
+          right: theme.space[6],
+          bottom: theme.space[6],
+          width: theme.size.touch,
+          height: theme.size.touch,
+          borderRadius: theme.radius.pill,
+          borderWidth: theme.line.border,
+          borderColor: theme.colors.frameLine,
+          backgroundColor: hovered ? theme.colors.frameLine : theme.colors.frameRaised,
         },
+        focusRing(theme, focusVisible),
+        focusVisible && { outlineColor: theme.colors.frameAccent },
+        webTransition('background-color', theme.motion.hover),
       ]}
     >
-      <View
-        style={[
-          styles.center,
-          {
-            width: theme.size.touch - theme.space[1] - theme.space[1] / 2,
-            height: theme.size.touch - theme.space[1] - theme.space[1] / 2,
-            borderRadius: theme.radius.md,
-            backgroundColor: theme.colors.successTint,
-          },
-        ]}
-      >
-        <Check
-          aria-hidden
-          color={theme.colors.success}
-          size={theme.space[5]}
-          strokeWidth={theme.line.icon + 1}
-        />
-      </View>
-      <View>
-        <Text variant="label" bold>
-          {HERO_TOAST.title}
-        </Text>
-        <Text variant="caption" color="inkMuted">
-          {HERO_TOAST.detail}
-        </Text>
-      </View>
-    </Animated.View>
-  );
-}
-
-function StreakCard() {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        width: STREAK_CARD_WIDTH,
-        padding: theme.space[4],
-        borderRadius: theme.radius.lg + theme.space[1] / 2,
-        backgroundColor: theme.colors.surfaceRaised,
-        boxShadow: theme.shadow.popover,
-        gap: theme.space[1] + theme.space[1] / 2,
-      }}
-    >
-      <Text variant="caption" bold color="inkMuted">
-        {HERO_STREAK.title}
-      </Text>
-      <View style={[styles.row, { gap: theme.space[2] }]}>
-        <Flame
-          aria-hidden
-          color={theme.colors.streak}
-          fill={theme.colors.streak}
-          size={theme.space[6] + theme.space[1]}
-          strokeWidth={theme.line.icon - 0.5}
-        />
-        <Text variant="displayLg" color="streakText">
-          {HERO_STREAK.count} treinos
-        </Text>
-      </View>
-      <Text variant="caption" color="inkMuted">
-        {HERO_STREAK.detail}
-      </Text>
-    </View>
+      <Icon
+        aria-hidden
+        color={theme.colors.onFrame}
+        size={theme.space[4]}
+        strokeWidth={theme.line.icon}
+      />
+    </Pressable>
   );
 }
 
@@ -287,8 +173,5 @@ const styles = StyleSheet.create({
   // No celular, as chamadas ocupam a largura toda (alvo grande para o polegar).
   column: { flexDirection: 'column', alignItems: 'stretch' },
   center: { alignItems: 'center', justifyContent: 'center' },
-  device: { zIndex: 2, maxWidth: DEVICE.width },
-  toastSpot: { position: 'absolute', top: 0, left: 0, zIndex: 3 },
-  streakSpot: { position: 'absolute', zIndex: 3 },
-  tryIt: { position: 'absolute', alignSelf: 'center' },
+  pause: { position: 'absolute', zIndex: 4 },
 });

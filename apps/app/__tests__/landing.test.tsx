@@ -206,6 +206,43 @@ describe('movimento', () => {
   });
 });
 
+describe('hero com mouse (web larga)', () => {
+  it('mostra o botão de pausa e alterna entre pausar e retomar', async () => {
+    jest.useFakeTimers();
+    try {
+      motionPrefs.reduced = false;
+      onWeb();
+      jest.replaceProperty(globalThis, 'window', {
+        ...globalThis.window,
+        matchMedia: () => ({ matches: true }),
+      } as unknown as Window & typeof globalThis);
+      // O módulo de verdade (o `import * as` do teste seria uma cópia, que o app não usa).
+      jest
+        .spyOn(
+          jest.requireActual<typeof import('react-native')>('react-native'),
+          'useWindowDimensions',
+        )
+        .mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
+      const app = await renderApp('/');
+      const pause = await screen.findByTestId('hero-pause');
+
+      expect(pause).toHaveAccessibleName('Pausar animações');
+      await fireEvent.press(pause);
+      expect(screen.getByTestId('hero-pause')).toHaveAccessibleName('Retomar animações');
+      app.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('em tela de toque (sem mouse), sem botão de pausa: nada fica em loop no hero', async () => {
+    onWeb();
+    await renderApp('/');
+    await screen.findByTestId('landing');
+    expect(screen.queryByTestId('hero-pause')).toBeNull();
+  });
+});
+
 describe('regras de layout', () => {
   it('a grade arruma os itens em linhas como no CSS', () => {
     const item = (key: string, span = 1) => ({ key, span, node: null });

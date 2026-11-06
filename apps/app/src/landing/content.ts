@@ -40,6 +40,7 @@ export const DEMO_ATTENDANCE = {
   date: 'CHAMADA · QUI, 6 NOV',
   classGroup: 'Sub-9 manhã',
   time: '8h às 9h',
+  live: 'AO VIVO',
   hint: 'Toque no aluno que faltou',
   save: 'Salvar chamada',
   tryIt: 'Experimente: toque nos alunos',

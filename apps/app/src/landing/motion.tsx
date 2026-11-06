@@ -143,14 +143,17 @@ export function useLoopValue(duration: number, { delay = 0, paused = false } = {
 export function Float({
   children,
   delay = 0,
+  paused = false,
   style,
 }: {
   children: ReactNode;
   delay?: number;
+  /** Parado (pausa do hero, celular ou tela de toque). */
+  paused?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
-  const value = useLoopValue(theme.motion.float, { delay });
+  const value = useLoopValue(theme.motion.float, { delay, paused });
   return (
     <Animated.View
       style={[
@@ -170,4 +173,19 @@ export function Float({
       {children}
     </Animated.View>
   );
+}
+
+/**
+ * Mouse ou trackpad (web): só aí entram a inclinação do celular e o brilho que segue o cursor.
+ * Em tela de toque e no app, falso.
+ */
+export function useFinePointer(): boolean {
+  const [fine] = useState(
+    () =>
+      Platform.OS === 'web' &&
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches,
+  );
+  return fine;
 }
