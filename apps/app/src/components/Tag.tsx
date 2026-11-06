@@ -51,7 +51,7 @@ export function Tag({ label, tone = 'neutral', Icon, testID }: TagProps) {
       {Icon ? (
         <Icon color={theme.colors[color]} size={iconSize} strokeWidth={theme.line.icon} />
       ) : null}
-      <Text variant="label" color={color}>
+      <Text variant="label" color={color} style={styles.label}>
         {label}
       </Text>
     </View>
@@ -99,5 +99,7 @@ function PulseDot() {
 }
 
 const styles = StyleSheet.create({
-  tag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' },
+  // Nunca vaza do cartão: no máximo a largura dele, e o texto encolhe (quebra) dentro.
+  tag: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%' },
+  label: { flexShrink: 1 },
 });

@@ -11,6 +11,7 @@ import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card, Money, ProgressBar, Tag, Text, TextLink } from '../components';
 import type { FinanceSummary } from '../finance/financeSummary';
+import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
 import { WhatsAppPanel } from './WhatsAppPanel';
 
@@ -32,8 +33,9 @@ function SummaryCard({
   const theme = useTheme();
   return (
     <Card style={styles.fill} testID={testID}>
-      <View style={[styles.titleRow, { gap: theme.space[2] }]}>
-        <Text variant="label" color="inkMuted" style={styles.fill}>
+      {/* O título nunca some: se o selo não couber ao lado, ele desce para a linha de baixo. */}
+      <View testID="summary-title-row" style={[styles.titleWrap, { gap: theme.space[2] }]}>
+        <Text variant="label" color="inkMuted" style={styles.title}>
           {title}
         </Text>
         {demo ? <Tag label="Demonstração" Icon={FlaskConical} testID="demo-tag" /> : null}
@@ -85,6 +87,9 @@ export function ActiveStudentsCard({
 
 export function WeekPresenceCard({ week, today }: { week: WeekPresence; today: string }) {
   const theme = useTheme();
+  // No celular, uma letra por dia (S T Q Q S S D) para não quebrar; o leitor de tela ouve o
+  // resumo do cartão com os nomes completos.
+  const wide = useLayoutMode() === 'wide';
   const barMax = theme.space[8];
   const spoken = week.days
     .filter((day) => day.total > 0)
@@ -122,8 +127,13 @@ export function WeekPresenceCard({ week, today }: { week: WeekPresence; today: s
                   }}
                 />
               </View>
-              <Text variant="micro" color={isToday ? 'ink' : 'inkMuted'} bold={isToday}>
-                {day.label}
+              <Text
+                variant="micro"
+                color={isToday ? 'ink' : 'inkMuted'}
+                bold={isToday}
+                numberOfLines={1}
+              >
+                {wide ? day.label : day.label.charAt(0)}
               </Text>
             </View>
           );
@@ -188,6 +198,7 @@ export function MissingCountCard({ count }: { count: number | null }) {
 
 export function ReceivedCard({ finance }: { finance: FinanceSummary }) {
   const theme = useTheme();
+  const wide = useLayoutMode() === 'wide';
   const paid = finance.paidCount === 1 ? '1 pago' : `${finance.paidCount} pagos`;
   const pending = finance.pendingCount === 1 ? '1 pendente' : `${finance.pendingCount} pendentes`;
   return (
@@ -196,7 +207,7 @@ export function ReceivedCard({ finance }: { finance: FinanceSummary }) {
       demo={finance.demo}
       testID="card-received"
     >
-      <Money cents={finance.receivedCents} variant="displayXl" />
+      <Money cents={finance.receivedCents} variant={wide ? 'displayXl' : 'displayLg'} singleLine />
       <ProgressBar
         tone="success"
         value={finance.expectedCents > 0 ? finance.receivedCents / finance.expectedCents : 0}
@@ -268,6 +279,8 @@ export function OverdueCard({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
+  titleWrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  title: { flexShrink: 1 },
   baseline: { flexDirection: 'row', alignItems: 'baseline' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   bars: { flexDirection: 'row', alignItems: 'flex-end' },
