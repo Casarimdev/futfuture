@@ -108,6 +108,7 @@ pnpm supabase db push --remote --include-seed   # carrega o supabase/seed.sql (d
 pnpm db:test          # testes de RLS em supabase/tests contra o projeto de dev (lê o .env; fora do CI)
 pnpm supabase ...     # Supabase CLI do projeto (ex.: pnpm supabase link --project-ref <id>)
 pnpm --filter @futfuture/app theme:generate   # regenera apps/app/src/theme/tokens.ts depois de mudar o design/tokens.json
+# Dados de demonstração (só dev): supabase/demo/demo-seed.sql e demo-clear.sql, rodados à mão no SQL Editor; ver supabase/demo/README.md
 ```
 
 Para rodar um pacote só: `pnpm --filter @futfuture/api test` (ou `@futfuture/app`, `@futfuture/shared`). No celular, rode `pnpm --filter @futfuture/app start` e leia o QR Code com o Expo Go. O catálogo de componentes fica em `/dev/componentes` e as telas com dados fictícios, sem login, em `/dev/telas` (moldura de celular 390 × 844 ou de computador 1440 × 900, para conferir quebra de linha e sobreposição); as duas só em desenvolvimento.
