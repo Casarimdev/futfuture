@@ -93,18 +93,41 @@ describe('searchSchool', () => {
     expect(searchSchool('carla', { students, classGroups }).map((r) => r.id)).toEqual(['joao']);
   });
 
-  it('ordem: começa com, palavra começa com, contém; turma antes de aluno no empate', () => {
-    const many = [
-      student({ id: 'a', name: 'Bruno Sousa' }), // palavra começa
-      student({ id: 'b', name: 'Sofia Lima' }), // começa
-      student({ id: 'c', name: 'Pedro Marsoares' }), // contém
+  it('pelo começo da palavra, não por trecho: "Ana" acha "Ana Clara", não "Juliana" nem "Adriana"', () => {
+    const people = [
+      student({ id: 'clara', name: 'Ana Clara Souza' }),
+      student({ id: 'juliana', name: 'Juliana Rocha' }),
+      student({ id: 'adriana', name: 'Adriana Lima' }),
+      student({ id: 'lima', name: 'Pedro Ana Lima' }),
+    ];
+    expect(searchSchool('Ana', { students: people, classGroups: [] }).map((r) => r.id)).toEqual([
+      'clara',
+      'lima',
+    ]);
+    expect(searchSchool('ana cl', { students: people, classGroups: [] }).map((r) => r.id)).toEqual([
+      'clara',
+    ]);
+    // Responsável também pelo começo da palavra.
+    const byGuardian = [student({ id: 'x', name: 'Bruno', guardianName: 'Mariana Alves' })];
+    expect(searchSchool('ana', { students: byGuardian, classGroups: [] })).toEqual([]);
+  });
+
+  it('palavra começa depois de hífen: "9" acha "Sub-9"', () => {
+    expect(searchSchool('9', { students: [], classGroups }).map((r) => r.id)).toEqual(['sub9']);
+  });
+
+  it('ordem: alunos pelo nome, depois turmas, depois alunos só pelo responsável', () => {
+    const people = [
+      student({ id: 'resp', name: 'Bruno Alves', guardianName: 'Sofia Alves' }),
+      student({ id: 'palavra', name: 'Pedro Sousa' }),
+      student({ id: 'comeca', name: 'Sofia Lima' }),
     ];
     const groups = [{ ...classGroups[0]!, id: 'g', name: 'Sociedade Sub-11' }];
-    expect(searchSchool('so', { students: many, classGroups: groups }).map((r) => r.id)).toEqual([
+    expect(searchSchool('so', { students: people, classGroups: groups }).map((r) => r.id)).toEqual([
+      'comeca',
+      'palavra',
       'g',
-      'b',
-      'a',
-      'c',
+      'resp',
     ]);
   });
 

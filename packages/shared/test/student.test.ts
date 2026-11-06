@@ -221,6 +221,19 @@ describe('busca, filtro e ordem', () => {
     ]);
   });
 
+  it('pelo começo das palavras, não por trecho', () => {
+    // "ouza" está dentro de "Souza", mas nenhuma palavra começa com ele.
+    expect(ids(filterStudents(students, { query: 'ouza', filter: STUDENT_FILTER_ALL }))).toEqual(
+      [],
+    );
+    expect(ids(filterStudents(students, { query: 'souza', filter: STUDENT_FILTER_ALL }))).toEqual([
+      '2',
+    ]);
+    expect(ids(filterStudents(students, { query: 'ana s', filter: STUDENT_FILTER_ALL }))).toEqual([
+      '2',
+    ]);
+  });
+
   it('filtra por turma (o aluno em duas turmas aparece nas duas) e por sem turma', () => {
     expect(ids(filterStudents(students, { query: '', filter: 'a' }))).toEqual(['1', '2']);
     expect(ids(filterStudents(students, { query: '', filter: 'b' }))).toEqual(['2', '4']);

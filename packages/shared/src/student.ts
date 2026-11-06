@@ -184,6 +184,29 @@ export function normalizeForSearch(value: string): string {
     .trim();
 }
 
+/**
+ * Quão bem `text` casa com a busca, pelo começo das palavras (sem acento nem maiúsculas):
+ * 0 o texto começa com ela, 1 alguma palavra começa com ela, `null` não casa. "Ana" acha
+ * "Ana Clara" e "Lima Ana", nunca "Juliana" nem "Adriana". Palavra também começa depois de
+ * hífen ("9" acha "Sub-9").
+ */
+export function wordStartScore(text: string, query: string): 0 | 1 | null {
+  const needle = normalizeForSearch(query);
+  if (needle === '') return 0;
+  const normalized = normalizeForSearch(text);
+  if (normalized.startsWith(needle)) return 0;
+  for (let index = 1; index < normalized.length; index++) {
+    const before = normalized[index - 1];
+    if ((before === ' ' || before === '-') && normalized.startsWith(needle, index)) return 1;
+  }
+  return null;
+}
+
+/** `text` tem uma palavra que começa com a busca? (ver `wordStartScore`) */
+export function matchesWordStart(text: string, query: string): boolean {
+  return wordStartScore(text, query) !== null;
+}
+
 /** Filtro da lista: todos, só quem está sem turma, ou o id de uma turma. */
 export const STUDENT_FILTER_ALL = 'all';
 export const STUDENT_FILTER_NONE = 'none';
@@ -197,7 +220,7 @@ export interface FilterableStudent {
   classGroupIds: readonly string[];
 }
 
-/** Acha pelo nome do aluno ou do responsável e aplica o filtro de turma. */
+/** Acha pelo começo das palavras do nome do aluno ou do responsável e aplica o filtro de turma. */
 export function filterStudents<T extends FilterableStudent>(
   students: readonly T[],
   { query, filter }: { query: string; filter: StudentFilter },
@@ -214,8 +237,8 @@ export function filterStudents<T extends FilterableStudent>(
     }
     if (needle === '') return true;
     return (
-      normalizeForSearch(student.name).includes(needle) ||
-      (student.guardianName !== null && normalizeForSearch(student.guardianName).includes(needle))
+      matchesWordStart(student.name, needle) ||
+      (student.guardianName !== null && matchesWordStart(student.guardianName, needle))
     );
   });
 }

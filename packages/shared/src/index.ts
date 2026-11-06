@@ -77,6 +77,8 @@ export {
   studentSchema,
   studentEditSchema,
   normalizeForSearch,
+  wordStartScore,
+  matchesWordStart,
   STUDENT_FILTER_ALL,
   STUDENT_FILTER_NONE,
   filterStudents,
