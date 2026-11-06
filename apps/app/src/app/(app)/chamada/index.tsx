@@ -14,7 +14,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Button, Card, FilterChips, ListRow, Screen, Text, TopBar } from '../../../components';
+import { Button, Card, FilterChips, ListRow, Screen, Text, FrameHeader } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { FormMessage } from '../../../auth/FormMessage';
 import { useAttendanceQueue } from '../../../attendance/AttendanceQueueProvider';
@@ -100,11 +100,11 @@ export default function AttendanceHomeScreen() {
     void fetchAll();
   }
 
-  const header = <TopBar title="Chamada" />;
+  const header = <FrameHeader back={false} title="Chamada" />;
 
   if (load.status !== 'ready' || !today) {
     return (
-      <Screen header={header}>
+      <Screen width="page" top={header}>
         {load.status === 'error' ? (
           <>
             <FormMessage message={load.message} tone="error" />
@@ -163,7 +163,7 @@ export default function AttendanceHomeScreen() {
   }
 
   return (
-    <Screen header={header}>
+    <Screen width="page" top={header}>
       {notices.map((notice) => (
         <Card key={notice.id}>
           <Text color="danger" accessibilityRole="alert">

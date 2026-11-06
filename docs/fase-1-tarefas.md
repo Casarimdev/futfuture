@@ -65,7 +65,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
 | 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | a fazer |
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
-| 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | a fazer |
+| 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | feita |
 | 23 | Sequência de presença e "sumidos dos treinos" | 15 | feita |
 | 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | a fazer |
 | 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
@@ -379,6 +379,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - `docs/design-system.md` atualizado: a regra "sem sombras" sai; aponta para `docs/design-direcao-a.md`.
 
 **Pronto quando:** na web em tela larga, o app tem menu lateral e topo como no canvas; no celular, topo escuro e ação fixa no rodapé; contraste 4,5:1 ou mais em tudo; testes de componente cobrem os estados novos.
+
+**Feito (05/11/2026):** tokens de moldura, sombras e movimento; `Card`, `Button` (variantes sobre o frame), `ListRow` e selos revistos, sempre com "reduzir movimento"; anel de foco só pelo teclado; menu lateral com cartão da escola (sair pelo cartão) e barra inferior nas telas raiz; `FrameHeader` em todas as telas, com busca (só visual) e sininho com balão; listas de alunos e turmas em colunas na web larga (sem "Responsável" para o coach); telas de entrada no `AuthFrame`; `TopBar` removida. **Ficou de fora:** o botão de salvar dos formulários (nova/editar turma, novo aluno, aluno) continua no fim do formulário, não fixo no rodapé do celular (o estado do envio vive dentro do `ClassGroupForm`/`StudentForm`; mover pede reestruturar os dois); a saudação não tem o nome do dono (o cadastro não guarda nome); link direto ainda cai no início (tarefa 21).
 
 ## 23. Sequência de presença e "sumidos dos treinos"
 

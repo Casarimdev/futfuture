@@ -2,9 +2,10 @@ import { formatSchedule, sortByName } from '@futfuture/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { Button, Screen, Text, TopBar, type ChoiceOption } from '../../../components';
+import { Button, Screen, Text, FrameHeader, type ChoiceOption } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { FormMessage } from '../../../auth/FormMessage';
+import { useStudentCount } from '../../../frame/StudentCountProvider';
 import { listClassGroups } from '../../../classGroups/api';
 import { backTo } from '../../../lib/backTo';
 import { createStudent } from '../../../students/api';
@@ -18,6 +19,7 @@ type Load =
 
 export default function NewStudentScreen() {
   const router = useRouter();
+  const { refreshStudentCount } = useStudentCount();
   const theme = useTheme();
   const { school } = useAuth();
   const schoolId = school?.id;
@@ -89,6 +91,7 @@ export default function NewStudentScreen() {
         onSubmit={async (data) => {
           const { error } = await createStudent(schoolId, data);
           if (error) return error;
+          refreshStudentCount();
           backTo(router, '/alunos');
           return null;
         }}
@@ -96,5 +99,5 @@ export default function NewStudentScreen() {
     );
   }
 
-  return <Screen header={<TopBar title="Novo aluno" fallbackHref="/alunos" />}>{content}</Screen>;
+  return <Screen top={<FrameHeader title="Novo aluno" fallbackHref="/alunos" />}>{content}</Screen>;
 }

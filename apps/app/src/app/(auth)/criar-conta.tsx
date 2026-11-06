@@ -7,7 +7,8 @@ import {
 } from '@futfuture/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Button, Screen, Text, TextField } from '../../components';
+import { Button, Text, TextField } from '../../components';
+import { AuthFrame } from '../../frame/AuthFrame';
 import { FormMessage } from '../../auth/FormMessage';
 import { supabase } from '../../lib/supabase';
 
@@ -44,11 +45,10 @@ export default function SignUpScreen() {
   }
 
   return (
-    <Screen>
-      <Text variant="displayLg" color="brand" accessibilityRole="header">
-        FUTFuture
+    <AuthFrame>
+      <Text variant="title" accessibilityRole="header">
+        Criar conta
       </Text>
-      <Text variant="title">Criar conta</Text>
       <Text color="inkMuted">Use o e-mail que você mais confere.</Text>
       <TextField
         label="E-mail"
@@ -74,6 +74,6 @@ export default function SignUpScreen() {
       <FormMessage message={formError} tone="error" />
       <Button label="Criar conta" onPress={handleSubmit} loading={loading} />
       <Button label="Já tenho conta" variant="secondary" onPress={() => router.back()} />
-    </Screen>
+    </AuthFrame>
   );
 }

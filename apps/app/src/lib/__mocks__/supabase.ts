@@ -14,7 +14,7 @@ let currentSession: Session | null = null;
 type MemberRow = {
   school_id: string;
   role?: 'owner' | 'admin' | 'coach';
-  schools: { id: string; name: string } | null;
+  schools: { id: string; name: string; city?: string | null } | null;
 };
 
 let memberRows: MemberRow[] = [];
@@ -50,7 +50,7 @@ export function mockSetMemberRows(rows: MemberRow[]) {
 
 /** O usuário é membro desta escola (atalho para mockSetMemberRows), como owner por padrão. */
 export function mockSetSchool(
-  school: { id: string; name: string } | null,
+  school: { id: string; name: string; city?: string | null } | null,
   role: 'owner' | 'admin' | 'coach' = 'owner',
 ) {
   memberRows = school ? [{ school_id: school.id, role, schools: school }] : [];
@@ -396,6 +396,8 @@ function runStudentTables(
       });
       return { data: null, error: null, status: 204 };
     }
+    if (head)
+      return { data: null, count: students.filter(matches).length, error: null, status: 200 };
     return { data: students.filter(matches).map(studentWithEmbeds), error: null, status: 200 };
   }
   if (table === 'guardians') {

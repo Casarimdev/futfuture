@@ -1,14 +1,39 @@
+import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, type ViewStyle } from 'react-native';
-import { focusRing, useTheme, type Theme } from '../theme';
+import {
+  ActivityIndicator,
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  type ViewStyle,
+} from 'react-native';
+import {
+  focusRing,
+  useFocusVisible,
+  useReducedMotion,
+  useTheme,
+  webTransition,
+  type ColorName,
+  type Theme,
+} from '../theme';
 import { Text } from './Text';
+
+/**
+ * - `primary`: um por tela, em `brand`.
+ * - `secondary`: as outras ações, sobre `surface`.
+ * - `primaryOnFrame`: a ação principal no topo escuro, em `brand-bright` com sombra.
+ * - `ghostOnFrame`: as outras ações no topo escuro, com borda `frame-line`.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'primaryOnFrame' | 'ghostOnFrame';
 
 interface ButtonProps {
   /** Diz o que acontece: "Cobrar", "Salvar chamada". Nunca "OK". */
   label: string;
   onPress: () => void;
-  /** `primary`: um por tela. `secondary`: as outras ações. */
-  variant?: 'primary' | 'secondary';
+  variant?: ButtonVariant;
+  /** Ícone à esquerda do texto (ex.: o "+" de "Novo aluno"). */
+  Icon?: LucideIcon;
   disabled?: boolean;
   loading?: boolean;
   /**
@@ -21,37 +46,82 @@ interface ButtonProps {
 
 /** O design system não define a cor do botão desabilitado; ele fica com metade da opacidade. */
 const DISABLED_OPACITY = 0.5;
+/** Toque em botão: encolhe para 97% (docs/design-direcao-a.md, Movimento). */
+export const PRESSED_SCALE = 0.97;
+/** Anel do hover no botão principal (web). */
+const HOVER_RING_WIDTH = 4;
 
 interface ButtonState {
-  variant: 'primary' | 'secondary';
+  variant: ButtonVariant;
   pressed: boolean;
   disabled: boolean;
   focused: boolean;
+  hovered?: boolean;
+}
+
+const textColors: Record<ButtonVariant, ColorName> = {
+  primary: 'onBrand',
+  secondary: 'ink',
+  primaryOnFrame: 'onBrand',
+  ghostOnFrame: 'onFrame',
+};
+
+function isPrimary(variant: ButtonVariant) {
+  return variant === 'primary' || variant === 'primaryOnFrame';
 }
 
 /** Estilo do botão em cada estado. Separado do componente para os estados serem testáveis. */
 export function buttonStyle(
   theme: Theme,
-  { variant, pressed, disabled, focused }: ButtonState,
+  { variant, pressed, disabled, focused, hovered = false }: ButtonState,
 ): ViewStyle {
-  const primary = variant === 'primary';
+  const { colors } = theme;
+  const shadows: string[] = [];
+  if (variant === 'primaryOnFrame') shadows.push(theme.shadow.buttonBrand);
+  if (isPrimary(variant) && hovered && !disabled) {
+    shadows.push(`0 0 0 ${HOVER_RING_WIDTH}px ${colors.brandRing}`);
+  }
+
+  let look: ViewStyle;
+  switch (variant) {
+    case 'primary':
+      look = {
+        backgroundColor: pressed ? colors.brandStrong : colors.brand,
+        opacity: pressed ? theme.pressedOpacity : 1,
+      };
+      break;
+    case 'primaryOnFrame':
+      look = { backgroundColor: pressed ? colors.brand : colors.brandBright };
+      break;
+    case 'ghostOnFrame':
+      look = {
+        backgroundColor: pressed || hovered ? colors.frameLine : 'transparent',
+        borderWidth: theme.line.border,
+        borderColor: colors.frameLine,
+      };
+      break;
+    default:
+      look = {
+        backgroundColor: pressed || hovered ? colors.surface : colors.surfaceRaised,
+        borderWidth: theme.line.border,
+        borderColor: colors.borderStrong,
+      };
+  }
+
+  const onFrame = variant === 'primaryOnFrame' || variant === 'ghostOnFrame';
   return {
     ...styles.base,
-    minHeight: primary ? theme.size.button : theme.size.touch,
+    minHeight: variant === 'primary' ? theme.size.button : theme.size.touch,
     paddingHorizontal: theme.space[4],
+    gap: theme.space[2],
     borderRadius: theme.radius.md,
-    ...(primary
-      ? {
-          backgroundColor: pressed ? theme.colors.brandStrong : theme.colors.brand,
-          opacity: pressed ? theme.pressedOpacity : 1,
-        }
-      : {
-          backgroundColor: pressed ? theme.colors.surface : theme.colors.surfaceRaised,
-          borderWidth: theme.line.border,
-          borderColor: theme.colors.borderStrong,
-        }),
+    ...look,
+    ...(shadows.length > 0 ? { boxShadow: shadows.join(', ') } : null),
     ...(disabled ? { opacity: DISABLED_OPACITY } : null),
     ...focusRing(theme, focused),
+    // Sobre o frame, o anel de foco usa frame-accent (o focus azul some no escuro).
+    ...(focused && onFrame ? { outlineColor: colors.frameAccent } : null),
+    ...webTransition('background-color, box-shadow', theme.motion.hover),
   };
 }
 
@@ -59,40 +129,74 @@ export function Button({
   label,
   onPress,
   variant = 'primary',
+  Icon,
   disabled = false,
   loading = false,
   accessibilityLabel,
   testID,
 }: ButtonProps) {
   const theme = useTheme();
-  const [focused, setFocused] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const { focusVisible, onFocus, onBlur } = useFocusVisible();
+  const [hovered, setHovered] = useState(false);
+  // Valor animado criado uma vez (useState em vez de useRef: é lido no render).
+  const [scale] = useState(() => new Animated.Value(1));
   const inactive = disabled || loading;
-  const primary = variant === 'primary';
-  const textColor = primary ? 'onBrand' : 'ink';
+  const textColor = textColors[variant];
+
+  function animateScale(to: number) {
+    if (reducedMotion) return;
+    Animated.timing(scale, {
+      toValue: to,
+      duration: theme.motion.press,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: inactive, busy: loading }}
-      disabled={inactive}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      testID={testID}
-      style={({ pressed }) => buttonStyle(theme, { variant, pressed, disabled, focused })}
+    <Animated.View
+      testID={testID ? `${testID}-scale` : undefined}
+      style={[styles.wrapper, { transform: [{ scale }] }]}
     >
-      {loading ? (
-        <ActivityIndicator color={theme.colors[textColor]} testID="button-loading" />
-      ) : (
-        <Text variant="label" bold color={textColor}>
-          {label}
-        </Text>
-      )}
-    </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityState={{ disabled: inactive, busy: loading }}
+        disabled={inactive}
+        onPress={onPress}
+        onPressIn={() => animateScale(PRESSED_SCALE)}
+        onPressOut={() => animateScale(1)}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        testID={testID}
+        style={({ pressed }) =>
+          buttonStyle(theme, { variant, pressed, disabled, focused: focusVisible, hovered })
+        }
+      >
+        {loading ? (
+          <ActivityIndicator color={theme.colors[textColor]} testID="button-loading" />
+        ) : (
+          <>
+            {Icon ? (
+              <Icon
+                color={theme.colors[textColor]}
+                size={theme.typography.heading.style.lineHeight}
+                strokeWidth={theme.line.icon}
+              />
+            ) : null}
+            <Text variant="label" bold color={textColor}>
+              {label}
+            </Text>
+          </>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
+  wrapper: { alignSelf: 'stretch' },
+  base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
 });

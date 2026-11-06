@@ -18,7 +18,7 @@ import {
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Button, Card, FrameHeader, Screen, Text, TextField, TopBar } from '../../../../components';
+import { Button, Card, FrameHeader, Screen, Text, TextField } from '../../../../components';
 import { useAuth } from '../../../../auth/AuthProvider';
 import { FormMessage } from '../../../../auth/FormMessage';
 import { useAttendanceQueue } from '../../../../attendance/AttendanceQueueProvider';
@@ -254,7 +254,7 @@ export default function AttendanceScreen() {
 
   if (load.status !== 'ready') {
     return (
-      <Screen header={<TopBar title="Chamada" fallbackHref="/chamada" />}>
+      <Screen top={<FrameHeader title="Chamada" fallbackHref="/chamada" />}>
         {load.status === 'error' ? (
           <>
             <FormMessage

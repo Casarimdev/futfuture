@@ -36,6 +36,7 @@ export {
   createSchoolSchema,
   type CreateSchoolInput,
   type CreateSchoolData,
+  greeting,
 } from './school';
 export {
   ALREADY_OWNER_HINT,

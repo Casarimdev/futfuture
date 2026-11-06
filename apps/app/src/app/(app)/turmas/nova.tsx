@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Screen, TopBar } from '../../../components';
+import { FrameHeader, Screen } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { createClassGroup } from '../../../classGroups/api';
 import { backTo } from '../../../lib/backTo';
@@ -9,7 +9,7 @@ export default function NewClassGroupScreen() {
   const router = useRouter();
   const { school } = useAuth();
   return (
-    <Screen header={<TopBar title="Nova turma" fallbackHref="/turmas" />}>
+    <Screen top={<FrameHeader title="Nova turma" fallbackHref="/turmas" />}>
       <ClassGroupForm
         submitLabel="Criar turma"
         onSubmit={async (data) => {

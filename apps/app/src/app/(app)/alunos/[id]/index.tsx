@@ -2,9 +2,10 @@ import { formatSchedule, joinPtBr, sortByName } from '@futfuture/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Button, Card, ConfirmCard, Screen, Text, TopBar } from '../../../../components';
+import { Button, Card, ConfirmCard, Screen, Text, FrameHeader } from '../../../../components';
 import { StudentStreakCard } from '../../../../attendance/StudentStreakCard';
 import { useAuth } from '../../../../auth/AuthProvider';
+import { useStudentCount } from '../../../../frame/StudentCountProvider';
 import { FormMessage } from '../../../../auth/FormMessage';
 import { listClassGroups, type ClassGroup } from '../../../../classGroups/api';
 import { backTo } from '../../../../lib/backTo';
@@ -61,6 +62,8 @@ export default function StudentScreen() {
     void fetchAll();
   }
 
+  const { refreshStudentCount } = useStudentCount();
+
   /** Faz `action` e recarrega o aluno; o erro fica na tela. */
   async function run(action: () => Promise<{ error: string | null }>) {
     if (busy) return;
@@ -82,7 +85,13 @@ export default function StudentScreen() {
   const changeClassGroup = (from: string) =>
     router.push({ pathname: '/alunos/[id]/turma', params: { id, trocar: from } });
   const addClassGroup = () => router.push({ pathname: '/alunos/[id]/turma', params: { id } });
-  const inactivate = () => run(() => setStudentActive(id, false));
+  // Inativar e reativar mudam o número de alunos do cartão da escola.
+  async function setActive(active: boolean) {
+    const result = await setStudentActive(id, active);
+    if (!result.error) refreshStudentCount();
+    return result;
+  }
+  const inactivate = () => run(() => setActive(false));
 
   let content;
   if (load.status === 'loading') {
@@ -183,7 +192,7 @@ export default function StudentScreen() {
         label="Reativar aluno"
         variant="secondary"
         loading={busy}
-        onPress={() => run(() => setStudentActive(id, true))}
+        onPress={() => run(() => setActive(true))}
       />
     );
 
@@ -228,5 +237,5 @@ export default function StudentScreen() {
     );
   }
 
-  return <Screen header={<TopBar title="Aluno" fallbackHref="/alunos" />}>{content}</Screen>;
+  return <Screen top={<FrameHeader title="Aluno" fallbackHref="/alunos" />}>{content}</Screen>;
 }

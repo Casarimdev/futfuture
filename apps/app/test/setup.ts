@@ -23,3 +23,9 @@ jest.mock('expo-secure-store', () => {
 jest.mock('expo-crypto', () => ({
   getRandomBytes: (size: number) => new Uint8Array(mockRandomBytes(size)),
 }));
+
+// Ver test/motionPrefs.ts.
+jest.mock('../src/theme/reducedMotion', () => ({
+  useReducedMotion: () =>
+    (jest.requireActual('./motionPrefs') as typeof import('./motionPrefs')).motionPrefs.reduced,
+}));
