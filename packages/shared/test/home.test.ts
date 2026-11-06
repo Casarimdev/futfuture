@@ -204,7 +204,7 @@ describe('cobrança', () => {
       }),
     ).toBe(
       'Oi, Carla! Aqui é da Escolinha Bola de Ouro. A mensalidade de outubro de Pedro venceu ' +
-        'no dia 10, no valor de R$ 150,00. Se já pagou, pode desconsiderar. Qualquer dúvida, é só falar.',
+        'no dia 10, no valor de R$ 150,00. Se já pagou, pode desconsiderar. Qualquer dúvida, é só falar.',
     );
   });
 });
