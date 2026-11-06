@@ -59,7 +59,7 @@ export function Tag({ label, tone = 'neutral', Icon, testID }: TagProps) {
 }
 
 /** Ponto laranja de "acontecendo agora": pulsa em 1,6 s; com "reduzir movimento", fica parado. */
-function PulseDot() {
+export function PulseDot() {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const [opacity] = useState(() => new Animated.Value(1));

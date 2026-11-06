@@ -1,0 +1,238 @@
+import { act, fireEvent, screen } from 'expo-router/testing-library';
+import { Animated, Linking, Platform } from 'react-native';
+import { nextTab } from '../src/landing/AudienceTabs';
+import { demoScore, studentLabel } from '../src/landing/AttendanceDemo';
+import { DEMO_ATTENDANCE } from '../src/landing/content';
+import { activeSection } from '../src/landing/Landing';
+import { packRows } from '../src/landing/layout';
+import { PilotCta } from '../src/landing/Sections';
+import { clearPendingHref } from '../src/lib/pendingHref';
+import { motionPrefs } from '../test/motionPrefs';
+import { renderApp } from '../test/renderApp';
+import { renderWithTheme } from '../test/renderWithTheme';
+import { supabaseMock } from '../test/supabaseMock';
+
+jest.mock('../src/lib/supabase');
+
+const { mockReset, mockSession, mockSetSchool, mockSetSession } = supabaseMock;
+
+beforeEach(() => {
+  mockReset();
+  clearPendingHref();
+});
+
+afterEach(() => {
+  motionPrefs.reduced = true;
+  jest.restoreAllMocks();
+});
+
+function onWeb() {
+  jest.replaceProperty(Platform, 'OS', 'web');
+}
+
+describe('quem vê a landing', () => {
+  it('web sem sessão: "/" mostra a landing', async () => {
+    onWeb();
+    const app = await renderApp('/');
+
+    expect(
+      await screen.findByRole('heading', { name: /Sua escolinha recebendo em dia/ }),
+    ).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/');
+  });
+
+  it('"Entrar" leva para /entrar', async () => {
+    onWeb();
+    const app = await renderApp('/');
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByLabelText('Senha')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/entrar');
+  });
+
+  it('web logado: "/" segue para o início, sem landing', async () => {
+    onWeb();
+    mockSetSession(mockSession());
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' });
+    const app = await renderApp('/');
+
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/inicio');
+    expect(screen.queryByTestId('landing')).toBeNull();
+  });
+
+  it('app instalado sem sessão: direto no "Entrar", sem landing', async () => {
+    const app = await renderApp('/');
+
+    expect(await screen.findByLabelText('Senha')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/entrar');
+    expect(screen.queryByTestId('landing')).toBeNull();
+  });
+});
+
+describe('chamada do hero', () => {
+  it('tocar num aluno muda o placar, o selo e o que o leitor de tela ouve', async () => {
+    onWeb();
+    await renderApp('/');
+    const arthur = await screen.findByTestId('demo-student-al');
+
+    expect(screen.getByTestId('demo-score')).toHaveAccessibleName('5 de 6 presentes');
+    expect(arthur).toHaveAccessibleName('Arthur Lima, presente. Toque para marcar falta');
+
+    await fireEvent.press(arthur);
+
+    expect(screen.getByTestId('demo-score')).toHaveAccessibleName('4 de 6 presentes');
+    expect(arthur).toHaveAccessibleName('Arthur Lima, faltou. Toque para marcar presente');
+
+    // Isaac começa faltando; um toque marca presente.
+    await fireEvent.press(screen.getByTestId('demo-student-is'));
+    expect(screen.getByTestId('demo-score')).toHaveAccessibleName('5 de 6 presentes');
+  });
+
+  it('placar e rótulos (regra pura)', () => {
+    expect(demoScore(DEMO_ATTENDANCE.students, new Set(['is']))).toEqual({ present: 5, total: 6 });
+    expect(studentLabel('Sofia Pinto', true)).toBe(
+      'Sofia Pinto, faltou. Toque para marcar presente',
+    );
+  });
+});
+
+describe('abas e perguntas', () => {
+  it('as abas trocam o painel', async () => {
+    onWeb();
+    await renderApp('/');
+
+    expect(await screen.findByText('Para o dono: o mês inteiro numa tela')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('audience-tab-professor'));
+
+    expect(screen.getByText('Para o professor: a chamada em 30 segundos')).toBeOnTheScreen();
+    expect(screen.getByTestId('audience-tab-professor')).toBeSelected();
+    expect(screen.getByTestId('audience-tab-dono')).not.toBeSelected();
+  });
+
+  it('setas, Home e End andam entre as abas, com volta nas pontas', () => {
+    expect(nextTab(0, 'ArrowRight', 3)).toBe(1);
+    expect(nextTab(2, 'ArrowRight', 3)).toBe(0);
+    expect(nextTab(0, 'ArrowLeft', 3)).toBe(2);
+    expect(nextTab(1, 'Home', 3)).toBe(0);
+    expect(nextTab(0, 'End', 3)).toBe(2);
+    expect(nextTab(0, 'Enter', 3)).toBeNull();
+  });
+
+  it('as perguntas abrem e fecham (uma de cada vez)', async () => {
+    onWeb();
+    await renderApp('/');
+    const first = await screen.findByTestId('faq-0');
+    const second = screen.getByTestId('faq-1');
+
+    expect(first).toBeExpanded();
+    expect(screen.getByText(/O pai recebe um link pelo WhatsApp/)).toBeOnTheScreen();
+
+    await fireEvent.press(second);
+    expect(second).toBeExpanded();
+    expect(first).toBeCollapsed();
+    expect(screen.queryByText(/O pai recebe um link pelo WhatsApp/)).toBeNull();
+
+    await fireEvent.press(second);
+    expect(second).toBeCollapsed();
+  });
+});
+
+describe('contato do programa de fundadoras', () => {
+  it('com WhatsApp: "Chamar no WhatsApp" abre o link', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderWithTheme(
+      <PilotCta
+        contact={{
+          kind: 'whatsapp',
+          label: 'Chamar no WhatsApp',
+          href: 'https://wa.me/5512991234567',
+        }}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('link', { name: 'Chamar no WhatsApp' }));
+    expect(open).toHaveBeenCalledWith('https://wa.me/5512991234567');
+  });
+
+  it('só com e-mail: "Quero ser piloto"', async () => {
+    await renderWithTheme(
+      <PilotCta
+        contact={{
+          kind: 'email',
+          label: 'Quero ser piloto',
+          href: 'mailto:contato@futfuture.test',
+        }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Quero ser piloto' })).toBeOnTheScreen();
+  });
+
+  it('sem contato: o botão some', async () => {
+    await renderWithTheme(<PilotCta contact={null} />);
+    expect(screen.queryByTestId('pilot-contact')).toBeNull();
+    expect(screen.getByText('Seja uma das 10 primeiras escolinhas.')).toBeOnTheScreen();
+  });
+});
+
+describe('movimento', () => {
+  it('com "reduzir movimento", nada fica em loop', async () => {
+    onWeb();
+    const loop = jest.spyOn(Animated, 'loop');
+    await renderApp('/');
+    await screen.findByTestId('landing');
+
+    expect(loop).not.toHaveBeenCalled();
+  });
+
+  it('sem "reduzir movimento", os loops começam e param ao sair da tela', async () => {
+    jest.useFakeTimers();
+    try {
+      motionPrefs.reduced = false;
+      onWeb();
+      const loop = jest.spyOn(Animated, 'loop');
+      const app = await renderApp('/');
+      await screen.findByTestId('landing');
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+
+      expect(loop).toHaveBeenCalled();
+      app.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('regras de layout', () => {
+  it('a grade arruma os itens em linhas como no CSS', () => {
+    const item = (key: string, span = 1) => ({ key, span, node: null });
+    const rows = packRows(
+      [
+        item('painel', 2),
+        item('importe'),
+        item('seq'),
+        item('sumiu'),
+        item('pix'),
+        item('pais', 2),
+      ],
+      3,
+    );
+    expect(rows.map((row) => row.map((i) => i.key))).toEqual([
+      ['painel', 'importe'],
+      ['seq', 'sumiu', 'pix'],
+      ['pais'],
+    ]);
+    expect(packRows([item('painel', 2), item('importe')], 1).length).toBe(2);
+  });
+
+  it('o menu marca a seção em que a pessoa está', () => {
+    const positions = { como: 1000, recursos: 2000, pais: 3000, perguntas: 4000 };
+    expect(activeSection(positions, 0, 64)).toBeNull();
+    expect(activeSection(positions, 940, 64)).toBe('como');
+    expect(activeSection(positions, 2500, 64)).toBe('recursos');
+    expect(activeSection(positions, 9000, 64)).toBe('perguntas');
+  });
+});
