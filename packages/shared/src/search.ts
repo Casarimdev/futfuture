@@ -1,10 +1,10 @@
 import { initials } from './attendance';
 import { formatSchedule } from './classGroup';
-import { normalizeForSearch, sortByName } from './student';
+import { normalizeForSearch, sortByName, wordStartScore } from './student';
 
 // Busca geral "Buscar aluno ou turma" (docs/design-direcao-a.md, Busca). Acha aluno pelo nome ou
-// pelo nome do responsável (sem dizer isso no campo) e turma pelo nome; ignora acentos e
-// maiúsculas; no máximo 6 resultados.
+// pelo nome do responsável (sem dizer isso no campo) e turma pelo nome, sempre pelo começo das
+// palavras; ignora acentos e maiúsculas; no máximo 6 resultados.
 
 export const SEARCH_MAX_RESULTS = 6;
 
@@ -38,22 +38,14 @@ export interface SearchResult {
   type: string;
 }
 
-/**
- * Quão bem o nome casa: 0 começa com o texto, 1 alguma palavra começa com ele, 2 contém, `null`
- * não casa.
- */
-function nameScore(name: string, needle: string): number | null {
-  const normalized = normalizeForSearch(name);
-  if (normalized.startsWith(needle)) return 0;
-  if (normalized.split(' ').some((word) => word.startsWith(needle))) return 1;
-  if (normalized.includes(needle)) return 2;
-  return null;
-}
+/** Grupo na ordem da lista: alunos pelo nome, turmas, alunos achados pelo responsável. */
+const TIER = { studentName: 0, classGroup: 1, guardian: 2 } as const;
 
 /**
- * Resultados da busca, os melhores primeiro: o nome que começa com o texto, depois a palavra que
- * começa, depois o que contém, e por último os achados pelo responsável. No empate, turma antes
- * de aluno e depois ordem alfabética. Turma arquivada não entra; aluno inativo entra, marcado.
+ * Resultados da busca, pelo começo das palavras ("Ana" acha "Ana Clara", não "Juliana"). Ordem:
+ * alunos cujo nome bate, depois turmas, depois alunos que só batem pelo responsável; em cada
+ * grupo, primeiro quem começa com o texto e depois ordem alfabética. Turma arquivada não entra;
+ * aluno inativo entra, marcado.
  */
 export function searchSchool(
   query: string,
@@ -62,16 +54,16 @@ export function searchSchool(
     classGroups: readonly SearchableClassGroup[];
   },
 ): SearchResult[] {
-  const needle = normalizeForSearch(query);
-  if (needle === '') return [];
+  if (normalizeForSearch(query) === '') return [];
   const groupNames = new Map(data.classGroups.map((group) => [group.id, group.name]));
-  const scored: { score: number; result: SearchResult }[] = [];
+  const scored: { tier: number; score: number; result: SearchResult }[] = [];
 
   for (const group of data.classGroups) {
     if (!group.active) continue;
-    const score = nameScore(group.name, needle);
+    const score = wordStartScore(group.name, query);
     if (score === null) continue;
     scored.push({
+      tier: TIER.classGroup,
       score,
       result: {
         kind: 'classGroup',
@@ -85,17 +77,13 @@ export function searchSchool(
   }
 
   for (const student of data.students) {
-    let score = nameScore(student.name, needle);
-    let byGuardian = false;
-    if (
-      score === null &&
-      student.guardianName !== null &&
-      nameScore(student.guardianName, needle) !== null
-    ) {
-      score = 3;
-      byGuardian = true;
-    }
-    if (score === null) continue;
+    const nameScore = wordStartScore(student.name, query);
+    const guardianScore =
+      nameScore === null && student.guardianName !== null
+        ? wordStartScore(student.guardianName, query)
+        : null;
+    if (nameScore === null && guardianScore === null) continue;
+    const byGuardian = nameScore === null;
     const groups = sortByName(
       student.classGroupIds.flatMap((id) => {
         const name = groupNames.get(id);
@@ -108,7 +96,8 @@ export function searchSchool(
     else if (groups.length > 0) parts.push(groups.join(', '));
     else if (student.active) parts.push('Sem turma');
     scored.push({
-      score,
+      tier: byGuardian ? TIER.guardian : TIER.studentName,
+      score: (byGuardian ? guardianScore : nameScore) ?? 0,
       result: {
         kind: 'student',
         id: student.id,
@@ -123,8 +112,8 @@ export function searchSchool(
   return scored
     .sort(
       (a, b) =>
+        a.tier - b.tier ||
         a.score - b.score ||
-        (a.result.kind === b.result.kind ? 0 : a.result.kind === 'classGroup' ? -1 : 1) ||
         a.result.name.localeCompare(b.result.name, 'pt-BR', { sensitivity: 'base' }),
     )
     .slice(0, SEARCH_MAX_RESULTS)

@@ -123,19 +123,21 @@ describe('Busca na web larga (no topo)', () => {
 
   it('setas escolhem e Enter abre; turma vai para a tela da turma', async () => {
     const { app, field } = await typeOn('/inicio', 's');
-    // "s": Sub-13, Sub-9 (turmas começam com "s") e depois João Silva, Ana Souza (palavra começa).
+    // "s": primeiro os alunos pelo nome (Ana Souza, João Silva), depois as turmas.
     await waitFor(() =>
       expect(resultIds()).toEqual([
-        'classGroup-sub13',
-        'classGroup-sub9',
         'student-ana',
         'student-joao',
+        'classGroup-sub13',
+        'classGroup-sub9',
       ]),
     );
-    await fireEvent(field, 'keyPress', {
-      nativeEvent: { key: 'ArrowDown' },
-      preventDefault: jest.fn(),
-    });
+    for (let press = 0; press < 3; press++) {
+      await fireEvent(field, 'keyPress', {
+        nativeEvent: { key: 'ArrowDown' },
+        preventDefault: jest.fn(),
+      });
+    }
     expect(screen.getByTestId('search-result-classGroup-sub9')).toBeSelected();
     await fireEvent(field, 'submitEditing');
     await waitFor(() => expect(app.getPathname()).toBe('/turmas/sub9'));
