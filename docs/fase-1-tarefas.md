@@ -377,6 +377,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Junto, ajuste pequeno visto na tarefa 20:** na tela do aluno, a seta de voltar aparece sozinha e desalinhada acima do título; ela ganha o rótulo da tela de origem (ex.: "Alunos"), como nas outras telas internas.
 
+**Feito (06/11/2026):** enquanto o app confere a sessão e a escola, as telas da escola ficam reconhecidas pelo roteador (o layout delas não desenha nada antes da hora) e a raiz anota o endereço pedido, com a query (ex.: `/alunos?turma=...`), em `apps/app/src/lib/pendingHref.ts`, só em memória. Com acesso, a pessoa fica na tela (recarregar) ou a porta de entrada leva para ela (link sem sessão: entra e volta). Sem escola, segue para o onboarding e o endereço é esquecido; sair da conta também esquece. Endereço que não existe nem é anotado: vai para o início. Na tela do aluno, o voltar ganhou o rótulo "Alunos" na mesma linha. Testes em `navigation.test.tsx` (recarregar em `/turmas` e `/turmas/[id]`, query, link sem sessão, tela que não existe, sem escola, sair) e `alunos.test.tsx`. **Ficou de fora:** o rótulo é sempre "Alunos", mesmo quando a tela do aluno abre pela turma ou pela busca (o voltar continua levando à tela anterior).
+
 ## 22. Fundação visual da direção A
 
 **Objetivo:** toda tela nova (alunos, importação, chamada) já nascer com a cara da direção A, sem retrabalho depois. Regras e valores em `docs/design-direcao-a.md`.
