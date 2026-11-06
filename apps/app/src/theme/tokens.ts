@@ -46,6 +46,7 @@ export const colors = {
     pitchLine: 'rgba(96,165,250,.22)',
     pitchStripe: 'rgba(255,255,255,.02)',
     frameSweep: 'rgba(147,197,253,.12)',
+    cardSpotlight: 'rgba(37,99,235,.08)',
   },
   dark: {
     brand: '#60A5FA',
@@ -91,6 +92,7 @@ export const colors = {
     pitchLine: 'rgba(96,165,250,.22)',
     pitchStripe: 'rgba(255,255,255,.02)',
     frameSweep: 'rgba(147,197,253,.12)',
+    cardSpotlight: 'rgba(96,165,250,.10)',
   },
 } as const;
 

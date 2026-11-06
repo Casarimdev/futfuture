@@ -217,6 +217,7 @@ export const FEATURES = {
     amountCents: 15000,
     pay: 'Pagar com Pix',
     attendance: 'Presença no mês: 7 de 8',
+    tryColors: 'Experimente a cor do seu clube:',
   },
   soon: 'Em breve',
 };

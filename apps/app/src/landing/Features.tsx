@@ -1,8 +1,34 @@
 import { AlertTriangle, Check, Flame } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import { Card, Money, Text } from '../components';
-import { SchoolThemeProvider, useReducedMotion, useTheme } from '../theme';
+import { pickOnColor } from '@futfuture/shared';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
+import { cardStyle } from '../components/Card';
+import { Money, Text } from '../components';
+import {
+  SchoolThemeProvider,
+  focusRing,
+  useFocusVisible,
+  useReducedMotion,
+  useTheme,
+  webTransition,
+} from '../theme';
+import { landingClubColors } from '../theme/devSamples';
 import { DEMO_SCHOOL, FEATURES } from './content';
 import { DEVICE } from './AttendanceDemo';
 import {
@@ -16,7 +42,7 @@ import {
   sectionSpace,
   useLandingLayout,
 } from './layout';
-import { Reveal, useRevealed } from './motion';
+import { Reveal, useFinePointer, useRevealed } from './motion';
 
 const native = Platform.OS !== 'web';
 // Ilustração do celular da página dos pais (menor que o do hero), como no desenho.
@@ -58,16 +84,54 @@ export function FeaturesBento() {
   );
 }
 
+/**
+ * Quantas vezes o mouse entrou no cartão: cada entrada repete a microinteração dele (a planilha
+ * importando, as barras crescendo, o foguinho acendendo). 0 = ainda não.
+ */
+const CardReplay = createContext(0);
+/** Raio do brilho que segue o cursor (ilustração). */
+const SPOTLIGHT_RADIUS = 360;
+
 function BentoCard({ children, row = false }: { children: ReactNode; row?: boolean }) {
   const theme = useTheme();
   const { narrow } = useLandingLayout();
+  const reducedMotion = useReducedMotion();
+  const finePointer = useFinePointer();
+  const [hovered, setHovered] = useState(false);
+  const [replay, setReplay] = useState(0);
+  const glow = useRef<ComponentRef<typeof View>>(null);
   const sideBySide = row && !narrow;
+  const spotlight = finePointer && !reducedMotion;
+
+  // O brilho é desenhado direto no estilo do elemento (sem re-render a cada movimento do mouse).
+  function onPointerMove(event: GestureResponderEvent | { nativeEvent: object }) {
+    const element = glow.current as unknown as HTMLElement | null;
+    const pointer = event.nativeEvent as { clientX?: number; clientY?: number };
+    if (!element || pointer.clientX === undefined || pointer.clientY === undefined) return;
+    const rect = element.getBoundingClientRect();
+    const x = Math.round(pointer.clientX - rect.left);
+    const y = Math.round(pointer.clientY - rect.top);
+    element.style.backgroundImage = `radial-gradient(${SPOTLIGHT_RADIUS}px circle at ${x}px ${y}px, ${theme.colors.cardSpotlight}, transparent 70%)`;
+  }
+
   return (
     <Reveal style={styles.fill}>
-      <Card
+      <View
+        onPointerEnter={
+          finePointer
+            ? () => {
+                setHovered(true);
+                setReplay((n) => n + 1);
+              }
+            : undefined
+        }
+        onPointerLeave={finePointer ? () => setHovered(false) : undefined}
+        onPointerMove={spotlight ? onPointerMove : undefined}
         style={[
+          cardStyle(theme, hovered, reducedMotion),
           styles.fill,
           {
+            overflow: 'hidden',
             borderRadius: theme.radius.xl,
             padding: cardPadding(theme),
             gap: sideBySide ? theme.space[6] : theme.space[3] + theme.space[1] / 2,
@@ -75,8 +139,20 @@ function BentoCard({ children, row = false }: { children: ReactNode; row?: boole
           sideBySide && styles.row,
         ]}
       >
-        {children}
-      </Card>
+        {spotlight ? (
+          <View
+            ref={glow}
+            pointerEvents="none"
+            aria-hidden
+            style={[
+              StyleSheet.absoluteFill,
+              { opacity: hovered ? 1 : 0 },
+              webTransition('opacity', theme.motion.hover),
+            ]}
+          />
+        ) : null}
+        <CardReplay.Provider value={replay}>{children}</CardReplay.Provider>
+      </View>
     </Reveal>
   );
 }
@@ -140,6 +216,7 @@ function WeekBars() {
   const reducedMotion = useReducedMotion();
   const revealed = useRevealed();
   const { bars, today } = FEATURES.dashboard;
+  const replay = useContext(CardReplay);
   const [grow] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
 
   useEffect(() => {
@@ -148,6 +225,8 @@ function WeekBars() {
       return;
     }
     if (!revealed) return;
+    // Ao aparecer e a cada vez que o mouse entra no cartão, as barras crescem de novo.
+    if (replay > 0) grow.setValue(0);
     const animation = Animated.timing(grow, {
       toValue: 1,
       duration: theme.motion.reveal + theme.motion.chipIn,
@@ -156,7 +235,7 @@ function WeekBars() {
     });
     animation.start();
     return () => animation.stop();
-  }, [grow, reducedMotion, revealed, theme.motion.chipIn, theme.motion.reveal]);
+  }, [grow, reducedMotion, replay, revealed, theme.motion.chipIn, theme.motion.reveal]);
 
   return (
     <View style={[styles.bars, { height: CHART_HEIGHT, gap: theme.space[2] }]}>
@@ -214,39 +293,43 @@ function ImportCard() {
   );
 }
 
-/** Linha da importação entrando, uma depois da outra, em loop de 6 s (como o desenho). */
+/**
+ * Linha da importação entrando, uma depois da outra: ao aparecer e a cada vez que o mouse entra
+ * no cartão (sem loop: leve no celular).
+ */
 function ImportRow({ name, ok, index }: { name: string; ok: boolean; index: number }) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
+  const revealed = useRevealed();
+  const replay = useContext(CardReplay);
   const [shown] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
-  const cycle = theme.motion.float;
-  const step = theme.motion.float / 12;
 
   useEffect(() => {
     if (reducedMotion) {
       shown.setValue(1);
       return;
     }
-    const enter = cycle * 0.1;
-    const leave = cycle * 0.15;
-    const hold = cycle - enter - leave - step * 3;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(step * index),
-        Animated.timing(shown, {
-          toValue: 1,
-          duration: enter,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: native,
-        }),
-        Animated.delay(hold),
-        Animated.timing(shown, { toValue: 0, duration: leave, useNativeDriver: native }),
-        Animated.delay(step * (3 - index)),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [cycle, index, reducedMotion, shown, step]);
+    if (!revealed) return;
+    shown.setValue(0);
+    const animation = Animated.timing(shown, {
+      toValue: 1,
+      duration: theme.motion.chipIn + theme.motion.hover,
+      delay: index * (theme.motion.chipIn + theme.motion.press),
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: native,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [
+    index,
+    reducedMotion,
+    replay,
+    revealed,
+    shown,
+    theme.motion.chipIn,
+    theme.motion.hover,
+    theme.motion.press,
+  ]);
 
   const Icon = ok ? Check : AlertTriangle;
   const color = ok ? 'success' : 'warning';
@@ -311,13 +394,7 @@ function StreakCard() {
           },
         ]}
       >
-        <Flame
-          aria-hidden
-          color={theme.colors.streak}
-          fill={theme.colors.streak}
-          size={theme.space[10]}
-          strokeWidth={theme.line.icon - 0.5}
-        />
+        <LitFlame />
         <View>
           <Text variant="displayLg" color="streakText">
             {streak.count} treinos
@@ -382,9 +459,61 @@ function PixCard() {
   );
 }
 
+/** O foguinho acende (cresce e balança um pouco) quando o mouse entra no cartão. */
+function LitFlame() {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const replay = useContext(CardReplay);
+  const [lit] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (reducedMotion || replay === 0) return;
+    lit.setValue(0);
+    const animation = Animated.timing(lit, {
+      toValue: 1,
+      duration: theme.motion.reveal,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: native,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [lit, reducedMotion, replay, theme.motion.reveal]);
+
+  return (
+    <Animated.View
+      style={{
+        transformOrigin: 'bottom',
+        transform: [
+          {
+            scale: lit.interpolate({
+              inputRange: [0, 0.3, 0.6, 1],
+              outputRange: [1, 1.18, 0.96, 1],
+            }),
+          },
+          {
+            rotate: lit.interpolate({
+              inputRange: [0, 0.3, 0.6, 1],
+              outputRange: ['0deg', '-5deg', '3deg', '0deg'],
+            }),
+          },
+        ],
+      }}
+    >
+      <Flame
+        aria-hidden
+        color={theme.colors.streak}
+        fill={theme.colors.streak}
+        size={theme.space[10]}
+        strokeWidth={theme.line.icon - 0.5}
+      />
+    </Animated.View>
+  );
+}
+
 function ParentsCard() {
   const theme = useTheme();
   const { parents } = FEATURES;
+  const [color, setColor] = useState<string>(DEMO_SCHOOL.color);
   return (
     <BentoCard row>
       <View style={[styles.fill, { gap: theme.space[3] }]}>
@@ -393,9 +522,29 @@ function ParentsCard() {
           {parents.title}
         </Heading>
         <Text color="inkMuted">{parents.text}</Text>
+        <View style={{ gap: theme.space[2], marginTop: theme.space[2] }}>
+          <Text variant="label" color="inkMuted" nativeID="cores-do-clube">
+            {parents.tryColors}
+          </Text>
+          <View
+            role="group"
+            aria-labelledby="cores-do-clube"
+            style={[styles.row, styles.wrap, { gap: theme.space[1] }]}
+          >
+            {landingClubColors.map((club) => (
+              <ColorSwatch
+                key={club.color}
+                name={club.name}
+                color={club.color}
+                selected={club.color === color}
+                onPress={() => setColor(club.color)}
+              />
+            ))}
+          </View>
+        </View>
       </View>
       <View style={[styles.fill, styles.center]}>
-        <SchoolThemeProvider schoolColor={DEMO_SCHOOL.color}>
+        <SchoolThemeProvider schoolColor={color}>
           <ParentsPhone />
         </SchoolThemeProvider>
       </View>
@@ -403,7 +552,70 @@ function ParentsCard() {
   );
 }
 
-/** A página do responsável em miniatura, na cor da escola fictícia. */
+/**
+ * Cor de clube para experimentar: botão de verdade, com nome ("Cor vermelha") e o selecionado
+ * marcado com check (não só pela cor).
+ */
+function ColorSwatch({
+  name,
+  color,
+  selected,
+  onPress,
+}: {
+  name: string;
+  color: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const { focusVisible, onFocus, onBlur } = useFocusVisible();
+  const dot = theme.space[8];
+  // `aria-pressed` é lido pelo react-native-web; não está nos tipos do RN.
+  const pressed = { 'aria-pressed': selected } as object;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Cor ${name}`}
+      {...pressed}
+      onPress={onPress}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      testID={`club-color-${name}`}
+      style={[
+        styles.center,
+        { width: theme.size.touch, height: theme.size.touch, borderRadius: theme.radius.pill },
+        focusRing(theme, focusVisible),
+      ]}
+    >
+      <View
+        style={[
+          styles.center,
+          {
+            width: dot,
+            height: dot,
+            borderRadius: theme.radius.pill,
+            backgroundColor: color,
+            borderWidth: theme.line.focus,
+            borderColor: selected ? theme.colors.ink : theme.colors.border,
+            transform: [{ scale: selected ? 1.08 : 1 }],
+          },
+          webTransition('transform, border-color', theme.motion.hover),
+        ]}
+      >
+        {selected ? (
+          <Check
+            aria-hidden
+            color={pickOnColor(color)}
+            size={theme.space[4]}
+            strokeWidth={theme.line.icon + 1}
+          />
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** A página do responsável em miniatura, na cor da escola escolhida. */
 function ParentsPhone() {
   const theme = useTheme();
   const { parents } = FEATURES;
@@ -495,5 +707,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   bars: { flexDirection: 'row', alignItems: 'flex-end' },
   shrink: { flexShrink: 1 },
+  wrap: { flexWrap: 'wrap' },
   upper: { textTransform: 'uppercase' },
 });
