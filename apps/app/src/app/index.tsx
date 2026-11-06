@@ -1,9 +1,23 @@
-import { Redirect } from 'expo-router';
+import { Redirect, type Href } from 'expo-router';
+import { useEffect } from 'react';
 import { useAuth } from '../auth/AuthProvider';
+import { clearPendingHref, getPendingHref } from '../lib/pendingHref';
 
-/** Porta de entrada ("/"): manda cada um para a sua tela. Fora dos guardas de propósito. */
+/**
+ * Porta de entrada ("/"): manda cada um para a sua tela. Fora dos guardas de propósito.
+ * Se a pessoa pediu uma tela (link direto, recarregar), volta para ela quando tiver acesso.
+ */
 export default function EntryRoute() {
   const { initializing, session, schoolPending, hasSchool } = useAuth();
+  const settled = !initializing && session !== null && !schoolPending;
+
+  // Destino decidido (escola ou onboarding): o endereço pedido já foi usado. Sem sessão, fica
+  // guardado para depois do login. Limpa no efeito (e não no render) para valer o mesmo destino
+  // se a tela renderizar de novo.
+  useEffect(() => {
+    if (settled) clearPendingHref();
+  }, [settled]);
+
   // Ainda abrindo (o layout cobre a tela): espera para não passar pela tela de entrar.
   if (initializing || (session && schoolPending)) {
     return null;
@@ -11,5 +25,9 @@ export default function EntryRoute() {
   if (!session) {
     return <Redirect href="/entrar" />;
   }
-  return <Redirect href={hasSchool ? '/inicio' : '/onboarding'} />;
+  if (!hasSchool) {
+    return <Redirect href="/onboarding" />;
+  }
+  // Só telas da escola são anotadas (ver src/app/_layout.tsx); endereço que não existe vai ao início.
+  return <Redirect href={(getPendingHref() as Href | null) ?? '/inicio'} />;
 }
