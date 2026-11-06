@@ -17,7 +17,7 @@ Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é
 **7 → 8 → 27 → 15 → 23**: alunos e responsáveis, importação, conserto do typecheck local, chamada (já no desenho da direção A no celular) e sequência de presença com "sumidos dos treinos".
 
 **Bloco 2 · Cara de produto**
-**22 → 20 → 28**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). **Meta: pronto para mostrar aos donos na segunda, 9/11.** A web continua no Expo (decidido em 05/11: não há tempo para um app web separado, e o Expo na web chega ao nível do desenho).
+**22 → 20 → 28 → 21**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). **Meta: pronto para mostrar aos donos na segunda, 9/11.** A web continua no Expo (decidido em 05/11: não há tempo para um app web separado, e o Expo na web chega ao nível do desenho).
 
 **Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
 
@@ -340,17 +340,26 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Direção escolhida:** A · Placar (04/11/2026). Regras em `docs/design-direcao-a.md`. A base (tema, moldura, componentes) entra antes, na tarefa 22; esta tarefa fecha as telas que dependem de dados das tarefas 7, 8 e 15.
 
 **Escopo:**
+- **Primeiro, os ajustes vistos nos prints da tarefa 22 (05/11):**
+  1. "Catálogo de componentes" some do início quando o modo demonstração (tarefa 28) estiver ligado; continua acessível pelo endereço `/dev/componentes` em desenvolvimento.
+  2. Na web larga, a barra fixa do rodapé ("Salvar chamada" e as outras ações fixas) alinha com a coluna do conteúdo da tela, não começa embaixo do menu lateral.
+  3. Títulos das telas e a saudação do início em Inter 700, como no desenho ("Bom dia, Lucas" usa Inter). A Barlow Condensed fica para os números grandes (placar, cartões de resumo, horários dos treinos, sequências) e para o nome da turma no topo da chamada no celular.
+  4. Tabelas: coluna em que nenhuma linha tem valor some ("Outras turmas" e "Situação", quando vazias).
+  5. Uma busca só na tela de Alunos: sai o campo "Buscar aluno" da tela; a busca do topo é a busca geral (aluno, turma e nome do responsável, como em `docs/design-direcao-a.md`). Os chips de turma continuam filtrando a lista.
+  6. Na web larga, o cartão "Atalhos" sai do início (o menu lateral já faz isso); no celular, a barra inferior faz o papel dele.
 - Início completo do dono como no canvas, com dados reais das tarefas 7, 8, 15 e 23:
   - os quatro cartões de resumo do desenho, inclusive os dois de dinheiro ("Recebido em {mês}" com pagos e pendentes, e "Atrasados" com "Cobrar pelo WhatsApp"). O financeiro só existe na tarefa 10, então os cartões de dinheiro leem de uma interface `FinanceSummary` com duas fontes: (a) **modo demonstração** (tarefa 28), com valores fictícios, e (b) a fonte real, que a tarefa 10 vai ligar. Sem modo demonstração e sem financeiro, os dois cartões não aparecem e no lugar entram "Chamadas de hoje" (feitas de quantas, com barra) e "Sumidos dos treinos". Teste para os três casos;
   - "Alunos ativos" (com quantos entraram no mês) e "Presença da semana" (barras por dia, de segunda a domingo);
   - treinos de hoje (com o andamento da chamada e "Continuar" no que está acontecendo), sumidos dos treinos com "Mandar mensagem aos pais" e maiores sequências.
+  - subtítulo do topo com o resumo do dia, como no desenho ("3 treinos hoje. A chamada do Sub-9 já começou."; sem treino hoje: "Nenhum treino hoje."), no lugar do nome da escola (que já está no cartão do menu).
 - No menu, Financeiro e Comunicados aparecem com "Em breve" (no modo demonstração, Financeiro também, com os cartões do início como prévia).
 - Início vazio com "primeiros passos" (criar a primeira turma, importar a planilha de alunos, fazer a primeira chamada), com barra de progresso; some quando os três estiverem feitos.
 - "Sumidos dos treinos" e "Maiores sequências" no início usam as regras da tarefa 23.
 - Busca "Buscar aluno ou turma" (Ctrl K na web), como em `docs/design-direcao-a.md`. No celular, o campo fica no topo do início e abre a busca em tela cheia.
 - Chamada no celular como no canvas (placar no topo, selo Presente/Faltou, sequência em laranja, "Salvar chamada" fixo).
 - Estados vazios com ícone e frase do que fazer; carregamento com esqueleto.
-- Decisão registrada em `docs/arquitetura.md`: a web continua no Expo ou ganha app próprio. Critério: se a tarefa 22 chegou no nível do canvas na web, continua no Expo.
+- Registrar em `docs/arquitetura.md` a decisão já tomada em 05/11: a web continua no Expo.
+- Por último, se sobrar tempo antes da demo: nos formulários do celular (nova turma, editar turma, novo aluno, tela do aluno), a ação principal fixa no rodapé, como ficou de fora na tarefa 22.
 
 **Pronto quando:** as telas batem com o canvas no computador e no celular; contraste continua 4,5:1 ou mais; nada fica lento num Android simples; "reduzir movimento" desliga os loops.
 
