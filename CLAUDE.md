@@ -75,6 +75,7 @@ docs/
 - Status de cobrança sempre com palavra e ícone, nunca só a cor. Laranja só para a sequência de presença.
 - Telas do responsável usam a cor da escola (`SchoolThemeProvider`); telas do dono e do treinador usam o azul do FUTFuture.
 - Se uma tela precisar de algo que o design system não tem, pergunte antes de inventar.
+- Em toda tarefa de tela, use as skills de design listadas em `docs/ferramentas-design.md` (uso obrigatório; confira antes se estão disponíveis) e confira o layout em 390 e 1440 px antes de entregar.
 
 ## Glossário (português → código)
 

@@ -30,7 +30,7 @@ do $seed$
 declare
   -- =========================================================================================
   -- Cole aqui, entre as aspas, o id da escola de demonstração (veja o README):
-  v_school_text constant text := '740ce14a-b94d-4ebf-bd16-7a8b098ed2f1';
+  v_school_text constant text := '';
   -- =========================================================================================
 
   -- Quantos de cada papel (usa menos se a escola não tiver candidatos).

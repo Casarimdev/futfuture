@@ -17,7 +17,7 @@ Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é
 **7 → 8 → 27 → 15 → 23**: alunos e responsáveis, importação, conserto do typecheck local, chamada (já no desenho da direção A no celular) e sequência de presença com "sumidos dos treinos".
 
 **Bloco 2 · Cara de produto**
-**22 → 20 → 28 → 21**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). **Meta: pronto para mostrar aos donos na segunda, 9/11.** A web continua no Expo (decidido em 05/11: não há tempo para um app web separado, e o Expo na web chega ao nível do desenho).
+**22 → 20 → 28 → 21 → 29**: fundação visual da direção A e acabamento (início completo, início vazio com primeiros passos, busca). **Meta: pronto para mostrar aos donos na segunda, 9/11.** A web continua no Expo (decidido em 05/11: não há tempo para um app web separado, e o Expo na web chega ao nível do desenho).
 
 **Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
 
@@ -72,6 +72,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 | 27 | Typecheck local que não depende de arquivo gerado | 1 | feita |
 | 28 | Dados de demonstração: um mês de chamadas (só desenvolvimento) | 20 | feita |
+| 29 | Landing page pública (web) | 21, 22 | a fazer |
 
 ---
 
@@ -486,3 +487,30 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Pronto quando:** com o seed rodado, o início na web mostra sequências longas, os sumidos, a presença da semana cheia e poucos "novos este mês"; o `demo-clear.sql` desfaz tudo o que o seed fez e nada mais; o script recusa rodar sem o id da escola.
 
 **Feita (06/11/2026), rodada no dev e conferida no início pelo Lucas:** `supabase/demo/demo-seed.sql` e `demo-clear.sql`, cada um num bloco `do` só (uma transação), com passo a passo em `supabase/demo/README.md`. O registro do que o seed fez fica no schema `demo_seed` (tabelas `log` e `summary`, fora da API), que o clear lê e apaga: tabela temporária não sobrevive entre duas execuções do SQL Editor. Gatilhos desligados só os dois da janela de 7 dias (`sessions_check` e `attendance_check`), com `alter table ... disable trigger`; FKs e checks continuam valendo. Treino que já existia sem chamada (só aberto na tela) é preenchido e não recriado; o clear apaga só as chamadas dele. Os papéis olham também as chamadas reais da janela (sumido só quem não veio nem justificou nas reais entre as 2 últimas de cada turma; sequência só quem estava presente em todas as reais), e o resumo no fim lista os sumidos e as 5 maiores sequências calculados pela regra do app. **Ficou de fora:** na segunda, o cartão "Presença da semana" mostra só a chamada feita ao vivo (conta de segunda a domingo e o seed vai até ontem; decisão do Lucas); sequência de 15 ou mais só para quem treina 3 vezes por semana ou está em 2 turmas; sem teste automático (o script roda como `postgres` no SQL Editor e os testes de banco usam token de usuário).
+
+## 29. Landing page pública (web)
+
+**Prioridade:** pronta antes da demo de segunda (9/11), logo depois da tarefa 21.
+
+**Objetivo:** quem chega ao FUTFuture pela web vê uma página que vende o produto, não um formulário de login. "Entrar" leva ao app.
+
+**Referência:** o desenho aprovado está em `docs/design/landing/` (`landing-computador.png`, `landing-celular.png`, a página estática `landing-estatica.html` para abrir no navegador e o fonte do canvas `landing.dc.html`, que tem os textos e as interações). Siga o desenho e preserve o que está nele; não é para redesenhar.
+
+**Escopo:**
+- **Abertura animada antes da landing** (pedido do Lucas): referência em `docs/design/landing/abertura-estatica.html` (abra no navegador; "Ver de novo" recarrega), `abertura.dc.html` e os PNGs `abertura-1-icones.png` e `abertura-2-final.png`. Linhas do campo se desenhando, ícones de esporte (bola, troféu, camisa, cronômetro, cone) entrando em volta e se juntando no centro, o selo "10" com um anel, "FUTFuture" letra por letra, "Sua escolinha em boas mãos." e uma barra curta. Regras para não atrapalhar quem chega:
+  - **aparece toda vez que a página ou o app é aberto** (decisão do Lucas, 06/11): na web, ao abrir ou recarregar o site, logado ou não; no app instalado (Android e iPhone), toda vez que o app abre, logo depois da tela de abertura nativa do sistema;
+  - roda **enquanto o app carrega** (sessão, escola, primeiros dados), em paralelo, e não depois: se o carregamento terminar antes, a animação termina no tempo dela; se demorar mais, a marca fica parada com a barra até terminar;
+  - duração: versão completa (~3 s) na primeira abertura da sessão; nas aberturas seguintes da mesma sessão (ex.: recarregar a página), versão curta (~1,2 s: selo, nome e frase, sem os ícones);
+  - clique, toque ou qualquer tecla pula a abertura;
+  - com "reduzir movimento", não anima: mostra a marca parada só enquanto carrega;
+  - não aparece ao navegar entre telas dentro do app, só na abertura;
+  - só CSS e componentes do projeto, sem biblioteca de animação; leitor de tela ouve "FUTFuture. Sua escolinha em boas mãos." uma vez.
+- Rota pública só na web, para quem não está logado: o endereço principal (`/`) mostra a landing; logado, segue a regra de hoje (início ou onboarding). No app instalado (Android e iPhone), a landing não aparece: sem sessão, vai direto para "Entrar".
+- Seções do desenho, nesta ordem: cabeçalho fixo (logo, links para as seções, "Entrar" e "Quero ser piloto"; no celular, só logo e "Entrar"), hero com a chamada interativa (o visitante toca nos alunos e o placar muda), faixa de modalidades em movimento, o problema, como funciona (3 passos e os números do produto), recursos em mosaico (Pix Automático e página dos pais com "Em breve"), "cada um vê só o que precisa" com abas, confiança (privacidade, dados exportáveis, funciona sem sinal), programa de escolinhas fundadoras com "Chamar no WhatsApp", perguntas frequentes que abrem e fecham, rodapé sem "Entrar".
+- **Posicionamento (decisão do Lucas, 06/11):** gestão para escolinhas esportivas, com foco atual em futebol infantil. Nada de cidade ou região (sem Taubaté, sem Vale do Paraíba), nada de academia, sem a seção do fundador. Nenhum número inventado (escolas atendidas, depoimentos): só fatos do produto.
+- "Chamar no WhatsApp": número em `EXPO_PUBLIC_CONTACT_WHATSAPP` no `.env` (vazio: o botão leva para "Quero ser piloto" com o e-mail de contato, ou fica oculto; decida e registre). "Entrar" leva para `/entrar`.
+- Feita com o tema e os componentes do projeto (tokens da direção A), sem cor ou tamanho escritos na mão. Movimento curto e respeitando "reduzir movimento". Sem biblioteca nova.
+- Título e descrição da página para buscadores e para o link compartilhado no WhatsApp (título, descrição, imagem de prévia).
+- **Ferramentas obrigatórias:** seguir `docs/ferramentas-design.md` (Taste Skill, Web Design Guidelines, Awesome Design, Image to Code), conferindo antes se estão disponíveis.
+
+**Pronto quando:** sem login, a web abre na landing; com login, no início; no app instalado, direto no "Entrar". A página bate com as imagens de referência em 1440 e 390 px, sem rolagem horizontal; a chamada do hero, as abas e as perguntas funcionam com mouse, toque e teclado; "reduzir movimento" desliga as animações; a revisão da Web Design Guidelines foi feita e registrada no PR.
