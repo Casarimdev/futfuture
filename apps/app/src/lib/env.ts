@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { toBrazilE164 } from '@futfuture/shared';
 import { z } from 'zod';
 
 // Vem do app.config.ts, que copia só as variáveis EXPO_PUBLIC_ do .env da raiz.
@@ -62,4 +63,32 @@ export function isDemoMode(extra: unknown = Constants.expoConfig?.extra): boolea
     'EXPO_PUBLIC_DEMO_MODE' in source &&
     source.EXPO_PUBLIC_DEMO_MODE === 'true'
   );
+}
+
+export interface PublicContact {
+  /** WhatsApp do FUTFuture em E.164, ou null se não configurado ou inválido. */
+  whatsapp: string | null;
+  /** E-mail de contato, ou null se não configurado ou inválido. */
+  email: string | null;
+}
+
+const emailSchema = z.email();
+
+/**
+ * Contato público da landing (EXPO_PUBLIC_CONTACT_WHATSAPP e EXPO_PUBLIC_CONTACT_EMAIL). Valor
+ * vazio ou inválido vira null, sem quebrar a página: a landing decide o que mostrar.
+ */
+export function readContact(extra: unknown = Constants.expoConfig?.extra): PublicContact {
+  const source =
+    typeof extra === 'object' && extra !== null && 'publicEnv' in extra ? extra.publicEnv : {};
+  const read = (key: string): string =>
+    typeof source === 'object' && source !== null && key in source
+      ? String((source as Record<string, unknown>)[key] ?? '').trim()
+      : '';
+  const phone = read('EXPO_PUBLIC_CONTACT_WHATSAPP');
+  const email = read('EXPO_PUBLIC_CONTACT_EMAIL');
+  return {
+    whatsapp: phone === '' ? null : toBrazilE164(phone),
+    email: emailSchema.safeParse(email).success ? email : null,
+  };
 }
