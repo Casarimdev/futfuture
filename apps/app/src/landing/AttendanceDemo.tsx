@@ -1,7 +1,9 @@
 import { initials } from '@futfuture/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AttendanceChip, ProgressBar, StreakBadge, Text } from '../components';
+import { streakLabel } from '@futfuture/shared';
+import { Flame } from 'lucide-react-native';
+import { AttendanceChip, ProgressBar, Text } from '../components';
 import { focusRing, useFocusVisible, useTheme, webTransition } from '../theme';
 import { DEMO_ATTENDANCE, type DemoStudent } from './content';
 
@@ -203,7 +205,21 @@ function StudentRow({
         <Text variant="label" numberOfLines={1}>
           {student.name}
         </Text>
-        {!isAbsent && student.streak > 0 ? <StreakBadge count={student.streak} /> : null}
+        {!isAbsent && student.streak > 0 ? (
+          // Linha pequena (12px) como no desenho: o selo do app (14px) quebra em duas no celular de 330.
+          <View style={[styles.row, { gap: theme.space[1] }]}>
+            <Flame
+              aria-hidden
+              color={theme.colors.streak}
+              fill={theme.colors.streak}
+              size={theme.space[3]}
+              strokeWidth={theme.line.icon - 0.5}
+            />
+            <Text variant="micro" color="streakText" numberOfLines={1}>
+              {streakLabel(student.streak)}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <AttendanceChip status={isAbsent ? 'absent' : 'present'} />
     </Pressable>
