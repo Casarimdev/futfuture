@@ -1,0 +1,218 @@
+import { initials } from '@futfuture/shared';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AttendanceChip, ProgressBar, StreakBadge, Text } from '../components';
+import { focusRing, useFocusVisible, useTheme, webTransition } from '../theme';
+import { DEMO_ATTENDANCE, type DemoStudent } from './content';
+
+// Medidas da ilustração do celular (não são tamanhos da interface, como as coordenadas do
+// FieldLines): largura da tela de demonstração, moldura e cantos, iguais ao desenho.
+export const DEVICE = { width: 330, bezel: 10, radius: 40, screenRadius: 32 } as const;
+/** Bolinha das iniciais dentro do celular (menor que o Avatar do app, como no desenho). */
+const DEMO_AVATAR = 36;
+/** Altura mínima da linha do aluno (56 no desenho; acima dos 44 de toque). */
+const ROW_MIN_HEIGHT = 56;
+
+export function demoScore(students: DemoStudent[], absent: ReadonlySet<string>) {
+  const total = students.length;
+  const present = students.filter((s) => !absent.has(s.id)).length;
+  return { present, total };
+}
+
+export function studentLabel(name: string, isAbsent: boolean) {
+  return isAbsent
+    ? `${name}, faltou. Toque para marcar presente`
+    : `${name}, presente. Toque para marcar falta`;
+}
+
+/**
+ * A chamada de verdade, em miniatura, no hero: todos começam presentes (menos o Isaac, como no
+ * desenho), um toque marca a falta e o placar muda na hora. Nada é salvo.
+ */
+export function AttendanceDemo() {
+  const theme = useTheme();
+  const [absent, setAbsent] = useState<ReadonlySet<string>>(
+    () => new Set(DEMO_ATTENDANCE.initiallyAbsent),
+  );
+  const { present, total } = demoScore(DEMO_ATTENDANCE.students, absent);
+
+  function toggle(id: string) {
+    setAbsent((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  return (
+    <View
+      testID="attendance-demo"
+      style={{
+        width: DEVICE.width,
+        maxWidth: '100%',
+        borderRadius: DEVICE.radius,
+        padding: DEVICE.bezel,
+        backgroundColor: theme.colors.deviceBezel,
+        boxShadow: theme.shadow.device,
+      }}
+    >
+      <View
+        style={{
+          borderRadius: DEVICE.screenRadius,
+          overflow: 'hidden',
+          backgroundColor: theme.colors.surface,
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: theme.colors.frame,
+            paddingTop: theme.space[5] + theme.space[1] / 2,
+            paddingHorizontal: theme.space[4] + theme.space[1] / 2,
+            paddingBottom: theme.space[4],
+            gap: theme.space[2] + theme.space[1] / 2,
+          }}
+        >
+          <Text variant="micro" color="frameAccent">
+            {DEMO_ATTENDANCE.date}
+          </Text>
+          <View style={styles.scoreRow}>
+            <View>
+              <Text variant="displayMd" color="onFrame">
+                {DEMO_ATTENDANCE.classGroup}
+              </Text>
+              <Text variant="caption" color="onFrameMuted">
+                {DEMO_ATTENDANCE.time}
+              </Text>
+            </View>
+            <Text
+              testID="demo-score"
+              variant="displayXl"
+              color="onFrame"
+              accessibilityLiveRegion="polite"
+              aria-live="polite"
+              accessibilityLabel={`${present} de ${total} presentes`}
+            >
+              {present}
+              <Text variant="displayMd" color="onFrameSubtle">
+                /{total}
+              </Text>
+            </Text>
+          </View>
+          <ProgressBar value={present / total} tone="frame" testID="demo-progress" />
+          <Text variant="micro" color="onFrameMuted">
+            {DEMO_ATTENDANCE.hint}
+          </Text>
+        </View>
+        <View style={{ padding: theme.space[2] + theme.space[1] / 2, gap: theme.space[1] }}>
+          {DEMO_ATTENDANCE.students.map((student) => (
+            <StudentRow
+              key={student.id}
+              student={student}
+              isAbsent={absent.has(student.id)}
+              onToggle={() => toggle(student.id)}
+            />
+          ))}
+        </View>
+        <View
+          style={{
+            paddingHorizontal: theme.space[3],
+            paddingTop: theme.space[2],
+            paddingBottom: theme.space[4],
+            backgroundColor: theme.colors.surfaceRaised,
+            borderTopWidth: theme.line.border,
+            borderTopColor: theme.colors.border,
+          }}
+        >
+          {/* Ilustração do botão do app: na demonstração não salva nada, então não é um botão. */}
+          <View
+            style={[
+              styles.center,
+              {
+                minHeight: theme.size.touch,
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.colors.brand,
+              },
+            ]}
+          >
+            <Text variant="label" bold color="onBrand">
+              {DEMO_ATTENDANCE.save}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function StudentRow({
+  student,
+  isAbsent,
+  onToggle,
+}: {
+  student: DemoStudent;
+  isAbsent: boolean;
+  onToggle: () => void;
+}) {
+  const theme = useTheme();
+  const { focusVisible, onFocus, onBlur } = useFocusVisible();
+  const [hovered, setHovered] = useState(false);
+  // `aria-pressed` é lido pelo react-native-web; não está nos tipos do RN.
+  const pressed = { 'aria-pressed': isAbsent } as object;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={studentLabel(student.name, isAbsent)}
+      {...pressed}
+      testID={`demo-student-${student.id}`}
+      onPress={onToggle}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      style={[
+        styles.row,
+        {
+          minHeight: ROW_MIN_HEIGHT,
+          gap: theme.space[3],
+          paddingVertical: theme.space[2],
+          paddingHorizontal: theme.space[3],
+          borderRadius: theme.radius.md,
+          backgroundColor: hovered ? theme.colors.surface : theme.colors.surfaceRaised,
+        },
+        focusRing(theme, focusVisible),
+        webTransition('background-color', theme.motion.rowHover),
+      ]}
+    >
+      <View
+        style={[
+          styles.center,
+          {
+            width: DEMO_AVATAR,
+            height: DEMO_AVATAR,
+            borderRadius: theme.radius.pill,
+            backgroundColor: isAbsent ? theme.colors.dangerTint : theme.colors.brandTint,
+          },
+        ]}
+      >
+        <Text variant="micro" color={isAbsent ? 'danger' : 'brandStrong'}>
+          {initials(student.name)}
+        </Text>
+      </View>
+      <View style={styles.name}>
+        <Text variant="label" numberOfLines={1}>
+          {student.name}
+        </Text>
+        {!isAbsent && student.streak > 0 ? <StreakBadge count={student.streak} /> : null}
+      </View>
+      <AttendanceChip status={isAbsent ? 'absent' : 'present'} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  scoreRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  name: { flex: 1, minWidth: 0 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+});

@@ -24,8 +24,9 @@ import { Text } from './Text';
  * - `secondary`: as outras ações, sobre `surface`.
  * - `primaryOnFrame`: a ação principal no topo escuro, em `brand-bright` com sombra.
  * - `ghostOnFrame`: as outras ações no topo escuro, com borda `frame-line`.
+ * - `onBrand`: a ação sobre um bloco em `brand` (landing), branco com texto `frame`.
  */
-export type ButtonVariant = 'primary' | 'secondary' | 'primaryOnFrame' | 'ghostOnFrame';
+export type ButtonVariant = 'primary' | 'secondary' | 'primaryOnFrame' | 'ghostOnFrame' | 'onBrand';
 
 interface ButtonProps {
   /** Diz o que acontece: "Cobrar", "Salvar chamada". Nunca "OK". */
@@ -34,6 +35,12 @@ interface ButtonProps {
   variant?: ButtonVariant;
   /** Ícone à esquerda do texto (ex.: o "+" de "Novo aluno"). */
   Icon?: LucideIcon;
+  /** Ícone à direita do texto (ex.: a seta de "Quero ser escolinha piloto"). */
+  IconEnd?: LucideIcon;
+  /** `large`: 52px de altura e texto de 16px, para as chamadas da landing. Padrão: `regular`. */
+  size?: 'regular' | 'large';
+  /** `link` quando o botão leva a outro endereço (WhatsApp, e-mail, outra página). Padrão: `button`. */
+  accessibilityRole?: 'button' | 'link';
   disabled?: boolean;
   loading?: boolean;
   /**
@@ -57,6 +64,7 @@ interface ButtonState {
   disabled: boolean;
   focused: boolean;
   hovered?: boolean;
+  size?: 'regular' | 'large';
 }
 
 const textColors: Record<ButtonVariant, ColorName> = {
@@ -64,6 +72,7 @@ const textColors: Record<ButtonVariant, ColorName> = {
   secondary: 'ink',
   primaryOnFrame: 'onBrand',
   ghostOnFrame: 'onFrame',
+  onBrand: 'frame',
 };
 
 function isPrimary(variant: ButtonVariant) {
@@ -73,7 +82,7 @@ function isPrimary(variant: ButtonVariant) {
 /** Estilo do botão em cada estado. Separado do componente para os estados serem testáveis. */
 export function buttonStyle(
   theme: Theme,
-  { variant, pressed, disabled, focused, hovered = false }: ButtonState,
+  { variant, pressed, disabled, focused, hovered = false, size = 'regular' }: ButtonState,
 ): ViewStyle {
   const { colors } = theme;
   const shadows: string[] = [];
@@ -93,6 +102,9 @@ export function buttonStyle(
     case 'primaryOnFrame':
       look = { backgroundColor: pressed ? colors.brand : colors.brandBright };
       break;
+    case 'onBrand':
+      look = { backgroundColor: pressed || hovered ? colors.brandTint : colors.surfaceRaised };
+      break;
     case 'ghostOnFrame':
       look = {
         backgroundColor: pressed || hovered ? colors.frameLine : 'transparent',
@@ -111,8 +123,8 @@ export function buttonStyle(
   const onFrame = variant === 'primaryOnFrame' || variant === 'ghostOnFrame';
   return {
     ...styles.base,
-    minHeight: variant === 'primary' ? theme.size.button : theme.size.touch,
-    paddingHorizontal: theme.space[4],
+    minHeight: variant === 'primary' || size === 'large' ? theme.size.button : theme.size.touch,
+    paddingHorizontal: size === 'large' ? theme.space[6] : theme.space[4],
     gap: theme.space[2],
     borderRadius: theme.radius.md,
     ...look,
@@ -130,6 +142,9 @@ export function Button({
   onPress,
   variant = 'primary',
   Icon,
+  IconEnd,
+  size = 'regular',
+  accessibilityRole = 'button',
   disabled = false,
   loading = false,
   accessibilityLabel,
@@ -159,7 +174,7 @@ export function Button({
       style={[styles.wrapper, { transform: [{ scale }] }]}
     >
       <Pressable
-        accessibilityRole="button"
+        accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
@@ -172,7 +187,7 @@ export function Button({
         onBlur={onBlur}
         testID={testID}
         style={({ pressed }) =>
-          buttonStyle(theme, { variant, pressed, disabled, focused: focusVisible, hovered })
+          buttonStyle(theme, { variant, pressed, disabled, focused: focusVisible, hovered, size })
         }
       >
         {loading ? (
@@ -186,9 +201,16 @@ export function Button({
                 strokeWidth={theme.line.icon}
               />
             ) : null}
-            <Text variant="label" bold color={textColor}>
+            <Text variant={size === 'large' ? 'bodyStrong' : 'label'} bold color={textColor}>
               {label}
             </Text>
+            {IconEnd ? (
+              <IconEnd
+                color={theme.colors[textColor]}
+                size={theme.typography.label.style.lineHeight}
+                strokeWidth={theme.line.icon}
+              />
+            ) : null}
           </>
         )}
       </Pressable>
