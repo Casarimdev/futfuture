@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>FUTFuture · Landing page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1D4ED8}a:hover{color:#1E40AF}
+.lp *{box-sizing:border-box}
+.lp{overflow-x:clip}
+.wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 32px}
+.navlinks{display:flex;gap:28px;align-items:center}
+.navlink{color:#CBD5E1;text-decoration:none;font-size:15px;font-weight:500;transition:color .2s}
+.navlink:hover{color:#FFFFFF}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:12px;font:700 16px Inter,sans-serif;text-decoration:none;cursor:pointer;transition:transform .12s ease,box-shadow .2s ease,background .2s ease}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:#2563EB;color:#FFFFFF;border:0;box-shadow:0 8px 24px rgba(37,99,235,.45)}
+.btn-primary:hover{box-shadow:0 8px 24px rgba(37,99,235,.45),0 0 0 4px rgba(96,165,250,.35);color:#FFFFFF}
+.btn-ghost{background:transparent;color:#FFFFFF;border:1px solid rgba(255,255,255,.28)}
+.btn-ghost:hover{background:rgba(255,255,255,.08);color:#FFFFFF}
+.btn-dark{background:#0B1220;color:#FFFFFF;border:0}
+.btn-dark:hover{background:#1E293B;color:#FFFFFF}
+.btn-light{background:#FFFFFF;color:#0B1220;border:0}
+.btn-light:hover{background:#DBEAFE;color:#0B1220}
+.field{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.field-track{position:absolute;top:0;left:0;height:100%;width:200%;display:flex;animation:drift 60s linear infinite}
+.field-track svg{flex:0 0 50%;height:100%}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.float-a{animation:bob 6s ease-in-out infinite}
+.float-b{animation:bob 7s ease-in-out -2s infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.toast{animation:toast 9s ease-in-out infinite}
+@keyframes toast{0%,8%{opacity:0;transform:translateY(16px) scale(.96)}14%,62%{opacity:1;transform:translateY(0) scale(1)}70%,100%{opacity:0;transform:translateY(-8px) scale(.98)}}
+.pulse-dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+.flame{animation:flicker 2.4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes flicker{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06) rotate(-3deg)}60%{transform:scale(.97) rotate(2deg)}}
+.chip-pop{animation:pop .25s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{transform:scale(.8)}to{transform:scale(1)}}
+.marquee{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.marquee-track{display:flex;gap:48px;width:max-content;animation:slide 28s linear infinite}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.card{background:#FFFFFF;border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 10px 28px rgba(15,23,42,.08);transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(15,23,42,.06),0 18px 40px rgba(15,23,42,.14)}
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.span2{grid-column:span 2}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.who-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:center}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+.founder-grid{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:center}
+.import-row{opacity:0;animation:row-in 6s ease-out infinite}
+.import-row.r2{animation-delay:.5s}.import-row.r3{animation-delay:1s}.import-row.r4{animation-delay:1.5s}
+@keyframes row-in{0%{opacity:0;transform:translateX(-12px)}10%,80%{opacity:1;transform:translateX(0)}95%,100%{opacity:0}}
+.bar-grow{transform-origin:left;animation:grow 1.4s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.reveal{animation:reveal 1s cubic-bezier(.2,.8,.2,1) both}
+@supports (animation-timeline: view()){.reveal{animation-timeline:view();animation-range:entry 0% cover 30%}}
+@keyframes reveal{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+.faq-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:18px 24px;background:transparent;border:0;cursor:pointer;font:600 17px Inter,sans-serif;color:#0F172A;text-align:left}
+.faq-btn:hover{background:#F4F6FA}
+.tab{min-height:48px;padding:0 20px;border-radius:999px;border:1px solid #64748B;background:#FFFFFF;color:#0F172A;font:600 15px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s}
+.tab:hover{background:#F4F6FA}
+.tab-on{background:#0B1220;border-color:#0B1220;color:#FFFFFF}
+.tab-on:hover{background:#0B1220}
+.student{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:14px;border:0;background:#FFFFFF;cursor:pointer;font-family:Inter,sans-serif;text-align:left;transition:background .15s}
+.student:hover{background:#F8FAFC}
+a:focus-visible,button:focus-visible{outline:3px solid #60A5FA;outline-offset:2px}
+@media (max-width: 960px){
+.hero-grid,.who-grid{grid-template-columns:1fr}
+.bento{grid-template-columns:1fr 1fr}
+.span2{grid-column:span 2}
+.steps,.facts{grid-template-columns:1fr}
+.navlinks{display:none}
+}
+@media (max-width: 640px){
+.wrap{padding:0 16px}
+.bento{grid-template-columns:1fr}
+.span2{grid-column:span 1}
+.hide-sm{display:none !important}
+.h1{font-size:44px !important;line-height:46px !important}
+.h2{font-size:34px !important;line-height:38px !important}
+}
+@media (prefers-reduced-motion: reduce){
+.field-track,.float-a,.float-b,.toast,.pulse-dot,.flame,.marquee-track,.import-row,.bar-grow,.reveal,.chip-pop{animation:none !important;opacity:1 !important;transform:none !important}
+.card:hover{transform:none}
+}
+</style>
+</helmet>
+<div class="lp" style="font-family: Inter, system-ui, sans-serif; color: #0F172A; background: #F4F6FA; min-height: 100vh">
+
+  <!-- Topo fixo -->
+  <header style="position: sticky; top: 0; z-index: 50; background: rgba(11,18,32,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,.08)">
+    <div class="wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px">
+      <a href="#" aria-label="FUTFuture, início" style="display: flex; align-items: center; gap: 12px; text-decoration: none">
+        <span style="width: 40px; height: 40px; border-radius: 10px; background: #1D4ED8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font: 700 24px 'Barlow Condensed', sans-serif">10</span>
+        <span style="font: 700 30px 'Barlow Condensed', sans-serif; color: #FFFFFF; letter-spacing: .2px">FUTFuture</span>
+      </a>
+      <nav class="navlinks" aria-label="Seções">
+        <a class="navlink" href="#como">Como funciona</a>
+        <a class="navlink" href="#recursos">Recursos</a>
+        <a class="navlink" href="#pais">Para os pais</a>
+        <a class="navlink" href="#perguntas">Perguntas</a>
+      </nav>
+      <div style="display: flex; gap: 12px; align-items: center">
+        <a class="btn btn-ghost" href="#entrar" style="min-height: 44px; padding: 0 18px; font-size: 15px">Entrar</a>
+        <a class="btn btn-primary hide-sm" href="#piloto" style="min-height: 44px; padding: 0 18px; font-size: 15px">Quero ser piloto</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section style="position: relative; background: #0B1220; color: #FFFFFF; overflow: hidden">
+    <div class="field" aria-hidden="true">
+      <div class="field-track">
+        <svg viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" fill="none" stroke="rgba(96,165,250,.14)" stroke-width="2"><rect x="60" y="60" width="1320" height="640"></rect><line x1="720" y1="60" x2="720" y2="700"></line><circle cx="720" cy="380" r="110"></circle><circle cx="720" cy="380" r="4" fill="rgba(96,165,250,.3)"></circle><rect x="60" y="210" width="190" height="340"></rect><rect x="60" y="300" width="70" height="160"></rect><rect x="1190" y="210" width="190" height="340"></rect><rect x="1310" y="300" width="70" height="160"></rect><path d="M250 320a70 70 0 0 1 0 120"></path><path d="M1190 320a70 70 0 0 0 0 120"></path></svg>
+        <svg viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" fill="none" stroke="rgba(96,165,250,.14)" stroke-width="2"><rect x="60" y="60" width="1320" height="640"></rect><line x1="720" y1="60" x2="720" y2="700"></line><circle cx="720" cy="380" r="110"></circle><circle cx="720" cy="380" r="4" fill="rgba(96,165,250,.3)"></circle><rect x="60" y="210" width="190" height="340"></rect><rect x="60" y="300" width="70" height="160"></rect><rect x="1190" y="210" width="190" height="340"></rect><rect x="1310" y="300" width="70" height="160"></rect><path d="M250 320a70 70 0 0 1 0 120"></path><path d="M1190 320a70 70 0 0 0 0 120"></path></svg>
+      </div>
+    </div>
+
+
+    <div class="wrap hero-grid" style="position: relative; padding-top: 56px; padding-bottom: 120px">
+      <div style="display: flex; flex-direction: column; gap: 28px">
+        <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #93C5FD; font-size: 14px; font-weight: 600">
+          <span class="pulse-dot" style="width: 8px; height: 8px; border-radius: 999px; background: #EA580C"></span>
+          Gestão para escolinhas esportivas
+        </span>
+        <h1 class="h1" style="margin: 0; font-size: 64px; line-height: 66px; font-weight: 800; letter-spacing: -1.5px">Sua escolinha recebendo em dia. <span style="color: #93C5FD">Sem planilha e sem correr atrás de pai.</span></h1>
+        <p style="margin: 0; max-width: 560px; font-size: 19px; line-height: 30px; color: #CBD5E1">Suba a planilha de alunos que você já tem, faça a chamada em 30 segundos na beira do campo e saiba na hora quem sumiu dos treinos. Os pais acompanham tudo sem instalar nada.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px">
+          <a class="btn btn-primary" href="#piloto">Quero ser escolinha piloto
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+          </a>
+          <a class="btn btn-ghost" href="#como">Ver como funciona</a>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 22px; color: #CBD5E1; font-size: 14px; font-weight: 500">
+          <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>2 meses grátis no piloto</li>
+          <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Implantação acompanhada de perto</li>
+          <li style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Seus dados exportáveis em planilha</li>
+        </ul>
+      </div>
+
+      <!-- Produto ao vivo -->
+      <div style="position: relative; display: flex; justify-content: center; min-height: 640px; padding-top: 48px">
+        <div class="toast" style="position: absolute; top: 0; left: 0; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: #FFFFFF; color: #0F172A; box-shadow: 0 2px 6px rgba(15,23,42,.10), 0 24px 48px rgba(15,23,42,.30)">
+          <span style="width: 38px; height: 38px; border-radius: 12px; background: #DCFCE7; color: #15803D; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          <span style="display: flex; flex-direction: column"><strong style="font-size: 14px">Pix recebido</strong><span style="font-size: 13px; color: #475569">Carla pagou a mensalidade · R$ 150,00</span></span>
+        </div>
+
+        <div class="float-b" style="position: absolute; bottom: 70px; right: -8px; z-index: 3; width: 230px; padding: 16px; border-radius: 18px; background: #FFFFFF; color: #0F172A; box-shadow: 0 2px 6px rgba(15,23,42,.10), 0 24px 48px rgba(15,23,42,.30); display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; font-weight: 600; color: #475569">Maior sequência da turma</span>
+          <span style="display: flex; align-items: center; gap: 8px">
+            <svg class="flame" width="28" height="28" viewBox="0 0 24 24" fill="#EA580C" stroke="#EA580C" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+            <span style="font: 700 34px/34px 'Barlow Condensed', sans-serif; color: #C2410C">24 treinos</span>
+          </span>
+          <span style="font-size: 13px; color: #475569">Arthur não falta desde agosto</span>
+        </div>
+
+        <div class="float-a" style="position: relative; z-index: 2; width: 330px; border-radius: 40px; padding: 10px; background: #1E293B; box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08)">
+          <div style="border-radius: 32px; overflow: hidden; background: #F4F6FA">
+            <div style="background: #0B1220; padding: 22px 18px 16px; display: flex; flex-direction: column; gap: 10px">
+              <span style="font-size: 12px; font-weight: 600; color: #93C5FD">CHAMADA · QUI, 6 NOV</span>
+              <div style="display: flex; align-items: flex-end; justify-content: space-between">
+                <span style="display: flex; flex-direction: column"><span style="font: 700 30px/30px 'Barlow Condensed', sans-serif; color: #FFFFFF">Sub-9 manhã</span><span style="font-size: 13px; color: #CBD5E1">8h às 9h</span></span>
+                <span aria-live="polite" style="font: 700 40px/36px 'Barlow Condensed', sans-serif; color: #FFFFFF">{{present}}<span style="font-size: 22px; color: #94A3B8">/{{total}}</span></span>
+              </div>
+              <div style="height: 8px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden"><div style="width: {{pct}}%; height: 100%; border-radius: 999px; background: #22C55E; transition: width .3s ease"></div></div>
+              <span style="font-size: 12px; color: #CBD5E1">Toque no aluno que faltou</span>
+            </div>
+            <div style="padding: 10px; display: flex; flex-direction: column; gap: 6px">
+              <sc-for list="{{students}}" as="s" hint-placeholder-count="6">
+                <button type="button" class="student" onClick="{{s.toggle}}" aria-pressed="{{s.absent}}" aria-label="{{s.label}}">
+                  <span style="width: 36px; height: 36px; border-radius: 999px; background: {{s.avatarBg}}; color: {{s.avatarFg}}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: none">{{s.initials}}</span>
+                  <span style="flex: 1; display: flex; flex-direction: column; min-width: 0">
+                    <span style="font-size: 15px; font-weight: 600; color: #0F172A">{{s.name}}</span>
+                    <sc-if value="{{s.hasStreak}}" hint-placeholder-val="{{true}}">
+                      <span style="display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #C2410C"><svg width="12" height="12" viewBox="0 0 24 24" fill="#EA580C" stroke="#EA580C" stroke-width="1.5" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>{{s.streak}} treinos seguidos</span>
+                    </sc-if>
+                  </span>
+                  <sc-if value="{{s.present}}" hint-placeholder-val="{{true}}">
+                    <span class="chip-pop" style="display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: #DCFCE7; color: #15803D; font-size: 12px; font-weight: 700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Presente</span>
+                  </sc-if>
+                  <sc-if value="{{s.absent}}" hint-placeholder-val="{{false}}">
+                    <span class="chip-pop" style="display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; background: #FEE2E2; color: #B91C1C; font-size: 12px; font-weight: 700"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>Faltou</span>
+                  </sc-if>
+                </button>
+              </sc-for>
+            </div>
+            <div style="padding: 8px 12px 16px; background: #FFFFFF; border-top: 1px solid #E2E8F0">
+              <span style="display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 12px; background: #1D4ED8; color: #FFFFFF; font-weight: 700; font-size: 15px">Salvar chamada</span>
+            </div>
+          </div>
+        </div>
+        <span style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); font-size: 13px; color: #94A3B8; white-space: nowrap">Experimente: toque nos alunos</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Faixa de modalidades -->
+  <section aria-label="Modalidades e categorias" style="background: #0B1220; border-top: 1px solid rgba(255,255,255,.08); padding: 22px 0">
+    <div class="marquee">
+      <div class="marquee-track" style="color: #CBD5E1; font: 600 22px 'Barlow Condensed', sans-serif; letter-spacing: 1px; text-transform: uppercase">
+        <span>Futebol de campo</span><span style="color: #2563EB">·</span><span>Futsal</span><span style="color: #2563EB">·</span><span>Fut7</span><span style="color: #2563EB">·</span><span>Sub-7</span><span style="color: #2563EB">·</span><span>Sub-9</span><span style="color: #2563EB">·</span><span>Sub-11</span><span style="color: #2563EB">·</span><span>Sub-13</span><span style="color: #2563EB">·</span><span>Sub-15</span><span style="color: #2563EB">·</span><span>Sub-17</span><span style="color: #2563EB">·</span>
+        <span>Futebol de campo</span><span style="color: #2563EB">·</span><span>Futsal</span><span style="color: #2563EB">·</span><span>Fut7</span><span style="color: #2563EB">·</span><span>Sub-7</span><span style="color: #2563EB">·</span><span>Sub-9</span><span style="color: #2563EB">·</span><span>Sub-11</span><span style="color: #2563EB">·</span><span>Sub-13</span><span style="color: #2563EB">·</span><span>Sub-15</span><span style="color: #2563EB">·</span><span>Sub-17</span><span style="color: #2563EB">·</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Problema -->
+  <section style="padding: 112px 0 40px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 48px">
+      <div class="reveal" style="max-width: 760px; display: flex; flex-direction: column; gap: 16px">
+        <span style="font-size: 14px; font-weight: 700; color: #1D4ED8; letter-spacing: 1px">O DIA A DIA DO DONO</span>
+        <h2 class="h2" style="margin: 0; font-size: 48px; line-height: 52px; font-weight: 800; letter-spacing: -1px">Quem cuida da escolinha não deveria passar o mês cobrando no WhatsApp.</h2>
+      </div>
+      <div class="steps">
+        <div class="card reveal" style="padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          <span style="width: 48px; height: 48px; border-radius: 14px; background: #FEE2E2; color: #B91C1C; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg></span>
+          <h3 style="margin: 0; font-size: 20px; font-weight: 700">Horas cobrando pai</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">Mensagem por mensagem, conferindo extrato e pedindo comprovante.</p>
+        </div>
+        <div class="card reveal" style="padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          <span style="width: 48px; height: 48px; border-radius: 14px; background: #FEF3C7; color: #B45309; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span>
+          <h3 style="margin: 0; font-size: 20px; font-weight: 700">Mensalidade que atrasa</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">O pai esquece, o mês vira, e o caixa da escolinha sente.</p>
+        </div>
+        <div class="card reveal" style="padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          <span style="width: 48px; height: 48px; border-radius: 14px; background: #DBEAFE; color: #1D4ED8; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="m17 8 5 5"></path><path d="m22 8-5 5"></path></svg></span>
+          <h3 style="margin: 0; font-size: 20px; font-weight: 700">Aluno que some</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">Faltou duas, três semanas, e ninguém percebe até ele sair.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Como funciona -->
+  <section id="como" style="padding: 80px 0">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 48px">
+      <div class="reveal" style="display: flex; flex-direction: column; gap: 16px; max-width: 720px">
+        <span style="font-size: 14px; font-weight: 700; color: #1D4ED8; letter-spacing: 1px">COMO FUNCIONA</span>
+        <h2 class="h2" style="margin: 0; font-size: 48px; line-height: 52px; font-weight: 800; letter-spacing: -1px">Do caderno ao sistema numa tarde.</h2>
+      </div>
+      <div class="steps">
+        <div class="reveal" style="display: flex; flex-direction: column; gap: 16px">
+          <span style="font: 700 72px/64px 'Barlow Condensed', sans-serif; color: #1D4ED8">01</span>
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Crie a escolinha</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">Nome, telefone e as turmas com os dias de treino. Pelo celular ou pelo computador.</p>
+        </div>
+        <div class="reveal" style="display: flex; flex-direction: column; gap: 16px">
+          <span style="font: 700 72px/64px 'Barlow Condensed', sans-serif; color: #1D4ED8">02</span>
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Suba a planilha que você já tem</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">Excel, Google Planilhas ou a lista copiada do WhatsApp. Irmãos ficam ligados ao mesmo responsável sozinhos.</p>
+        </div>
+        <div class="reveal" style="display: flex; flex-direction: column; gap: 16px">
+          <span style="font: 700 72px/64px 'Barlow Condensed', sans-serif; color: #1D4ED8">03</span>
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Faça a chamada e acompanhe</h3>
+          <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">Todos começam presentes, um toque marca a falta. Funciona até sem sinal no campo.</p>
+        </div>
+      </div>
+      <div class="facts">
+        <div class="reveal" style="border-radius: 20px; background: #0B1220; color: #FFFFFF; padding: 28px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 700 64px/60px 'Barlow Condensed', sans-serif">30 s</span>
+          <span style="font-size: 15px; color: #CBD5E1">para a chamada de uma turma de 15 alunos</span>
+        </div>
+        <div class="reveal" style="border-radius: 20px; background: #0B1220; color: #FFFFFF; padding: 28px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 700 64px/60px 'Barlow Condensed', sans-serif">3 min</span>
+          <span style="font-size: 15px; color: #CBD5E1">para importar uma planilha de 100 alunos</span>
+        </div>
+        <div class="reveal" style="border-radius: 20px; background: #0B1220; color: #FFFFFF; padding: 28px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font: 700 64px/60px 'Barlow Condensed', sans-serif">0</span>
+          <span style="font-size: 15px; color: #CBD5E1">aplicativos para os pais instalarem</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recursos (bento) -->
+  <section id="recursos" style="padding: 80px 0">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 48px">
+      <div class="reveal" style="display: flex; flex-direction: column; gap: 16px; max-width: 760px">
+        <span style="font-size: 14px; font-weight: 700; color: #1D4ED8; letter-spacing: 1px">RECURSOS</span>
+        <h2 class="h2" style="margin: 0; font-size: 48px; line-height: 52px; font-weight: 800; letter-spacing: -1px">Feito para a rotina de uma escolinha esportiva.</h2>
+        <p style="margin: 0; font-size: 18px; line-height: 28px; color: #475569">O professor faz a chamada. O pai paga e acompanha. O dono vê tudo num painel só.</p>
+      </div>
+      <div class="bento">
+        <article class="card reveal span2" style="padding: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <h3 style="margin: 0; font-size: 24px; font-weight: 700">Painel da escolinha</h3>
+            <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">Alunos ativos, presença da semana, treinos de hoje e quem precisa de atenção, assim que você abre.</p>
+          </div>
+          <div style="border-radius: 16px; background: #F4F6FA; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 13px; font-weight: 600; color: #475569">Presença da semana</span>
+            <span style="font: 700 44px/40px 'Barlow Condensed', sans-serif">91%</span>
+            <div style="display: flex; align-items: flex-end; gap: 8px; height: 70px">
+              <span class="bar-grow" style="flex: 1; height: 80%; border-radius: 6px; background: #93C5FD"></span>
+              <span class="bar-grow" style="flex: 1; height: 95%; border-radius: 6px; background: #1D4ED8; animation-delay: .1s"></span>
+              <span class="bar-grow" style="flex: 1; height: 70%; border-radius: 6px; background: #93C5FD; animation-delay: .2s"></span>
+              <span class="bar-grow" style="flex: 1; height: 88%; border-radius: 6px; background: #93C5FD; animation-delay: .3s"></span>
+              <span class="bar-grow" style="flex: 1; height: 60%; border-radius: 6px; background: #93C5FD; animation-delay: .4s"></span>
+              <span style="flex: 1; height: 6%; border-radius: 6px; background: #E2E8F0"></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card reveal" style="padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Importe a planilha</h3>
+          <p style="margin: 0; font-size: 15px; line-height: 24px; color: #475569">Telefones em qualquer formato, linhas com erro apontadas para corrigir na hora.</p>
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: #F4F6FA; font-size: 13px">
+            <span class="import-row" style="display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; background: #FFFFFF"><span>João Conceição</span><span style="color: #15803D; font-weight: 700">Pronto</span></span>
+            <span class="import-row r2" style="display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; background: #FFFFFF"><span>Ana-Luísa D'Ávila</span><span style="color: #15803D; font-weight: 700">Pronto</span></span>
+            <span class="import-row r3" style="display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; background: #FFFFFF"><span>Lucas Peçanha</span><span style="color: #15803D; font-weight: 700">Pronto</span></span>
+            <span class="import-row r4" style="display: flex; justify-content: space-between; padding: 8px 10px; border-radius: 8px; background: #FFFFFF"><span>Davi Rocha</span><span style="color: #B45309; font-weight: 700">Conferir telefone</span></span>
+          </div>
+        </article>
+
+        <article class="card reveal" style="padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Sequência de presença</h3>
+          <p style="margin: 0; font-size: 15px; line-height: 24px; color: #475569">Cada treino seguido acende o foguinho. A criança quer manter, o pai acompanha.</p>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; background: #FFF7ED">
+            <svg class="flame" width="40" height="40" viewBox="0 0 24 24" fill="#EA580C" stroke="#EA580C" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+            <span style="display: flex; flex-direction: column"><span style="font: 700 36px/34px 'Barlow Condensed', sans-serif; color: #C2410C">12 treinos</span><span style="font-size: 13px; color: #9A3412">seguidos sem faltar</span></span>
+          </div>
+        </article>
+
+        <article class="card reveal" style="padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Quem sumiu dos treinos</h3>
+          <p style="margin: 0; font-size: 15px; line-height: 24px; color: #475569">Faltou aos últimos treinos? Aparece no painel com a mensagem pronta para os pais no WhatsApp.</p>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 600"><span>Gael Ferreira</span><span style="color: #475569; font-weight: 500">Sub-11</span></span>
+            <span style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 600"><span>Noah Carvalho</span><span style="color: #475569; font-weight: 500">Sub-13</span></span>
+            <span style="margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border-radius: 12px; border: 1px solid #64748B; font-size: 14px; font-weight: 700">Mandar mensagem aos pais</span>
+          </div>
+        </article>
+
+        <article class="card reveal" style="padding: 28px; display: flex; flex-direction: column; gap: 14px">
+          <span style="align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: #DBEAFE; color: #1E40AF; font-size: 12px; font-weight: 700">EM BREVE</span>
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Pix Automático</h3>
+          <p style="margin: 0; font-size: 15px; line-height: 24px; color: #475569">O pai autoriza uma vez e a mensalidade cai todo mês, com lembrete no WhatsApp para quem paga no Pix comum.</p>
+        </article>
+
+        <article class="card reveal span2" style="padding: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center">
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <span style="align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: #DBEAFE; color: #1E40AF; font-size: 12px; font-weight: 700">EM BREVE</span>
+            <h3 style="margin: 0; font-size: 24px; font-weight: 700">Página dos pais com a cara da sua escolinha</h3>
+            <p style="margin: 0; font-size: 16px; line-height: 25px; color: #475569">O pai abre o link no WhatsApp e vê a cor e o escudo da escolinha, a mensalidade e a presença do filho. Sem baixar nada.</p>
+          </div>
+          <div style="justify-self: center; width: 220px; border-radius: 28px; padding: 8px; background: #1E293B">
+            <div style="border-radius: 22px; overflow: hidden; background: #FFFFFF">
+              <div style="background: #B91C1C; padding: 16px; display: flex; align-items: center; gap: 10px; color: #FFFFFF">
+                <span style="width: 34px; height: 34px; border-radius: 999px; background: #FFFFFF; color: #B91C1C; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px">EC</span>
+                <span style="font-size: 14px; font-weight: 700">Escolinha Craque</span>
+              </div>
+              <div style="padding: 14px; display: flex; flex-direction: column; gap: 10px">
+                <span style="font-size: 12px; color: #475569">Mensalidade de novembro</span>
+                <span style="font: 700 30px/28px 'Barlow Condensed', sans-serif">R$ 150,00</span>
+                <span style="display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 10px; background: #B91C1C; color: #FFFFFF; font-size: 13px; font-weight: 700">Pagar com Pix</span>
+                <span style="font-size: 12px; color: #475569">Presença no mês: 7 de 8</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Para quem -->
+  <section id="pais" style="padding: 80px 0">
+    <div class="wrap who-grid">
+      <div class="reveal" style="display: flex; flex-direction: column; gap: 20px">
+        <span style="font-size: 14px; font-weight: 700; color: #1D4ED8; letter-spacing: 1px">PARA TODO MUNDO DA ESCOLINHA</span>
+        <h2 class="h2" style="margin: 0; font-size: 48px; line-height: 52px; font-weight: 800; letter-spacing: -1px">Cada um vê só o que precisa.</h2>
+        <div role="tablist" aria-label="Para quem" style="display: flex; flex-wrap: wrap; gap: 10px">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+            <button type="button" role="tab" class="{{t.cls}}" aria-selected="{{t.active}}" onClick="{{t.select}}">{{t.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div class="card" role="tabpanel" style="padding: 32px; display: flex; flex-direction: column; gap: 18px">
+        <h3 style="margin: 0; font-size: 26px; font-weight: 800">{{tabTitle}}</h3>
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px">
+          <sc-for list="{{tabItems}}" as="it" hint-placeholder-count="4">
+            <li style="display: flex; gap: 12px; align-items: flex-start; font-size: 17px; line-height: 26px">
+              <span style="flex: none; margin-top: 3px; width: 22px; height: 22px; border-radius: 999px; background: #DBEAFE; color: #1D4ED8; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>
+              <span>{{it.text}}</span>
+            </li>
+          </sc-for>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Confiança -->
+  <section style="padding: 80px 0">
+    <div class="wrap">
+      <div class="reveal" style="border-radius: 28px; background: #0B1220; color: #FFFFFF; padding: 48px; display: flex; flex-direction: column; gap: 32px">
+        <div style="display: flex; flex-direction: column; gap: 12px; max-width: 720px">
+          <span style="font-size: 14px; font-weight: 700; color: #93C5FD; letter-spacing: 1px">CONFIANÇA</span>
+          <h2 class="h2" style="margin: 0; font-size: 40px; line-height: 46px; font-weight: 800; letter-spacing: -1px">Dados de criança tratados com o cuidado que merecem.</h2>
+        </div>
+        <div class="facts">
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="width: 44px; height: 44px; border-radius: 12px; background: rgba(147,197,253,.14); color: #93C5FD; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></span>
+            <h3 style="margin: 0; font-size: 19px; font-weight: 700">Privacidade desde o cadastro</h3>
+            <p style="margin: 0; font-size: 15px; line-height: 24px; color: #CBD5E1">Coletamos só o necessário. Cada pai vê apenas o próprio filho, e o professor não vê dados dos responsáveis.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="width: 44px; height: 44px; border-radius: 12px; background: rgba(147,197,253,.14); color: #93C5FD; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg></span>
+            <h3 style="margin: 0; font-size: 19px; font-weight: 700">Os dados são da escolinha</h3>
+            <p style="margin: 0; font-size: 15px; line-height: 24px; color: #CBD5E1">Exporte alunos, turmas e cobranças em planilha quando quiser. Nada fica preso.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="width: 44px; height: 44px; border-radius: 12px; background: rgba(147,197,253,.14); color: #93C5FD; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h.01"></path><path d="M8.5 16.4a5 5 0 0 1 7 0"></path><path d="M5 12.9a10 10 0 0 1 14 0"></path></svg></span>
+            <h3 style="margin: 0; font-size: 19px; font-weight: 700">Funciona até sem sinal</h3>
+            <p style="margin: 0; font-size: 15px; line-height: 24px; color: #CBD5E1">A chamada fica guardada no celular e é enviada sozinha quando a internet voltar.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Piloto -->
+  <section id="piloto" style="padding: 40px 0 80px">
+    <div class="wrap">
+      <div class="reveal" style="border-radius: 28px; background: #1D4ED8; color: #FFFFFF; padding: 56px 48px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between; box-shadow: 0 30px 60px rgba(29,78,216,.35)">
+        <div style="display: flex; flex-direction: column; gap: 14px; max-width: 640px">
+          <span style="font-size: 14px; font-weight: 700; color: #DBEAFE; letter-spacing: 1px">PROGRAMA DE ESCOLINHAS FUNDADORAS</span>
+          <h2 class="h2" style="margin: 0; font-size: 44px; line-height: 48px; font-weight: 800; letter-spacing: -1px">Seja uma das 10 primeiras escolinhas.</h2>
+          <p style="margin: 0; font-size: 18px; line-height: 28px; color: #DBEAFE">2 meses grátis e implantação acompanhada: a gente sobe a planilha com você e treina sua equipe.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <a class="btn btn-light" href="#whatsapp">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path></svg>
+            Chamar no WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Perguntas -->
+  <section id="perguntas" style="padding: 40px 0 112px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 32px; max-width: 880px">
+      <h2 class="h2 reveal" style="margin: 0; font-size: 44px; line-height: 48px; font-weight: 800; letter-spacing: -1px">Perguntas frequentes</h2>
+      <div class="card" style="overflow: hidden">
+        <sc-for list="{{faqs}}" as="f" hint-placeholder-count="5">
+          <div style="border-bottom: 1px solid #E2E8F0">
+            <button type="button" class="faq-btn" aria-expanded="{{f.open}}" onClick="{{f.toggle}}">
+              <span>{{f.q}}</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: rotate({{f.rot}}deg); transition: transform .2s"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+            <sc-if value="{{f.open}}" hint-placeholder-val="{{false}}">
+              <p style="margin: 0; padding: 0 24px 22px; font-size: 16px; line-height: 26px; color: #475569">{{f.a}}</p>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rodapé -->
+  <footer style="background: #0B1220; color: #CBD5E1; padding: 48px 0">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
+      <span style="display: flex; align-items: center; gap: 10px">
+        <span style="width: 32px; height: 32px; border-radius: 8px; background: #1D4ED8; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font: 700 19px 'Barlow Condensed', sans-serif">10</span>
+        <span style="font: 700 24px 'Barlow Condensed', sans-serif; color: #FFFFFF">FUTFuture</span>
+      </span>
+      <nav aria-label="Rodapé" style="display: flex; flex-wrap: wrap; gap: 24px; font-size: 14px">
+        <a class="navlink" href="#termos">Termos de uso</a>
+        <a class="navlink" href="#privacidade">Privacidade</a>
+        <a class="navlink" href="#contato">Contato</a>
+      </nav>
+      <span style="font-size: 14px">© 2026 FUTFuture</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { absent: { 'is': true }, tab: 'dono', faq: 0 };
+  }
+  renderVals() {
+    const base = [
+      { id: 'al', name: 'Arthur Lima', streak: 24 },
+      { id: 'hd', name: 'Helena Duarte', streak: 19 },
+      { id: 'is', name: 'Isaac Costa', streak: 0 },
+      { id: 'dr', name: 'Davi Rocha', streak: 17 },
+      { id: 'sp', name: 'Sofia Pinto', streak: 5 },
+      { id: 'tb', name: 'Theo Barbosa', streak: 0 }
+    ];
+    const absent = this.state.absent;
+    const students = base.map((s) => {
+      const isAbsent = !!absent[s.id];
+      const parts = s.name.split(' ');
+      return {
+        name: s.name,
+        streak: s.streak,
+        initials: (parts[0][0] + parts[parts.length - 1][0]).toUpperCase(),
+        absent: isAbsent,
+        present: !isAbsent,
+        hasStreak: s.streak > 0 && !isAbsent,
+        label: s.name + (isAbsent ? ', faltou. Toque para marcar presente' : ', presente. Toque para marcar falta'),
+        avatarBg: isAbsent ? '#FEE2E2' : '#DBEAFE',
+        avatarFg: isAbsent ? '#B91C1C' : '#1E40AF',
+        toggle: () => this.setState({ absent: { ...absent, [s.id]: !isAbsent } })
+      };
+    });
+    const total = students.length;
+    const present = students.filter((s) => s.present).length;
+
+    const tabData = {
+      dono: {
+        label: 'Dono da escolinha',
+        title: 'Para o dono: o mês inteiro numa tela',
+        items: [
+          'Alunos, turmas e responsáveis organizados, com irmãos ligados ao mesmo pai',
+          'Presença da semana e quem sumiu dos treinos, com mensagem pronta para os pais',
+          'Quanto entrou no mês e quem está atrasado (com o financeiro, em breve)',
+          'Tudo exportável em planilha quando você quiser: os dados são da escolinha'
+        ]
+      },
+      professor: {
+        label: 'Professor',
+        title: 'Para o professor: a chamada em 30 segundos',
+        items: [
+          'Abre a turma do horário e todos já começam presentes',
+          'Um toque marca falta; segurar marca falta justificada',
+          'Funciona sem sinal no campo e envia quando a internet voltar',
+          'Vê a sequência de cada aluno e incentiva quem não falta'
+        ]
+      },
+      pais: {
+        label: 'Pais',
+        title: 'Para os pais: sem baixar aplicativo',
+        items: [
+          'Recebem a cobrança e o lembrete pelo WhatsApp (em breve)',
+          'Pagam no Pix e veem o recibo na hora (em breve)',
+          'Acompanham a presença e a sequência do filho',
+          'Veem a cor e o escudo da escolinha, não a nossa marca'
+        ]
+      }
+    };
+    const tabs = ['dono', 'professor', 'pais'].map((key) => ({
+      label: tabData[key].label,
+      active: this.state.tab === key,
+      cls: this.state.tab === key ? 'tab tab-on' : 'tab',
+      select: () => this.setState({ tab: key })
+    }));
+    const current = tabData[this.state.tab];
+
+    const faqData = [
+      { q: 'Os pais precisam baixar algum aplicativo?', a: 'Não. O pai recebe um link pelo WhatsApp e abre no navegador do celular. Quem baixa o app é o dono e o professor, se quiserem: também dá para usar pelo computador.' },
+      { q: 'Minha planilha é bagunçada. Dá para importar?', a: 'Dá. O FUTFuture reconhece as colunas mais comuns, aceita telefone em qualquer formato e aponta as linhas com problema para você corrigir na própria tela, sem perder as que estão certas.' },
+      { q: 'A chamada funciona sem internet no campo?', a: 'Funciona. A lista da turma fica guardada no celular, a chamada é salva no aparelho e enviada sozinha quando a internet voltar.' },
+      { q: 'Preciso ter CNPJ?', a: 'Para usar o FUTFuture, não. O Pix Automático é uma regra do Banco Central e exige CNPJ; escolinha no CPF recebe por Pix comum, com os lembretes no WhatsApp.' },
+      { q: 'Quanto custa?', a: 'O piloto é gratuito por 2 meses. Antes de terminar, você vê o preço e decide se continua. Seus dados podem ser exportados em planilha a qualquer momento.' }
+    ];
+    const faqs = faqData.map((f, i) => ({
+      q: f.q,
+      a: f.a,
+      open: this.state.faq === i,
+      rot: this.state.faq === i ? 180 : 0,
+      toggle: () => this.setState({ faq: this.state.faq === i ? -1 : i })
+    }));
+
+    return {
+      students,
+      total,
+      present,
+      pct: Math.round((present / total) * 100),
+      tabs,
+      tabTitle: current.title,
+      tabItems: current.items.map((text) => ({ text })),
+      faqs
+    };
+  }
+}
+</script>
+</body>
+</html>
