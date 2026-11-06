@@ -24,6 +24,7 @@ import AttendanceScreen from '../src/app/(app)/chamada/[classGroupId]/[date]';
 import EntryRoute from '../src/app/index';
 import NotFoundRoute from '../src/app/+not-found';
 import ComponentCatalogRoute from '../src/app/dev/componentes';
+import DevScreensRoute from '../src/app/dev/telas';
 import { ThemeProvider } from '../src/theme';
 
 // Layout raiz sem as fontes (o RootLayout real espera o expo-font).
@@ -65,6 +66,7 @@ export function renderApp(initialUrl = '/') {
       '(app)/chamada/index': AttendanceHomeScreen,
       '(app)/chamada/[classGroupId]/[date]': AttendanceScreen,
       'dev/componentes': ComponentCatalogRoute,
+      'dev/telas': DevScreensRoute,
     },
     { initialUrl },
   );

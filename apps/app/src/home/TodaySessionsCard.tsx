@@ -4,6 +4,7 @@ import { Ban, CalendarX } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import type { ClassGroup } from '../classGroups/api';
 import { Button, Card, EmptyState, ProgressBar, Tag, Text, TextLink } from '../components';
+import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
 
 interface TodaySessionsCardProps {
@@ -20,6 +21,7 @@ interface TodaySessionsCardProps {
 export function TodaySessionsCard({ sessions, today, studentCounts }: TodaySessionsCardProps) {
   const theme = useTheme();
   const router = useRouter();
+  const wide = useLayoutMode() === 'wide';
 
   function open(classGroupId: string) {
     router.push({
@@ -83,8 +85,8 @@ export function TodaySessionsCard({ sessions, today, studentCounts }: TodaySessi
               testID={`today-${group.id}`}
               style={[
                 styles.row,
-                styles.wrap,
                 { gap: theme.space[4], paddingVertical: theme.space[3] },
+                !wide && styles.top,
                 index < sessions.length - 1 && {
                   borderBottomWidth: theme.line.border,
                   borderBottomColor: theme.colors.border,
@@ -108,8 +110,10 @@ export function TodaySessionsCard({ sessions, today, studentCounts }: TodaySessi
                     <Text variant="label">{`Chamada: ${present} de ${total} presentes`}</Text>
                   </View>
                 ) : null}
+                {/* No celular, a ação vai embaixo: o texto fica com a largura toda. */}
+                {wide ? null : <View style={styles.start}>{action}</View>}
               </View>
-              {action}
+              {wide ? action : null}
             </View>
           );
         })
@@ -122,4 +126,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
   wrap: { flexWrap: 'wrap' },
+  start: { alignSelf: 'flex-start' },
+  top: { alignItems: 'flex-start' },
 });

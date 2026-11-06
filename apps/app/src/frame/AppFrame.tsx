@@ -15,7 +15,14 @@ import { useLayoutMode } from './useLayoutMode';
  * estreita: barra de navegação inferior, só nas telas raiz (Início, Chamada, Turmas, Alunos);
  * nas internas, o topo tem o voltar e a ação principal fica fixa no rodapé.
  */
-export function AppFrame({ children }: { children: ReactNode }) {
+export function AppFrame({
+  children,
+  bottomNav: forcedBottomNav,
+}: {
+  children: ReactNode;
+  /** Força a barra inferior (só a tela /dev/telas, que não é uma tela raiz). */
+  bottomNav?: boolean;
+}) {
   const theme = useTheme();
   const mode = useLayoutMode();
   const pathname = usePathname();
@@ -33,7 +40,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
     );
   }
 
-  const bottomNav = isRootPath(pathname);
+  const bottomNav = forcedBottomNav ?? isRootPath(pathname);
   return (
     <FrameContext.Provider value={{ bottomNav }}>
       <OverlayHost>

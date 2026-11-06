@@ -1,0 +1,391 @@
+import {
+  addDays,
+  schoolToday,
+  sortByName,
+  weekStart,
+  type AttendanceEntry,
+  type AttendanceStatus,
+} from '@futfuture/shared';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { FileSpreadsheet, Pencil, Plus } from 'lucide-react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import type { StudentAttendance, SessionSummary } from '../../attendance/api';
+import { AuthContext, type AuthState, type SchoolSummary } from '../../auth/AuthProvider';
+import type { ClassGroup } from '../../classGroups/api';
+import { ClassGroupStudents } from '../../classGroups/ClassGroupStudents';
+import { Button, FrameHeader, Screen, Text } from '../../components';
+import { demoFinanceSummary } from '../../finance/demoFinance';
+import { AppFrame } from '../../frame/AppFrame';
+import { LayoutModeOverride } from '../../frame/useLayoutMode';
+import { HomeView } from '../../home/HomeView';
+import { now } from '../../lib/clock';
+import { SearchContext } from '../../search/searchContext';
+import type { ActiveStudent, StudentContact, StudentListItem } from '../../students/api';
+import { StudentsList } from '../../students/StudentsList';
+import { useTheme } from '../../theme';
+import SearchScreen from '../(app)/busca';
+
+// Telas de verdade com dados FICTÍCIOS, sem login, numa moldura do tamanho do celular (390 × 844)
+// ou do computador (1440 × 900), para conferir quebra de linha, sobreposição e texto cortado.
+// Só em desenvolvimento; nada aqui lê ou grava no banco.
+
+const SCHOOL: SchoolSummary = {
+  id: 'escola-demo',
+  name: 'Bola de Ouro',
+  timezone: 'America/Sao_Paulo',
+  city: 'Taubaté',
+  role: 'owner',
+};
+
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+
+function group(id: string, name: string, start: string, end: string, category: string | null) {
+  return {
+    id,
+    school_id: SCHOOL.id,
+    name,
+    weekdays: EVERY_DAY,
+    start_time: start,
+    end_time: end,
+    category,
+    capacity: null,
+    active: true,
+  } satisfies ClassGroup;
+}
+
+const GROUPS: ClassGroup[] = [
+  group('sub9', 'Sub-9 manhã', '08:00:00', '09:00:00', 'Sub-9'),
+  group('sub11', 'Futsal Sub-11', '17:00:00', '18:00:00', null),
+  group('sub13', 'Sub-13 noite', '18:30:00', '19:30:00', 'Sub-13'),
+];
+
+/** [nome, responsável, turmas, ativo]: nomes longos de propósito, para ver a quebra de linha. */
+const PEOPLE: [string, string, string[], boolean][] = [
+  ['Arthur Lima', 'Carla Lima', ['sub9'], true],
+  ['Helena Duarte', 'Marcos Duarte', ['sub9'], true],
+  ['Davi Rocha', 'Juliana Rocha', ['sub13'], true],
+  [
+    'Maria Eduarda Figueiredo Albuquerque',
+    'Ana Paula Figueiredo Albuquerque',
+    ['sub9', 'sub13'],
+    true,
+  ],
+  ['Gael Ferreira', 'Roberta Ferreira', ['sub11'], true],
+  ['Isaac Costa', 'Adriana Costa', ['sub9'], true],
+  ['Noah Carvalho', 'Paulo Carvalho', ['sub13'], true],
+  ['Ana Clara Souza', 'Márcia Souza', ['sub11'], true],
+  ['Bernardo Souza', 'Márcia Souza', ['sub9'], true],
+  ['Enzo Martins', 'Renata Martins', [], true],
+  ['Lorenzo Dias', 'Fábio Dias', ['sub11'], true],
+  ['Joaquim Ribeiro', 'Sônia Ribeiro', ['sub13'], false],
+];
+
+const STUDENTS: StudentListItem[] = PEOPLE.map(
+  ([name, guardianName, classGroupIds, active], i) => ({
+    id: `aluno-${i}`,
+    name,
+    active,
+    guardianName,
+    classGroupIds: active ? classGroupIds : [],
+  }),
+);
+
+const CONTACTS: StudentContact[] = PEOPLE.map(([name, guardianName, , active], i) => ({
+  id: `aluno-${i}`,
+  name,
+  active,
+  guardian: { name: guardianName, phone: `+5512990000${String(i).padStart(3, '0')}` },
+}));
+
+/** Monta o início fictício de hoje: semana com chamadas, sequências e três sumidos. */
+function homeData(today: string) {
+  const active = STUDENTS.filter((student) => student.active);
+  const students: ActiveStudent[] = active.map((student, i) => ({
+    id: student.id,
+    name: student.name,
+    classGroupIds: student.classGroupIds,
+    // Os 5 primeiros entraram este mês.
+    createdAt: i < 5 ? `${today}T12:00:00Z` : '2026-02-02T12:00:00Z',
+  }));
+  const monday = weekStart(today);
+  const weekSessions: SessionSummary[] = [];
+  for (let day = monday; day <= today; day = addDays(day, 1)) {
+    for (const item of GROUPS) {
+      // Hoje, só o Sub-9 já tem chamada (as outras turmas são mais tarde).
+      if (day === today && item.id !== 'sub9') continue;
+      weekSessions.push({
+        classGroupId: item.id,
+        date: day,
+        cancelled: false,
+        cancelReason: null,
+        present: 12,
+        total: 14,
+      });
+    }
+  }
+  const missingIds = new Set(['aluno-4', 'aluno-5', 'aluno-6']);
+  const history: StudentAttendance[] = students.map((student, i) => {
+    const status: AttendanceStatus = missingIds.has(student.id) ? 'absent' : 'present';
+    const length = missingIds.has(student.id) ? 4 : 24 - i * 2;
+    const entries: AttendanceEntry[] = Array.from({ length }, (_, k) => ({
+      date: addDays(today, -(length - k)),
+      classGroupId: student.classGroupIds[0] ?? 'sub9',
+      startTime: '08:00:00',
+      status,
+    }));
+    return {
+      studentId: student.id,
+      history: entries,
+      recent: student.classGroupIds.map((classGroupId) => ({
+        classGroupId,
+        sessions: [
+          { date: addDays(today, -1), status },
+          { date: addDays(today, -2), status },
+        ],
+      })),
+    };
+  });
+  return {
+    core: {
+      status: 'ready' as const,
+      data: { groups: GROUPS, hasAnyClassGroup: true, students, weekSessions },
+    },
+    history: { status: 'ready' as const, data: history },
+    finance: demoFinanceSummary({
+      schoolId: SCHOOL.id,
+      today,
+      activeStudents: students.map(({ id, name }) => ({ id, name })),
+    }),
+  };
+}
+
+const SCREENS = {
+  inicio: 'Início',
+  alunos: 'Alunos',
+  turma: 'Tela da turma',
+  busca: 'Busca (celular: tela cheia; computador: digite no topo)',
+} as const;
+type ScreenKey = keyof typeof SCREENS;
+
+const SIZES = {
+  '390': { width: 390, height: 844, mode: 'narrow' },
+  '1440': { width: 1440, height: 900, mode: 'wide' },
+} as const;
+type SizeKey = keyof typeof SIZES;
+
+export default function DevScreensRoute() {
+  if (!__DEV__) return <Redirect href="/" />;
+  return <DevScreens />;
+}
+
+function DevScreens() {
+  const theme = useTheme();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ tela?: string; largura?: string }>();
+  const screen: ScreenKey =
+    params.tela && params.tela in SCREENS ? (params.tela as ScreenKey) : 'inicio';
+  const sizeKey: SizeKey = params.largura === '1440' ? '1440' : '390';
+  const size = SIZES[sizeKey];
+  const at = now();
+  const today = schoolToday(SCHOOL.timezone, at);
+  const data = useMemo(() => homeData(today), [today]);
+  const [filter, setFilter] = useState('all');
+
+  const auth = {
+    initializing: false,
+    schoolPending: false,
+    schoolCheckFailed: false,
+    session: null,
+    school: SCHOOL,
+    hasSchool: true,
+    retrySchoolCheck: async () => undefined,
+    checkSchoolNow: async () => true,
+    setSchoolCreated: () => undefined,
+    recoveringPassword: false,
+    setRecoveringPassword: () => undefined,
+    signOut: async () => undefined,
+  } satisfies AuthState;
+  const search = {
+    data: { status: 'ready' as const, students: STUDENTS, classGroups: GROUPS },
+    load: () => undefined,
+    registerInput: () => () => undefined,
+  };
+  const loadContacts = async (ids: string[]) => ({
+    data: CONTACTS.filter((contact) => ids.includes(contact.id)),
+    error: null,
+  });
+  const names = new Map(GROUPS.map((item) => [item.id, item.name]));
+  const sub9 = GROUPS[0]!;
+
+  let content: ReactNode;
+  if (screen === 'inicio') {
+    content = (
+      <HomeView
+        school={SCHOOL}
+        at={at}
+        core={data.core}
+        history={data.history}
+        finance={data.finance}
+        retryCore={() => undefined}
+        retryHistory={() => undefined}
+        onSignOut={() => undefined}
+        loadContacts={loadContacts}
+      />
+    );
+  } else if (screen === 'alunos') {
+    content = (
+      <Screen
+        width="page"
+        top={
+          <FrameHeader
+            back={false}
+            title="Alunos"
+            actions={
+              <>
+                <Button
+                  label="Importar planilha"
+                  Icon={FileSpreadsheet}
+                  variant="ghostOnFrame"
+                  onPress={() => undefined}
+                />
+                <Button
+                  label="Novo aluno"
+                  Icon={Plus}
+                  variant="primaryOnFrame"
+                  onPress={() => undefined}
+                />
+              </>
+            }
+          />
+        }
+      >
+        <StudentsList
+          students={STUDENTS}
+          groups={GROUPS}
+          filter={filter}
+          onFilterChange={setFilter}
+          showGuardian
+          onOpen={() => undefined}
+        />
+      </Screen>
+    );
+  } else if (screen === 'turma') {
+    content = (
+      <Screen
+        width="page"
+        top={
+          <FrameHeader
+            eyebrow="Turma"
+            title={sub9.name}
+            subtitle="Todos os dias, 8h às 9h · Sub-9"
+            fallbackHref="/dev/telas"
+            actions={
+              <>
+                <Button
+                  label="Editar turma"
+                  Icon={Pencil}
+                  variant="ghostOnFrame"
+                  onPress={() => undefined}
+                />
+                <Button
+                  label="Adicionar aluno"
+                  Icon={Plus}
+                  variant="primaryOnFrame"
+                  onPress={() => undefined}
+                />
+              </>
+            }
+          />
+        }
+      >
+        <ClassGroupStudents
+          classGroupId={sub9.id}
+          students={sortByName(
+            STUDENTS.filter((s) => s.active && s.classGroupIds.includes(sub9.id)),
+          )}
+          classGroupNames={names}
+          showGuardian
+          onOpen={() => undefined}
+        />
+      </Screen>
+    );
+  } else {
+    content =
+      size.mode === 'narrow' ? (
+        <SearchScreen />
+      ) : (
+        <HomeView
+          school={SCHOOL}
+          at={at}
+          core={data.core}
+          history={data.history}
+          finance={data.finance}
+          retryCore={() => undefined}
+          retryHistory={() => undefined}
+          onSignOut={() => undefined}
+          loadContacts={loadContacts}
+        />
+      );
+  }
+
+  const link = (label: string, tela: ScreenKey, largura: SizeKey) => {
+    const selected = tela === screen && largura === sizeKey;
+    return (
+      <Pressable
+        key={`${tela}-${largura}`}
+        accessibilityRole="link"
+        accessibilityState={{ selected }}
+        onPress={() => router.setParams({ tela, largura })}
+        style={{
+          paddingHorizontal: theme.space[3],
+          paddingVertical: theme.space[2],
+          borderRadius: theme.radius.sm,
+          backgroundColor: selected ? theme.colors.brandTint : theme.colors.surfaceRaised,
+        }}
+      >
+        <Text variant="label">{label}</Text>
+      </Pressable>
+    );
+  };
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: theme.colors.border }}
+      contentContainerStyle={{ padding: theme.space[4], gap: theme.space[4] }}
+    >
+      <View style={[styles.wrap, { gap: theme.space[2] }]}>
+        {(Object.keys(SCREENS) as ScreenKey[]).flatMap((tela) =>
+          (Object.keys(SIZES) as SizeKey[]).map((largura) =>
+            link(`${SCREENS[tela]} · ${largura}`, tela, largura),
+          ),
+        )}
+      </View>
+      <Text variant="caption" color="inkMuted">
+        Dados fictícios. Clique em “Mandar mensagem aos pais” e “Cobrar pelo WhatsApp” para ver os
+        painéis.
+      </Text>
+      <View
+        testID="dev-screen-frame"
+        style={{
+          width: size.width,
+          height: size.height,
+          overflow: 'hidden',
+          alignSelf: 'flex-start',
+        }}
+      >
+        <AuthContext.Provider value={auth}>
+          <SearchContext.Provider value={search}>
+            <LayoutModeOverride.Provider value={size.mode}>
+              <AppFrame bottomNav={screen !== 'turma' && screen !== 'busca'}>{content}</AppFrame>
+            </LayoutModeOverride.Provider>
+          </SearchContext.Provider>
+        </AuthContext.Provider>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap' },
+});

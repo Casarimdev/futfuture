@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeInsets } from './safeArea';
 import { useTheme } from '../theme';
-import { useHasOverlayHost, useOverlayLayer } from './Overlay';
+import { useHasOverlayHost, useOverlayFrame, useOverlayLayer } from './Overlay';
 
 interface Anchor {
   x: number;
@@ -73,30 +73,33 @@ function PopoverLayer({
 }: PopoverProps) {
   const theme = useTheme();
   const window = useWindowDimensions();
+  // Dentro do AppFrame, as contas são na camada (que pode não começar no canto da janela).
+  const frame = useOverlayFrame() ?? { x: 0, y: 0, width: window.width, height: window.height };
   const [anchor, setAnchor] = useState<Anchor | null>(null);
 
   // Mede de novo quando a janela muda de tamanho.
   useEffect(() => {
     if (fullScreen) return;
     anchorRef?.current?.measureInWindow((x, y, width, height) => {
-      setAnchor({ x, y, width, height });
+      setAnchor({ x: x - frame.x, y: y - frame.y, width, height });
     });
-  }, [anchorRef, fullScreen, window.width, window.height]);
+  }, [anchorRef, fullScreen, frame.x, frame.y, window.width, window.height]);
 
   useEffect(() => {
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return () => back.remove();
+    // Celular: o voltar do Android fecha. Web: o Esc fecha (o BackHandler não existe na web).
+    if (Platform.OS !== 'web') {
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        onClose();
+        return true;
+      });
+      return () => back.remove();
+    }
+    if (typeof document === 'undefined') return undefined;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose();
     }
     document.addEventListener('keydown', onKeyDown);
-    return () => {
-      back.remove();
-      document.removeEventListener('keydown', onKeyDown);
-    };
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
   if (fullScreen) {
@@ -108,7 +111,7 @@ function PopoverLayer({
   }
 
   const gap = theme.space[2];
-  const maxWidth = Math.min(theme.size.popover, window.width - 2 * theme.space[4]);
+  const maxWidth = Math.min(theme.size.popover, frame.width - 2 * theme.space[4]);
   let position;
   if (!anchor) {
     position = { top: gap, right: gap };
@@ -117,10 +120,10 @@ function PopoverLayer({
   } else if (placement === 'below-end') {
     position = {
       top: anchor.y + anchor.height + gap,
-      right: window.width - (anchor.x + anchor.width),
+      right: frame.width - (anchor.x + anchor.width),
     };
   } else {
-    position = { bottom: window.height - anchor.y + gap, left: anchor.x };
+    position = { bottom: frame.height - anchor.y + gap, left: anchor.x };
   }
 
   return (

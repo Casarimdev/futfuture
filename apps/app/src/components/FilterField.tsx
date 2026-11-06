@@ -61,6 +61,8 @@ export function FilterField({ value, onChangeText, testID = 'filter-field' }: Fi
             borderWidth: 0,
             backgroundColor: 'transparent',
             outlineWidth: 0,
+            // "solid" com largura 0: com o "auto" padrão, o Chrome desenha o anel dele mesmo assim.
+            outlineStyle: 'solid',
           },
         ]}
       />
