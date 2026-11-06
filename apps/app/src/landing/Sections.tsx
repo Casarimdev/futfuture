@@ -13,7 +13,7 @@ import { Button, Card, Text } from '../components';
 import { Logo } from '../frame/Logo';
 import { useTheme, type ColorName } from '../theme';
 import type { ContactAction } from './contact';
-import { FOOTER, HOW_IT_WORKS, PILOT, PROBLEM, TRUST } from './content';
+import { FOOTER, PILOT, PROBLEM, TRUST } from './content';
 import {
   Eyebrow,
   Grid,
@@ -115,69 +115,6 @@ export function ProblemSection() {
             ),
           };
         })}
-      />
-    </Wrap>
-  );
-}
-
-export function HowItWorks() {
-  const theme = useTheme();
-  const { wide, narrow } = useLandingLayout();
-  return (
-    <Wrap style={{ paddingVertical: sectionSpace(theme, narrow), gap: sectionGap(theme) }}>
-      <Reveal style={{ gap: theme.space[4], maxWidth: theme.size.formMax }}>
-        <Eyebrow>{HOW_IT_WORKS.eyebrow}</Eyebrow>
-        <SectionTitle>{HOW_IT_WORKS.title}</SectionTitle>
-      </Reveal>
-      <Grid
-        columns={wide ? 3 : 1}
-        gap={theme.space[5]}
-        items={HOW_IT_WORKS.steps.map((step, index) => ({
-          key: step.number,
-          node: (
-            <Reveal delay={index * 80} style={{ gap: theme.space[4] }}>
-              <Text variant="displayStep" color="brand" aria-hidden>
-                {step.number}
-              </Text>
-              <Heading
-                level={3}
-                variant="title"
-                accessibilityLabel={`Passo ${index + 1}: ${step.title}`}
-              >
-                {step.title}
-              </Heading>
-              <Text color="inkMuted">{step.text}</Text>
-            </Reveal>
-          ),
-        }))}
-      />
-      <Grid
-        columns={wide ? 3 : 1}
-        gap={theme.space[5]}
-        items={HOW_IT_WORKS.facts.map((fact, index) => ({
-          key: fact.value,
-          node: (
-            <Reveal
-              delay={index * 80}
-              style={[
-                styles.fill,
-                {
-                  borderRadius: theme.radius.xl,
-                  backgroundColor: theme.colors.frame,
-                  padding: cardPadding(theme),
-                  gap: theme.space[1] + theme.space[1] / 2,
-                },
-              ]}
-            >
-              <Text variant="displayFact" color="onFrame">
-                {fact.value}
-              </Text>
-              <Text variant="body" color="onFrameMuted">
-                {fact.text}
-              </Text>
-            </Reveal>
-          ),
-        }))}
       />
     </Wrap>
   );

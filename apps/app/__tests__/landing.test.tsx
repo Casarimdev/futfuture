@@ -206,6 +206,19 @@ describe('movimento', () => {
   });
 });
 
+describe('como funciona', () => {
+  it('sem rolagem contada (celular, testes): cada passo mostra a sua tela', async () => {
+    onWeb();
+    await renderApp('/');
+    await screen.findByTestId('landing');
+
+    expect(screen.getByTestId('how-screen-0')).toBeOnTheScreen();
+    expect(screen.getByTestId('how-screen-1')).toBeOnTheScreen();
+    expect(screen.getByTestId('how-screen-2')).toBeOnTheScreen();
+    expect(screen.getByText('Nova escolinha')).toBeOnTheScreen();
+  });
+});
+
 describe('hero com mouse (web larga)', () => {
   it('mostra o botão de pausa e alterna entre pausar e retomar', async () => {
     jest.useFakeTimers();
