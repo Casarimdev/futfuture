@@ -1,10 +1,12 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useGlobalSearchParams, usePathname, useSegments } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import { SchoolCheckError } from '../auth/SchoolCheckError';
 import { ThemeProvider, useTheme } from '../theme';
 import { fontAssets } from '../theme/fontAssets';
+import { clearPendingHref, setPendingHref } from '../lib/pendingHref';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -27,7 +29,7 @@ export default function RootLayout() {
  * Quem vê o quê ("/" decide o destino; ver src/app/index.tsx):
  * - sem sessão → entrar, criar conta, esqueci a senha;
  * - logado sem escola → onboarding;
- * - logado com escola → início (/inicio);
+ * - logado com escola → início (/inicio), ou a tela pedida (link direto, recarregar a página);
  * - logado, mas a checagem da escola falhou → "Sem conexão" por cima de tudo (nem onboarding
  *   nem início montam até a checagem dar certo).
  * O catálogo /dev/componentes e a /dev/telas (telas com dados fictícios) ficam fora dos guardas
@@ -39,8 +41,10 @@ export function RootNavigator() {
 
   const theme = useTheme();
   // O Stack precisa existir desde o primeiro render (senão a rota vira "não encontrada").
-  // Enquanto abre, vale como "sem sessão": nenhuma tela protegida monta antes da hora.
+  // Enquanto abre, vale como "sem sessão": nenhuma tela protegida monta antes da hora (as da
+  // escola ficam reconhecidas, mas o layout delas não desenha nada).
   const signedIn = !initializing && session !== null && !schoolPending;
+  useRememberRequestedHref(initializing, signedIn && hasSchool);
 
   return (
     <>
@@ -58,7 +62,9 @@ export function RootNavigator() {
           <Stack.Protected guard={signedIn && !hasSchool}>
             <Stack.Screen name="onboarding" />
           </Stack.Protected>
-          <Stack.Protected guard={signedIn && hasSchool}>
+          {/* Abrindo, as telas da escola ficam liberadas só para o endereço pedido ser reconhecido
+              (o layout delas não monta nada antes da hora); sem isso, ele vira "/" e se perde. */}
+          <Stack.Protected guard={initializing || (signedIn && hasSchool)}>
             <Stack.Screen name="(app)" />
           </Stack.Protected>
           <Stack.Screen name="dev/componentes" />
@@ -80,6 +86,40 @@ export function RootNavigator() {
       ) : null}
     </>
   );
+}
+
+/**
+ * Enquanto o app abre, anota a tela da escola que foi pedida (ex.: recarregar em /turmas); a porta
+ * de entrada leva para ela quando a pessoa tiver acesso. Endereço que não existe nem é anotado:
+ * cai na tela "não encontrada", que segue a regra de sempre.
+ */
+function useRememberRequestedHref(initializing: boolean, canSeeSchool: boolean) {
+  const segments = useSegments();
+  const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const inSchool = segments[0] === '(app)';
+  if (initializing && inSchool) {
+    setPendingHref(pathname + toQuery(params, segments));
+  }
+  // Já aberta numa tela da escola (ficou nela, ou a porta de entrada levou): o anotado foi usado.
+  const arrived = canSeeSchool && inSchool;
+  useEffect(() => {
+    if (arrived) clearPendingHref();
+  }, [arrived]);
+}
+
+/** A query do endereço, sem os parâmetros que já estão no caminho (ex.: o `id` de /turmas/[id]). */
+function toQuery(params: Record<string, string | string[] | undefined>, segments: string[]) {
+  const inPath = new Set(
+    segments.filter((s) => s.startsWith('[')).map((s) => s.replace(/^\[(\.\.\.)?|\]$/g, '')),
+  );
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || inPath.has(key)) continue;
+    for (const item of Array.isArray(value) ? value : [value]) search.append(key, item);
+  }
+  const query = search.toString();
+  return query ? `?${query}` : '';
 }
 
 const styles = StyleSheet.create({

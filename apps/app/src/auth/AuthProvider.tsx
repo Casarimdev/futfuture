@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { clearAttendanceStorage } from '../attendance/storage';
 import { supabase } from '../lib/supabase';
+import { clearPendingHref } from '../lib/pendingHref';
 
 /** Papel do usuário na escola (`school_members.role`). */
 export type SchoolRole = 'owner' | 'admin' | 'coach';
@@ -166,9 +167,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [userId],
   );
 
-  // A fila da chamada e as listas guardadas no aparelho são da conta: saem junto com ela.
+  // A fila da chamada, as listas guardadas no aparelho e a tela pedida são da conta: saem junto.
   const signOut = useCallback(async () => {
     if (userId) await clearAttendanceStorage(userId);
+    clearPendingHref();
     await supabase.auth.signOut();
   }, [userId]);
 
