@@ -184,6 +184,13 @@ describe('listas em colunas na web larga', () => {
     ).not.toBeOnTheScreen();
   });
 
+  it('alunos: "Filtrar por nome" no cabeçalho do cartão da lista, ao lado dos chips', async () => {
+    await openAt('/alunos');
+    const header = await screen.findByTestId('students-list-header');
+    expect(within(header).getByTestId('filter-field')).toBeOnTheScreen();
+    expect(within(header).getByRole('radio', { name: 'Todas' })).toBeOnTheScreen();
+  });
+
   it('para o coach, a coluna Responsável nem aparece', async () => {
     mockSetSchool(school, 'coach');
     supabaseMock.mockHideGuardians();

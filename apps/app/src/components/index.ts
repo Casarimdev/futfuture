@@ -7,6 +7,7 @@ export { ConfirmCard, type ConfirmAction } from './ConfirmCard';
 export { DataHeader, DataRow, visibleColumns, type DataColumn } from './DataRow';
 export { DayPicker } from './DayPicker';
 export { EmptyState } from './EmptyState';
+export { FilterField, FILTER_PLACEHOLDER } from './FilterField';
 export { FilterChips, type FilterChipOption } from './FilterChips';
 export { FrameHeader, type FrameScore } from './FrameHeader';
 export { FieldLines } from './FieldLines';

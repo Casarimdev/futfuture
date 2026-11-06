@@ -1,45 +1,21 @@
-import {
-  filterStudents,
-  sortByName,
-  STUDENT_FILTER_ALL,
-  STUDENT_FILTER_NONE,
-} from '@futfuture/shared';
+import { STUDENT_FILTER_ALL, STUDENT_FILTER_NONE } from '@futfuture/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronDown, ChevronUp, FileSpreadsheet, Plus, Users } from 'lucide-react-native';
+import { FileSpreadsheet, Plus, Users } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import {
-  Button,
-  Card,
-  EmptyState,
-  FilterChips,
-  FrameHeader,
-  ListRow,
-  Screen,
-  Skeleton,
-  type FilterChipOption,
-} from '../../../components';
+import { Button, Card, EmptyState, FrameHeader, Screen, Skeleton } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { FormMessage } from '../../../auth/FormMessage';
 import { listClassGroups, type ClassGroup } from '../../../classGroups/api';
 import { listStudents, type StudentListItem } from '../../../students/api';
-import { StudentRows } from '../../../students/StudentRows';
-import { useTheme } from '../../../theme';
+import { StudentsList } from '../../../students/StudentsList';
 
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; students: StudentListItem[]; groups: ClassGroup[] };
 
-/** Frase da lista vazia: pelo filtro de turma ou com "Todas" (só inativos). */
-function emptyMessage(filter: string): string {
-  if (filter === STUDENT_FILTER_ALL) return 'Nenhum aluno ativo.';
-  if (filter === STUDENT_FILTER_NONE) return 'Nenhum aluno sem turma.';
-  return 'Nenhum aluno nesta turma ainda.';
-}
-
 export default function StudentsScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const { school } = useAuth();
   const schoolId = school?.id;
   // O coach não lê responsáveis (RLS): a coluna nem aparece para ele.
@@ -48,7 +24,6 @@ export default function StudentsScreen() {
   const params = useLocalSearchParams<{ turma?: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [filter, setFilter] = useState(params.turma ?? STUDENT_FILTER_ALL);
-  const [inactiveOpen, setInactiveOpen] = useState(false);
 
   const fetchAll = useCallback(async () => {
     if (!schoolId) return;
@@ -105,79 +80,15 @@ export default function StudentsScreen() {
       />
     );
   } else {
-    const names = new Map(load.groups.map((group) => [group.id, group.name]));
-    const activeStudents = load.students.filter((student) => student.active);
-    const hasNoClass = activeStudents.some((student) => student.classGroupIds.length === 0);
-    const options: FilterChipOption[] = [
-      { value: STUDENT_FILTER_ALL, label: 'Todas' },
-      ...sortByName(load.groups.filter((group) => group.active)).map((group) => ({
-        value: group.id,
-        label: group.name,
-      })),
-      ...(hasNoClass ? [{ value: STUDENT_FILTER_NONE, label: 'Sem turma' }] : []),
-    ];
-    // O filtro guardado pode ter sumido (turma arquivada, ninguém mais sem turma).
-    const current = options.some((option) => option.value === filter) ? filter : STUDENT_FILTER_ALL;
-
-    const active = sortByName(filterStudents(activeStudents, { query: '', filter: current }));
-    const inactive =
-      current === STUDENT_FILTER_ALL
-        ? sortByName(
-            filterStudents(
-              load.students.filter((student) => !student.active),
-              { query: '', filter: STUDENT_FILTER_ALL },
-            ),
-          )
-        : [];
-    const Chevron = inactiveOpen ? ChevronUp : ChevronDown;
-
     content = (
-      <>
-        <FilterChips
-          label="Filtrar por turma"
-          options={options}
-          value={current}
-          onChange={setFilter}
-        />
-        {active.length > 0 ? (
-          <Card>
-            <StudentRows
-              students={active}
-              classGroupNames={names}
-              onOpen={open}
-              showGuardian={showGuardian}
-            />
-          </Card>
-        ) : (
-          <EmptyState Icon={Users} message={emptyMessage(current)} />
-        )}
-        {inactive.length > 0 ? (
-          // Começa fechada para não poluir a lista; um toque abre.
-          <Card>
-            <ListRow
-              title={`Inativos (${inactive.length})`}
-              divider={inactiveOpen}
-              onPress={() => setInactiveOpen((open) => !open)}
-              accessibilityState={{ expanded: inactiveOpen }}
-              right={
-                <Chevron
-                  color={theme.colors.inkMuted}
-                  size={theme.size.icon}
-                  strokeWidth={theme.line.icon}
-                />
-              }
-            />
-            {inactiveOpen ? (
-              <StudentRows
-                students={inactive}
-                classGroupNames={names}
-                onOpen={open}
-                showGuardian={showGuardian}
-              />
-            ) : null}
-          </Card>
-        ) : null}
-      </>
+      <StudentsList
+        students={load.students}
+        groups={load.groups}
+        filter={filter}
+        onFilterChange={setFilter}
+        showGuardian={showGuardian}
+        onOpen={open}
+      />
     );
   }
 

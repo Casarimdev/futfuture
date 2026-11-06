@@ -25,6 +25,7 @@ import {
   EmptyState,
   FieldLines,
   FilterChips,
+  FilterField,
   FrameHeader,
   ListRow,
   Money,
@@ -106,6 +107,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const [days, setDays] = useState<number[]>([1, 3]);
   const [group, setGroup] = useState<string | null>('sub9');
   const [filter, setFilter] = useState('all');
+  const [filterText, setFilterText] = useState('');
   const [attendance, setAttendance] = useState<AttendanceStatus>('present');
 
   return (
@@ -218,6 +220,10 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
         <TextLink label="Ver semana" onPress={() => undefined} />
         <TextLink label="Cobrar pelo WhatsApp" color="danger" chevron onPress={() => undefined} />
         <ProgressBar value={0.78} tone="success" />
+      </Section>
+
+      <Section title="Filtrar por nome">
+        <FilterField value={filterText} onChangeText={setFilterText} />
       </Section>
 
       <Section title="Vazio e carregando">
