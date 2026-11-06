@@ -18,7 +18,8 @@ import { FeaturesBento } from './Features';
 import { Hero } from './Hero';
 import { LandingHeader } from './LandingHeader';
 import { Section, SectionRegistryProvider } from './layout';
-import { HowItWorks, LandingFooter, PilotCta, ProblemSection, TrustSection } from './Sections';
+import { HowItWorks } from './HowItWorks';
+import { LandingFooter, PilotCta, ProblemSection, TrustSection } from './Sections';
 import { SportsMarquee } from './SportsMarquee';
 
 /** Seção em que a pessoa está: a última cujo começo já chegou ao cabeçalho (com folga). */

@@ -120,6 +120,29 @@ export const HOW_IT_WORKS = {
       text: 'Todos começam presentes, um toque marca a falta. Funciona até sem sinal no campo.',
     },
   ],
+  /** Telas do celular que acompanha os passos (dados fictícios). */
+  screens: {
+    school: {
+      title: 'Nova escolinha',
+      fields: [
+        { label: 'Nome da escolinha', value: 'Escolinha Craque' },
+        { label: 'Modalidade', value: 'Futebol de campo' },
+      ],
+      classesLabel: 'Turmas',
+      classes: ['Sub-9 · ter e qui, 8h', 'Sub-11 · seg e qua, 17h'],
+      action: 'Criar escolinha',
+    },
+    import: {
+      title: 'Importar planilha',
+      file: 'alunos.xlsx',
+      summary: '3 prontos · 1 para conferir',
+      action: 'Importar alunos',
+    },
+    attendance: {
+      title: 'Chamada',
+      summary: 'Sub-9 manhã',
+    },
+  },
   facts: [
     { value: '30 s', text: 'para a chamada de uma turma de 15 alunos' },
     { value: '3 min', text: 'para importar uma planilha de 100 alunos' },
