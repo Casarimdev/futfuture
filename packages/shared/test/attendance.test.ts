@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   addDays,
+  formatHomeDate,
   attendanceErrorMessage,
   attendanceRefusalMessage,
   countPresent,
@@ -231,5 +232,13 @@ describe('erros', () => {
       'A chamada de Sub-9 manhã de Ter, 3 nov não foi enviada. Esse treino foi cancelado. ' +
         'Para fazer a chamada, descancele o treino.',
     );
+  });
+});
+
+describe('formatHomeDate', () => {
+  it('dia da semana sem "-feira", como no desenho do início', () => {
+    expect(formatHomeDate('2026-11-03')).toBe('terça, 3 de novembro');
+    expect(formatHomeDate('2026-11-07')).toBe('sábado, 7 de novembro');
+    expect(formatHomeDate('2026-11-08')).toBe('domingo, 8 de novembro');
   });
 });

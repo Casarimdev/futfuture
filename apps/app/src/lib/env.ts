@@ -47,3 +47,19 @@ export function readApiUrl(extra: unknown = Constants.expoConfig?.extra): string
   }
   return result.data.replace(/\/+$/, '');
 }
+
+/**
+ * Modo demonstração (EXPO_PUBLIC_DEMO_MODE=true no .env de desenvolvimento): o início mostra o
+ * financeiro fictício e some o que é só de desenvolvedor (catálogo de componentes). Desligado
+ * por padrão; nunca em produção (tarefa 25).
+ */
+export function isDemoMode(extra: unknown = Constants.expoConfig?.extra): boolean {
+  const source =
+    typeof extra === 'object' && extra !== null && 'publicEnv' in extra ? extra.publicEnv : {};
+  return (
+    typeof source === 'object' &&
+    source !== null &&
+    'EXPO_PUBLIC_DEMO_MODE' in source &&
+    source.EXPO_PUBLIC_DEMO_MODE === 'true'
+  );
+}

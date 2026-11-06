@@ -46,7 +46,7 @@ export function toSchoolSummary(
   };
 }
 
-interface AuthState {
+export interface AuthState {
   /** Abrindo o app: lendo a sessão guardada e, se houver, conferindo a escola. */
   initializing: boolean;
   /**
@@ -83,7 +83,8 @@ type SchoolCheck =
   | { userId: string; failed: false; school: SchoolSummary | null }
   | { userId: string; failed: true };
 
-const AuthContext = createContext<AuthState | null>(null);
+/** Exportado só para a tela /dev/telas, que finge uma escola logada com dados fictícios. */
+export const AuthContext = createContext<AuthState | null>(null);
 
 interface MemberRow {
   school_id: string;

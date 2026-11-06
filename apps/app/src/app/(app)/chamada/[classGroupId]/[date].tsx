@@ -369,6 +369,7 @@ export default function AttendanceScreen() {
           eyebrow={`${title} · ${formatSessionDate(date)}`}
           eyebrowAccessibilityLabel={`${title}, ${formatSessionDateLong(date)}`}
           title={group.name}
+          displayTitle
           subtitle={schedule}
           fallbackHref="/chamada"
           score={

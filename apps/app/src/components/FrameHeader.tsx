@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaTop } from './safeArea';
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { useFocusVisible, useTheme } from '../theme';
 import { FieldLines } from './FieldLines';
@@ -23,8 +23,15 @@ interface FrameHeaderProps {
   eyebrow?: string;
   /** Para o leitor de tela, quando o `eyebrow` abrevia ("Chamada, terça-feira, 4 de novembro"). */
   eyebrowAccessibilityLabel?: string;
-  /** Título grande (o nome da turma, "Alunos"). */
+  /**
+   * Linha pequena em caixa alta e `label` nos dois layouts (a data do início: igual na web e no
+   * celular). Sem isso, no celular ela fica em `body-strong` sem caixa alta ("Chamada · Ter").
+   */
+  eyebrowCaps?: boolean;
+  /** Título da tela ("Alunos"), em Inter 700: `title-xl` na web larga, `title` no celular. */
   title: string;
+  /** Celular: título em Barlow `display-lg` (só o nome da turma no topo da chamada). */
+  displayTitle?: boolean;
   /** Abaixo do título ("8h às 9h"). */
   subtitle?: string;
   /** Placar à direita ("11/12") e a barra de progresso embaixo. */
@@ -46,13 +53,15 @@ interface FrameHeaderProps {
 
 /**
  * Topo da direção A (fundo `frame`). Na web larga: linhas de campo no fundo, busca e sininho em
- * cima, título grande e as ações à direita. No celular: voltar 44×44, título em Barlow Condensed,
- * placar, e as ações embaixo do título.
+ * cima, título em Inter `title-xl` e as ações à direita. No celular: voltar 44×44, título em
+ * `title` (Barlow só no nome da turma da chamada), placar, e as ações embaixo do título.
  */
 export function FrameHeader({
   eyebrow,
   eyebrowAccessibilityLabel,
+  eyebrowCaps = false,
   title,
+  displayTitle = false,
   subtitle,
   score,
   note,
@@ -65,6 +74,7 @@ export function FrameHeader({
 }: FrameHeaderProps) {
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
+  const safeTop = useSafeAreaTop();
   const progress = score && score.total > 0 ? score.value / score.total : 0;
 
   const eyebrowRow =
@@ -73,10 +83,10 @@ export function FrameHeader({
         {back ? <BackButton fallbackHref={fallbackHref} /> : null}
         {eyebrow ? (
           <Text
-            variant={wide ? 'label' : 'bodyStrong'}
+            variant={wide || eyebrowCaps ? 'label' : 'bodyStrong'}
             color="frameAccent"
             accessibilityLabel={eyebrowAccessibilityLabel}
-            style={[styles.fill, wide && styles.upper]}
+            style={[styles.fill, (wide || eyebrowCaps) && styles.upper]}
           >
             {eyebrow}
           </Text>
@@ -109,17 +119,22 @@ export function FrameHeader({
   const searchRow = (
     <View style={[styles.row, { gap: theme.space[3] }]}>
       <View style={styles.fill}>
-        <SearchField shortcutHint={wide && Platform.OS === 'web'} />
+        <SearchField
+          mode={wide ? 'inline' : 'launcher'}
+          shortcutHint={wide && Platform.OS === 'web'}
+        />
       </View>
       <NotificationsButton />
     </View>
   );
 
   return (
-    <View testID="frame-header" style={{ backgroundColor: theme.colors.frame, overflow: 'hidden' }}>
+    // As linhas de campo se recortam sozinhas; balões (busca, avisos) saem na camada de cima.
+    <View testID="frame-header" style={{ backgroundColor: theme.colors.frame }}>
       {/* Só na web larga; no celular o topo fica liso. */}
       {wide ? <FieldLines animate={Platform.OS === 'web'} /> : null}
-      <SafeAreaView edges={['top']}>
+      {/* Abaixo da barra de status e do relógio (área segura de cima). */}
+      <View testID="frame-header-safe" style={{ paddingTop: safeTop }}>
         <View
           testID="frame-header-body"
           style={{
@@ -138,7 +153,7 @@ export function FrameHeader({
             <View style={[styles.row, styles.bottom, { gap: theme.space[6] }]}>
               <View style={[styles.fill, { gap: theme.space[1] }]}>
                 {eyebrowRow}
-                <Text variant="displayXl" color="onFrame" accessibilityRole="header">
+                <Text variant="titleXl" color="onFrame" accessibilityRole="header">
                   {title}
                 </Text>
                 {subtitle ? <Text color="onFrameMuted">{subtitle}</Text> : null}
@@ -151,7 +166,11 @@ export function FrameHeader({
               {eyebrowRow}
               <View style={[styles.row, { gap: theme.space[3] }]}>
                 <View style={styles.fill}>
-                  <Text variant="displayLg" color="onFrame" accessibilityRole="header">
+                  <Text
+                    variant={displayTitle ? 'displayLg' : 'title'}
+                    color="onFrame"
+                    accessibilityRole="header"
+                  >
                     {title}
                   </Text>
                   {subtitle ? <Text color="onFrameMuted">{subtitle}</Text> : null}
@@ -168,7 +187,7 @@ export function FrameHeader({
           {note ? <Text color="onFrameMuted">{note}</Text> : null}
           {children}
         </View>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }

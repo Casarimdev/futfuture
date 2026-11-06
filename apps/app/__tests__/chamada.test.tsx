@@ -121,7 +121,7 @@ async function seedQueue() {
 
 async function openHome() {
   const app = await renderApp('/');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Chamada' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Chamada' }));
   await screen.findByRole('header', { name: 'Chamada' });
   await screen.findByText(/Treinos de hoje/);
   return app;

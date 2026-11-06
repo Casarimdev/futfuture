@@ -119,6 +119,7 @@ export const typeScale = {
   displayXl: { family: 'display', fontSize: 44, lineHeight: 44, fontWeight: 700 },
   displayLg: { family: 'display', fontSize: 36, lineHeight: 38, fontWeight: 700 },
   displayMd: { family: 'display', fontSize: 28, lineHeight: 30, fontWeight: 700 },
+  titleXl: { family: 'sans', fontSize: 40, lineHeight: 44, fontWeight: 700 },
   title: { family: 'sans', fontSize: 22, lineHeight: 28, fontWeight: 700 },
   heading: { family: 'sans', fontSize: 17, lineHeight: 24, fontWeight: 700 },
   body: { family: 'sans', fontSize: 16, lineHeight: 24, fontWeight: 400 },

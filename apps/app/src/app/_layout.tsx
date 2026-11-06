@@ -30,7 +30,8 @@ export default function RootLayout() {
  * - logado com escola → início (/inicio);
  * - logado, mas a checagem da escola falhou → "Sem conexão" por cima de tudo (nem onboarding
  *   nem início montam até a checagem dar certo).
- * O catálogo /dev/componentes fica fora dos guardas (só existe em desenvolvimento).
+ * O catálogo /dev/componentes e a /dev/telas (telas com dados fictícios) ficam fora dos guardas
+ * (só existem em desenvolvimento).
  */
 export function RootNavigator() {
   const { initializing, session, schoolPending, schoolCheckFailed, hasSchool, recoveringPassword } =
@@ -61,6 +62,7 @@ export function RootNavigator() {
             <Stack.Screen name="(app)" />
           </Stack.Protected>
           <Stack.Screen name="dev/componentes" />
+          <Stack.Screen name="dev/telas" />
           <Stack.Screen name="+not-found" />
         </Stack>
       </View>

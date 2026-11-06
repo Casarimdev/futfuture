@@ -3,6 +3,7 @@ import { AttendanceQueueProvider } from '../../attendance/AttendanceQueueProvide
 import { useAuth } from '../../auth/AuthProvider';
 import { AppFrame } from '../../frame/AppFrame';
 import { StudentCountProvider } from '../../frame/StudentCountProvider';
+import { SearchProvider } from '../../search/SearchProvider';
 
 export default function SignedInLayout() {
   const { school } = useAuth();
@@ -11,9 +12,12 @@ export default function SignedInLayout() {
     <AttendanceQueueProvider>
       <StudentCountProvider schoolId={school?.id ?? null}>
         {/* O menu lateral (ou a barra inferior) fica parado; só as telas trocam. */}
-        <AppFrame>
-          <Stack screenOptions={{ headerShown: false }} />
-        </AppFrame>
+        {/* A busca geral (e o Ctrl K) vale em todas as telas da escola. */}
+        <SearchProvider>
+          <AppFrame>
+            <Stack screenOptions={{ headerShown: false }} />
+          </AppFrame>
+        </SearchProvider>
       </StudentCountProvider>
     </AttendanceQueueProvider>
   );

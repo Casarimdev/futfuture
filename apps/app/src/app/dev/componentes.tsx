@@ -1,5 +1,15 @@
 import { Redirect } from 'expo-router';
-import { CalendarCheck, House, Plus, Settings, Users, Wallet } from 'lucide-react-native';
+import {
+  CalendarCheck,
+  Check,
+  Clock,
+  FlaskConical,
+  House,
+  Plus,
+  Settings,
+  Users,
+  Wallet,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { AttendanceStatus } from '@futfuture/shared';
@@ -12,20 +22,25 @@ import {
   ChoiceList,
   ConfirmCard,
   DayPicker,
+  EmptyState,
   FieldLines,
   FilterChips,
+  FilterField,
   FrameHeader,
   ListRow,
   Money,
   NotificationsButton,
   ProgressBar,
   Screen,
+  Skeleton,
   SearchField,
   StatusChip,
   StreakBadge,
   TabBar,
+  Tag,
   Text,
   TextField,
+  TextLink,
   type InvoiceStatus,
   type TabBarItem,
 } from '../../components';
@@ -92,6 +107,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const [days, setDays] = useState<number[]>([1, 3]);
   const [group, setGroup] = useState<string | null>('sub9');
   const [filter, setFilter] = useState('all');
+  const [filterText, setFilterText] = useState('');
   const [attendance, setAttendance] = useState<AttendanceStatus>('present');
 
   return (
@@ -111,6 +127,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
       </Text>
 
       <Section title="Tipografia">
+        <Text variant="titleXl">Bom dia</Text>
         <Text variant="displayXl">44</Text>
         <Text variant="displayLg">12 treinos</Text>
         <Text variant="displayMd">R$ 150</Text>
@@ -190,6 +207,31 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           </View>
           <ProgressBar value={0.75} tone="frame" />
         </View>
+      </Section>
+
+      <Section title="Selos e links">
+        <View style={[styles.wrap, { gap: theme.space[2] }]}>
+          <Tag label="42 pagos" tone="success" Icon={Check} />
+          <Tag label="8 pendentes" tone="warning" Icon={Clock} />
+          <Tag label="Agora" tone="live" />
+          <Tag label="Mais tarde" />
+          <Tag label="Demonstração" Icon={FlaskConical} />
+        </View>
+        <TextLink label="Ver semana" onPress={() => undefined} />
+        <TextLink label="Cobrar pelo WhatsApp" color="danger" chevron onPress={() => undefined} />
+        <ProgressBar value={0.78} tone="success" />
+      </Section>
+
+      <Section title="Filtrar por nome">
+        <FilterField value={filterText} onChangeText={setFilterText} />
+      </Section>
+
+      <Section title="Vazio e carregando">
+        <EmptyState
+          Icon={Users}
+          message="Nenhum aluno ainda. Cadastre o primeiro com o botão Novo aluno."
+        />
+        <Skeleton accessibilityLabel="Carregando os alunos" rows={2} />
       </Section>
 
       <Section title="Iniciais e progresso">

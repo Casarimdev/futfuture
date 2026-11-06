@@ -46,7 +46,7 @@ beforeEach(() => {
 /** Do início, pelo atalho Alunos (como o dono faz). */
 async function openList() {
   const app = await renderApp('/');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Alunos' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Alunos' }));
   await screen.findByRole('header', { name: 'Alunos' });
   return app;
 }
@@ -120,19 +120,50 @@ describe('Lista de alunos', () => {
     expect(screen.getByText('Resp.: Marta Lima')).toBeOnTheScreen();
   });
 
-  it('busca pelo aluno ou pelo responsável, sem acento nem maiúsculas', async () => {
+  it('uma busca só: sem campo próprio na tela; a do topo acha aluno, turma e responsável', async () => {
     sampleStudents();
     await openList();
     await screen.findByText('João Silva');
+    expect(screen.queryByLabelText('Buscar aluno')).toBeNull();
+    // No celular, a busca geral fica no topo do início (busca.test.tsx).
+    expect(screen.queryByLabelText('Buscar aluno ou turma')).toBeNull();
+  });
 
-    await fill('Buscar aluno', 'JOAO');
-    expect(rowNames(ALL)).toEqual(['João Silva']);
-    await fill('Buscar aluno', 'marcia');
-    expect(rowNames(ALL)).toEqual(['Ana Souza']);
-    await fill('Buscar aluno', 'agata');
-    expect(rowNames(ALL)).toEqual(['Ágata Reis']);
-    await fill('Buscar aluno', 'Zé Ninguém');
-    expect(screen.getByText('Nenhum aluno com "Zé Ninguém".')).toBeOnTheScreen();
+  it('"Filtrar por nome" filtra só a lista: aluno ou responsável, pelo começo das palavras', async () => {
+    mockSetStudents([
+      { id: 'clara', name: 'Ana Clara Souza', classGroupIds: ['sub9'] },
+      { id: 'juliana', name: 'Juliana Rocha', classGroupIds: ['sub9'] },
+      { id: 'adriana', name: 'Adriana Lima', classGroupIds: ['sub13'] },
+      {
+        id: 'pedro',
+        name: 'Pedro Alves',
+        guardian: { name: 'Ana Paula Alves', phone: '+5512991110009' },
+        classGroupIds: ['sub13'],
+      },
+    ]);
+    const names = ['Ana Clara Souza', 'Juliana Rocha', 'Adriana Lima', 'Pedro Alves'];
+    await openList();
+    await screen.findByText('Ana Clara Souza');
+
+    await fill('Filtrar por nome', 'ana');
+    // Pelo nome (Ana Clara) e pelo responsável (Ana Paula); nunca Juliana nem Adriana.
+    expect(rowNames(names)).toEqual(['Ana Clara Souza', 'Pedro Alves']);
+    // Os chips continuam valendo junto.
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sub-13 noite' }));
+    expect(rowNames(names)).toEqual(['Pedro Alves']);
+    await fill('Filtrar por nome', 'zé');
+    expect(screen.getByText('Nenhum aluno com "zé".')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpar o filtro' }));
+    expect(rowNames(names)).toEqual(['Adriana Lima', 'Pedro Alves']);
+  });
+
+  it('no celular, o filtro fica na largura toda, acima dos chips', async () => {
+    sampleStudents();
+    await openList();
+    await screen.findByText('João Silva');
+    expect(screen.getByTestId('filter-field')).toBeOnTheScreen();
+    // No celular não há cabeçalho de cartão com os chips: o campo fica solto, na largura toda.
+    expect(screen.queryByTestId('students-list-header')).toBeNull();
   });
 
   it('chips de turma: Todas primeiro, turmas ativas em ordem alfabética e Sem turma por último', async () => {
@@ -166,7 +197,7 @@ describe('Lista de alunos', () => {
     expect(screen.getByRole('button', { name: 'Inativos (1)' })).toBeOnTheScreen();
   });
 
-  it('turma filtrada sem alunos: "Nenhum aluno nesta turma ainda."; Sem turma com busca vazia', async () => {
+  it('turma filtrada sem alunos: "Nenhum aluno nesta turma ainda."', async () => {
     mockSetStudents([
       { name: 'João Silva', classGroupIds: ['sub13'] },
       { name: 'Ágata Reis', classGroupIds: [] },
@@ -179,8 +210,6 @@ describe('Lista de alunos', () => {
 
     await fireEvent.press(screen.getByRole('radio', { name: 'Sem turma' }));
     expect(rowNames(ALL)).toEqual(['Ágata Reis']);
-    await fill('Buscar aluno', 'joao');
-    expect(screen.getByText('Nenhum aluno com "joao".')).toBeOnTheScreen();
   });
 
   it('o chip Sem turma só aparece se há aluno ativo sem turma', async () => {
@@ -198,9 +227,6 @@ describe('Lista de alunos', () => {
     expect(screen.getByRole('button', { name: 'João Silva, Sub-13 noite' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Ágata Reis, Sem turma' })).toBeOnTheScreen();
     expect(screen.queryByText(/Resp\.:/)).toBeNull();
-    // A busca pelo nome do aluno continua funcionando.
-    await fill('Buscar aluno', 'ana');
-    expect(rowNames(ALL)).toEqual(['Ana Souza']);
   });
 
   it('sem internet: diz o que houve e tenta de novo', async () => {

@@ -25,6 +25,12 @@
 
 \* O responsável acessa por um link pessoal com token de uso limitado. Login completo do responsável fica para a Fase 2.
 
+### Web do dono e do treinador no próprio Expo (decidido em 05/11/2026)
+
+A versão web do app do dono e do treinador continua sendo o mesmo app Expo (Expo Router com React Native Web), não um app web separado. Motivo: não há tempo para manter dois apps antes da demo e do piloto, e o Expo na web chega ao nível do desenho da direção A (menu lateral, topo, cartões, busca com Ctrl K). As diferenças de tela larga ficam no próprio app (`useLayoutMode`: menu lateral na web larga, barra inferior abaixo de 768 px). Rever se a web precisar de algo que o React Native Web não faça bem (SEO, páginas públicas pesadas).
+
+**Modo demonstração:** `EXPO_PUBLIC_DEMO_MODE=true` (só no `.env` de desenvolvimento) liga a fonte fictícia do `FinanceSummary` nos cartões de dinheiro do início (`apps/app/src/finance/demoFinance.ts`, nada vai para o banco) e esconde o catálogo de componentes. A fonte real do financeiro entra na tarefa 10; o build de produção vai recusar o modo ligado (tarefa 25).
+
 ### Quem fala com quem
 
 - **Leituras e escritas simples do app** (listar turmas, cadastrar aluno) podem ir direto ao Supabase com o token do usuário. O RLS garante o isolamento.
