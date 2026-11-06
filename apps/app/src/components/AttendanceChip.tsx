@@ -33,6 +33,7 @@ export function AttendanceChip({ status }: { status: AttendanceStatus }) {
       testID={`attendance-chip-${status}`}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      aria-hidden
       style={[
         styles.chip,
         {

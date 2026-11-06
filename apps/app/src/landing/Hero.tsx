@@ -99,6 +99,7 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
             {HERO.checks.map((item) => (
               <View key={item} role="listitem" style={[styles.row, { gap: theme.space[2] }]}>
                 <Check
+                  aria-hidden
                   color={theme.colors.frameSuccess}
                   size={theme.space[4]}
                   strokeWidth={theme.line.icon + 1}
@@ -225,6 +226,7 @@ function PixToast() {
         ]}
       >
         <Check
+          aria-hidden
           color={theme.colors.success}
           size={theme.space[5]}
           strokeWidth={theme.line.icon + 1}
@@ -260,6 +262,7 @@ function StreakCard() {
       </Text>
       <View style={[styles.row, { gap: theme.space[2] }]}>
         <Flame
+          aria-hidden
           color={theme.colors.streak}
           fill={theme.colors.streak}
           size={theme.space[6] + theme.space[1]}

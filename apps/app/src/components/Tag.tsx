@@ -87,6 +87,7 @@ export function PulseDot() {
       testID="pulse-dot"
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      aria-hidden
       style={{
         width: size,
         height: size,

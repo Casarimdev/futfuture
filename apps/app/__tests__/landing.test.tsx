@@ -45,7 +45,7 @@ describe('quem vê a landing', () => {
     onWeb();
     const app = await renderApp('/');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Entrar' }));
+    await fireEvent.press(await screen.findByRole('link', { name: 'Entrar' }));
 
     expect(await screen.findByLabelText('Senha')).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/entrar');

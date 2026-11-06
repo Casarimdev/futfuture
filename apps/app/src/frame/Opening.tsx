@@ -156,6 +156,7 @@ export function Opening({ loading }: OpeningProps) {
             style={[styles.stage, styles.center]}
             importantForAccessibility="no-hide-descendants"
             accessibilityElementsHidden
+            aria-hidden
           >
             {timeline.icons.map((segment, index) => {
               const spot = ICON_SPOTS[index];
@@ -217,6 +218,7 @@ export function Opening({ loading }: OpeningProps) {
             style={[styles.brand, { marginTop: -(theme.space[16] + theme.space[8]) }]}
             importantForAccessibility="no-hide-descendants"
             accessibilityElementsHidden
+            aria-hidden
           >
             <View style={[styles.word, { marginTop: theme.space[5] + theme.space[1] / 2 }]}>
               {WORD.map(({ letter, color }, index) => {
