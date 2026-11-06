@@ -7,6 +7,7 @@ import { MissingStudentsCard } from '../../attendance/MissingStudentsCard';
 import { DEFAULT_SCHOOL_TIMEZONE, useAuth } from '../../auth/AuthProvider';
 import { useLayoutMode } from '../../frame/useLayoutMode';
 import { now } from '../../lib/clock';
+import { isDemoMode } from '../../lib/env';
 import { useTheme } from '../../theme';
 
 /**
@@ -111,7 +112,8 @@ export default function HomeScreen() {
       </View>
       {/* Na web larga, sair fica no cartão da escola, no rodapé do menu. */}
       {wide ? null : <Button label="Sair" variant="secondary" onPress={signOut} />}
-      {__DEV__ ? (
+      {/* Só para quem desenvolve: na demonstração aos donos, fica de fora (o endereço continua). */}
+      {__DEV__ && !isDemoMode() ? (
         <Button
           label="Catálogo de componentes"
           variant="secondary"
