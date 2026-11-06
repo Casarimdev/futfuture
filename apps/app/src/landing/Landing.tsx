@@ -49,6 +49,7 @@ export function Landing() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const mainRef = useRef<ComponentRef<typeof View>>(null);
   const positions = useRef<Partial<Record<SectionId, number>>>({});
   const [active, setActive] = useState<SectionId | null>(null);
   const contact = useMemo(() => contactAction(readContact()), []);
@@ -92,9 +93,17 @@ export function Landing() {
           onNavigate={scrollTo}
           onEnter={() => router.push('/entrar')}
           onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: !reducedMotion })}
+          onSkip={() => mainRef.current?.focus()}
         />
         <SectionRegistryProvider value={register}>
-          <View role="main">
+          {/* tabIndex -1: recebe o foco do "Pular para o conteúdo" sem entrar no Tab. */}
+          <View
+            ref={mainRef}
+            role="main"
+            nativeID="conteudo"
+            tabIndex={-1}
+            style={styles.noOutline}
+          >
             <Hero onPrimary={() => scrollTo('piloto')} onSecondary={() => scrollTo('como')} />
             <SportsMarquee />
             <ProblemSection />
@@ -124,4 +133,6 @@ export function Landing() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  // O foco no <main> vem do "Pular para o conteúdo": o que importa é o próximo Tab, sem anel no bloco todo.
+  noOutline: { outlineStyle: 'none' } as object,
 });

@@ -88,7 +88,11 @@ export function AttendanceRow({ name, status, onChange, streak = 0 }: Attendance
       <View style={styles.text}>
         <Text variant="bodyStrong">{name}</Text>
         {/* O rótulo da linha já diz a sequência. */}
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <View
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+          aria-hidden
+        >
           <StreakBadge count={streak} />
         </View>
       </View>

@@ -152,7 +152,7 @@ function WeekBars() {
       toValue: 1,
       duration: theme.motion.reveal + theme.motion.chipIn,
       easing: Easing.bezier(0.2, 0.8, 0.2, 1),
-      useNativeDriver: false,
+      useNativeDriver: native,
     });
     animation.start();
     return () => animation.stop();
@@ -165,10 +165,10 @@ function WeekBars() {
           key={index}
           style={{
             flex: 1,
-            height: grow.interpolate({
-              inputRange: [0, 1],
-              outputRange: ['0%', `${Math.round(value * 100)}%`],
-            }),
+            height: `${Math.round(value * 100)}%`,
+            // Cresce de baixo para cima só com transform (sem mexer no layout).
+            transformOrigin: 'bottom',
+            transform: [{ scaleY: grow }],
             borderRadius: theme.radius.sm - theme.space[1] / 2,
             backgroundColor: index === today ? theme.colors.brand : theme.colors.frameAccent,
           }}
@@ -278,6 +278,7 @@ function ImportRow({ name, ok, index }: { name: string; ok: boolean; index: numb
       </Text>
       <View style={[styles.row, { gap: theme.space[1] }]}>
         <Icon
+          aria-hidden
           color={theme.colors[color]}
           size={theme.space[3] + theme.space[1] / 2}
           strokeWidth={theme.line.icon + 0.5}
@@ -311,6 +312,7 @@ function StreakCard() {
         ]}
       >
         <Flame
+          aria-hidden
           color={theme.colors.streak}
           fill={theme.colors.streak}
           size={theme.space[10]}

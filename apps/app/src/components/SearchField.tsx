@@ -214,6 +214,7 @@ function InlineSearch({
           <View
             importantForAccessibility="no-hide-descendants"
             accessibilityElementsHidden
+            aria-hidden
             style={{
               paddingHorizontal: theme.space[2],
               borderRadius: theme.radius.sm,

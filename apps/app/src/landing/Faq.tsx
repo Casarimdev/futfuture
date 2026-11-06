@@ -104,6 +104,7 @@ function FaqItem({
           {question}
         </Text>
         <ChevronDown
+          aria-hidden
           color={theme.colors.inkMuted}
           size={theme.space[5]}
           strokeWidth={theme.line.icon + 0.4}

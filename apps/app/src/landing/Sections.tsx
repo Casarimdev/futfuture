@@ -8,7 +8,7 @@ import {
   Wifi,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { Button, Card, Text } from '../components';
 import { Logo } from '../frame/Logo';
 import { useTheme, type ColorName } from '../theme';
@@ -61,7 +61,12 @@ function IconTile({
         },
       ]}
     >
-      <Icon color={theme.colors[color]} size={theme.size.icon} strokeWidth={theme.line.icon} />
+      <Icon
+        aria-hidden
+        color={theme.colors[color]}
+        size={theme.size.icon}
+        strokeWidth={theme.line.icon}
+      />
     </View>
   );
 }
@@ -224,6 +229,7 @@ export function TrustSection() {
                     ]}
                   >
                     <Icon
+                      aria-hidden
                       color={theme.colors.frameAccent}
                       size={theme.space[5] + theme.space[1] / 2}
                       strokeWidth={theme.line.icon}
@@ -282,9 +288,16 @@ export function PilotCta({ contact }: { contact: ContactAction | null }) {
             variant="onBrand"
             size="large"
             accessibilityRole="link"
+            href={contact.href}
+            hrefAttrs={
+              contact.kind === 'whatsapp'
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : undefined
+            }
             Icon={contact.kind === 'whatsapp' ? MessageCircle : Mail}
             onPress={() => {
-              void Linking.openURL(contact.href);
+              // Na web o <a> abre sozinho; no app, pelo sistema.
+              if (Platform.OS !== 'web') void Linking.openURL(contact.href);
             }}
             testID="pilot-contact"
           />

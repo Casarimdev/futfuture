@@ -6,6 +6,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  type GestureResponderEvent,
   type ViewStyle,
 } from 'react-native';
 import {
@@ -31,7 +32,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'primaryOnFrame' | 'ghostO
 interface ButtonProps {
   /** Diz o que acontece: "Cobrar", "Salvar chamada". Nunca "OK". */
   label: string;
-  onPress: () => void;
+  onPress: (event?: GestureResponderEvent) => void;
   variant?: ButtonVariant;
   /** Ícone à esquerda do texto (ex.: o "+" de "Novo aluno"). */
   Icon?: LucideIcon;
@@ -41,6 +42,13 @@ interface ButtonProps {
   size?: 'regular' | 'large';
   /** `link` quando o botão leva a outro endereço (WhatsApp, e-mail, outra página). Padrão: `button`. */
   accessibilityRole?: 'button' | 'link';
+  /**
+   * Endereço do link (web): vira um <a> de verdade (Ctrl+clique, botão do meio). Quem trata o
+   * clique no próprio app chama `event.preventDefault()` no `onPress`.
+   */
+  href?: string;
+  /** Ex.: `{ target: '_blank', rel: 'noopener noreferrer' }` para sair do site. */
+  hrefAttrs?: { target?: string; rel?: string };
   disabled?: boolean;
   loading?: boolean;
   /**
@@ -145,6 +153,8 @@ export function Button({
   IconEnd,
   size = 'regular',
   accessibilityRole = 'button',
+  href,
+  hrefAttrs,
   disabled = false,
   loading = false,
   accessibilityLabel,
@@ -175,6 +185,8 @@ export function Button({
     >
       <Pressable
         accessibilityRole={accessibilityRole}
+        // `href` e `hrefAttrs` são do react-native-web (não estão nos tipos do RN).
+        {...(href ? ({ href, hrefAttrs } as object) : null)}
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled: inactive, busy: loading }}
         disabled={inactive}
@@ -196,6 +208,7 @@ export function Button({
           <>
             {Icon ? (
               <Icon
+                aria-hidden
                 color={theme.colors[textColor]}
                 size={theme.typography.heading.style.lineHeight}
                 strokeWidth={theme.line.icon}
@@ -206,6 +219,7 @@ export function Button({
             </Text>
             {IconEnd ? (
               <IconEnd
+                aria-hidden
                 color={theme.colors[textColor]}
                 size={theme.typography.label.style.lineHeight}
                 strokeWidth={theme.line.icon}

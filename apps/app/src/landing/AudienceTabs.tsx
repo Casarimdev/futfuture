@@ -136,6 +136,7 @@ export function AudienceTabs() {
                   ]}
                 >
                   <Check
+                    aria-hidden
                     color={theme.colors.brand}
                     size={theme.space[3] + 1}
                     strokeWidth={theme.line.icon + 1}
