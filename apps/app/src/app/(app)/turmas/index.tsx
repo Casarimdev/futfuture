@@ -8,6 +8,7 @@ import {
   Card,
   DataHeader,
   DataRow,
+  visibleColumns,
   FrameHeader,
   ListRow,
   Screen,
@@ -45,21 +46,30 @@ interface GroupRowsProps {
 
 /** Na web larga, em colunas; no celular, nome e detalhe empilhados. */
 function GroupRows({ groups, counts, onOpen }: GroupRowsProps) {
+  const rows = groups.map((group) => ({
+    group,
+    cells: {
+      name: group.name,
+      schedule: formatSchedule(group.weekdays, group.start_time, group.end_time),
+      category: group.category ?? '',
+      students: formatStudentCount(counts.get(group.id) ?? 0),
+    },
+  }));
+  // Sem nenhuma turma com categoria, a coluna "Categoria" nem aparece.
+  const columns = visibleColumns(
+    COLUMNS,
+    rows.map((row) => row.cells),
+  );
   return (
     <>
-      <DataHeader columns={COLUMNS} />
-      {groups.map((group, index) => (
+      <DataHeader columns={columns} />
+      {rows.map(({ group, cells }, index) => (
         <DataRow
           key={group.id}
-          columns={COLUMNS}
+          columns={columns}
           title={group.name}
           detail={detailOf(group)}
-          cells={{
-            name: group.name,
-            schedule: formatSchedule(group.weekdays, group.start_time, group.end_time),
-            category: group.category ?? '',
-            students: formatStudentCount(counts.get(group.id) ?? 0),
-          }}
+          cells={cells}
           divider={index < groups.length - 1}
           onPress={() => onOpen(group.id)}
         />
