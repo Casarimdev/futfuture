@@ -5,6 +5,7 @@ import { demoScore, studentLabel } from '../src/landing/AttendanceDemo';
 import { DEMO_ATTENDANCE } from '../src/landing/content';
 import { activeSection } from '../src/landing/Landing';
 import { packRows } from '../src/landing/layout';
+import { countAt } from '../src/landing/Scoreboard';
 import { PilotCta } from '../src/landing/Sections';
 import { clearPendingHref } from '../src/lib/pendingHref';
 import { motionPrefs } from '../test/motionPrefs';
@@ -279,6 +280,23 @@ describe('regras de layout', () => {
       ['pais'],
     ]);
     expect(packRows([item('painel', 2), item('importe')], 1).length).toBe(2);
+  });
+
+  it('o placar conta até o valor (e o 0 conta de trás para frente)', () => {
+    expect(countAt(0, 30, 0)).toBe(0);
+    expect(countAt(0, 30, 0.5)).toBe(15);
+    expect(countAt(0, 30, 1)).toBe(30);
+    expect(countAt(9, 0, 0.5)).toBe(5);
+    expect(countAt(9, 0, 2)).toBe(0);
+  });
+
+  it('o placar anuncia o valor final, não a contagem', async () => {
+    onWeb();
+    await renderApp('/');
+    expect(
+      await screen.findByLabelText('30 segundos para a chamada de uma turma de 15 alunos'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Zero aplicativos para os pais instalarem')).toBeOnTheScreen();
   });
 
   it('o menu marca a seção em que a pessoa está', () => {

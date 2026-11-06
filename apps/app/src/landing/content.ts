@@ -143,10 +143,24 @@ export const HOW_IT_WORKS = {
       summary: 'Sub-9 manhã',
     },
   },
+  /** Placar: os números do produto. `from` é de onde a contagem parte ao aparecer. */
+  scoreboardLabel: 'O PLACAR DO FUTFUTURE',
   facts: [
-    { value: '30 s', text: 'para a chamada de uma turma de 15 alunos' },
-    { value: '3 min', text: 'para importar uma planilha de 100 alunos' },
-    { value: '0', text: 'aplicativos para os pais instalarem' },
+    {
+      value: 30,
+      from: 0,
+      unit: 's',
+      text: 'para a chamada de uma turma de 15 alunos',
+      a11y: '30 segundos',
+    },
+    {
+      value: 3,
+      from: 0,
+      unit: 'min',
+      text: 'para importar uma planilha de 100 alunos',
+      a11y: '3 minutos',
+    },
+    { value: 0, from: 9, unit: '', text: 'aplicativos para os pais instalarem', a11y: 'Zero' },
   ],
 };
 
