@@ -374,6 +374,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Pronto quando:** recarregar qualquer tela interna na web mantém a pessoa nela.
 
+**Junto, ajuste pequeno visto na tarefa 20:** na tela do aluno, a seta de voltar aparece sozinha e desalinhada acima do título; ela ganha o rótulo da tela de origem (ex.: "Alunos"), como nas outras telas internas.
+
 ## 22. Fundação visual da direção A
 
 **Objetivo:** toda tela nova (alunos, importação, chamada) já nascer com a cara da direção A, sem retrabalho depois. Regras e valores em `docs/design-direcao-a.md`.
@@ -440,7 +442,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Variáveis de produção fora do Git; CI publicando a partir da `main`.
 - Monitoramento de erros no app e na API (ex.: Sentry), sem enviar dados pessoais.
 - Página de status simples ou alerta para o Lucas quando a API cair.
-- **Modo demonstração desligado:** o build de produção falha se `EXPO_PUBLIC_DEMO_MODE` estiver ligado (teste), e o script de dados de demonstração recusa rodar fora do projeto de dev.
+- **Modo demonstração desligado:** o build de produção falha se `EXPO_PUBLIC_DEMO_MODE` estiver ligado (teste); nenhuma rota `/dev` (catálogo de componentes, `/dev/telas`) existe no build de produção (teste); os scripts de `supabase/demo/` nunca rodam em produção.
 - **Desempenho com escola grande:** antes do primeiro piloto, medir as leituras principais (lista de alunos, tela da turma, lista da chamada, início com sumidos, importação) com um volume de escola grande (ex.: 300 alunos e 2 anos de chamadas) e com as estatísticas do banco atualizadas. Na tarefa 23, juntar tabelas com RLS fez o tempo crescer ao quadrado; qualquer leitura acima de 1 s ganha a mesma correção (cada tabela lida uma vez, filtrada pela escola).
 
 **Pronto quando:** um dono instala o app pelo link de teste, cria a escola e faz uma chamada no ambiente de produção; um erro forçado aparece no monitoramento sem telefone, nome de criança ou CPF.
@@ -466,10 +468,17 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 ## 28. Dados de demonstração: um mês de chamadas (só desenvolvimento)
 
-**Objetivo:** mostrar aos donos, na demo de segunda (9/11), o início com um mês de chamadas, para as sequências, os sumidos e a presença da semana aparecerem de verdade. (O financeiro fictício entrou na tarefa 20.)
+**Objetivo:** mostrar aos donos, na demo de segunda (9/11), o início com histórico de verdade: sequências longas, 2 ou 3 sumidos, presença da semana cheia e "N novos este mês" realista. (O financeiro fictício entrou na tarefa 20.)
 
 **Escopo:**
-- **Um mês de chamadas fictícias:** script `pnpm demo:seed` (node, sem biblioteca nova) para o banco de dev, rodado à mão pelo Lucas: gera 4 semanas de treinos e chamadas para as turmas e alunos da escola de dev, com sequências longas, 2 ou 3 sumidos e presença variando na semana. Como os gatilhos recusam chamada com mais de 7 dias, o script desliga os gatilhos só durante a carga, numa transação, e ajusta as datas de início das matrículas para antes do primeiro treino. Recusa rodar se a URL não for a do projeto de dev (conferida pelo `project-ref` do `supabase/config.toml`) e pede confirmação. Exceção registrada aqui de propósito: é o único lugar em que as regras do banco são contornadas, e nunca em produção.
-- `pnpm demo:clear` apaga os treinos e chamadas gerados pelo script (marcados para dar para achar), sem tocar nos criados pelo app.
+- **Um script SQL, rodado à mão pelo Lucas no SQL Editor do projeto de dev**, em `supabase/demo/demo-seed.sql` (fora de `supabase/migrations`, nunca aplicado pela CLI). SQL puro: sem biblioteca nova e sem chave secreta em script. Recebe o id da escola de demonstração numa variável no topo do arquivo e recusa rodar sem ela.
+- **O que gera, para os alunos e turmas que já existem nessa escola:**
+  - 6 semanas de treinos (`sessions`) nos dias de cada turma, **até ontem** (a chamada de hoje fica para fazer ao vivo na demo), com uns poucos cancelados por chuva;
+  - chamadas com presença variando pela semana (85% a 95%), sequências longas para alguns alunos (ex.: 15 ou mais treinos), faltas justificadas esparsas e 2 ou 3 alunos com falta comum nas 2 últimas chamadas de todas as suas turmas (os sumidos);
+  - datas de início das matrículas antes do primeiro treino gerado;
+  - `students.created_at` espalhado pelos últimos meses, com só 3 a 5 alunos no mês atual (para o cartão não dizer "99 novos este mês").
+- **Regras do banco contornadas só aqui, de propósito:** os gatilhos recusam chamada com mais de 7 dias. O script desliga os gatilhos só durante a carga, dentro de uma transação (`session_replication_role` ou `disable trigger`, o que funcionar no Supabase), e liga de novo no fim, mesmo se der erro. Única exceção registrada a essa regra, e nunca em produção.
+- **Para desfazer:** `supabase/demo/demo-clear.sql` apaga só o que o seed criou. Sem mudar o esquema, o seed marca o que cria de um jeito que dado real não tem (ex.: `marked_by` nulo nas chamadas e uma lista dos ids dos treinos gerados numa tabela temporária ou numa linha de comentário no `cancel_reason`, o que for mais seguro) e devolve `created_at` e `start_date` ao valor original.
+- `supabase/demo/README.md` com o passo a passo para o Lucas: onde achar o id da escola, colar no SQL Editor, rodar, conferir e desfazer.
 
-**Pronto quando:** com o `demo:seed` rodado, o início na web mostra sequências longas, sumidos e a presença da semana cheia; o `demo:clear` tira só o que o script criou; o script recusa rodar fora do dev.
+**Pronto quando:** com o seed rodado, o início na web mostra sequências longas, os sumidos, a presença da semana cheia e poucos "novos este mês"; o `demo-clear.sql` desfaz tudo o que o seed fez e nada mais; o script recusa rodar sem o id da escola.
