@@ -8,9 +8,16 @@ jest.mock('../src/lib/supabase');
 let mockNow = new Date('2026-11-04T14:00:00Z');
 jest.mock('../src/lib/clock', () => ({ now: () => mockNow }));
 
+let mockDemo = false;
+jest.mock('../src/lib/env', () => ({
+  ...jest.requireActual('../src/lib/env'),
+  isDemoMode: () => mockDemo,
+}));
+
 const { mockReset, mockSession, mockSetSchool, mockSetSession } = supabaseMock;
 
 beforeEach(() => {
+  mockDemo = false;
   mockReset();
   mockSetSession(mockSession());
   mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' });
@@ -71,6 +78,22 @@ describe('Início', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Chamada' }));
     expect(await screen.findByRole('header', { name: 'Chamada' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/chamada');
+  });
+});
+
+describe('Início: modo demonstração', () => {
+  it('o catálogo de componentes aparece em desenvolvimento e some no modo demonstração', async () => {
+    await renderApp('/');
+    expect(
+      await screen.findByRole('button', { name: 'Catálogo de componentes' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('no modo demonstração, sem o catálogo', async () => {
+    mockDemo = true;
+    await renderApp('/');
+    await screen.findByRole('header', { name: /^Bo(m dia|a tarde|a noite)$/ });
+    expect(screen.queryByRole('button', { name: 'Catálogo de componentes' })).toBeNull();
   });
 });
 
