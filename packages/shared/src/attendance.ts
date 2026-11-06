@@ -125,6 +125,13 @@ export function formatSessionDate(date: string): string {
   return `${weekday(date).short}, ${parsed.getUTCDate()} ${MONTHS_SHORT[parsed.getUTCMonth()]}`;
 }
 
+/** "2026-11-04" → "quarta, 4 de novembro": a data do topo do início (como no desenho). */
+export function formatHomeDate(date: string): string {
+  const parsed = toUtcDate(date);
+  const day = weekday(date).long.replace('-feira', '');
+  return `${day}, ${parsed.getUTCDate()} de ${MONTHS_LONG[parsed.getUTCMonth()]}`;
+}
+
 /** "2026-11-04" → "quarta-feira, 4 de novembro", para o leitor de tela. */
 export function formatSessionDateLong(date: string): string {
   const parsed = toUtcDate(date);

@@ -108,6 +108,7 @@ export {
   sessionDayKind,
   formatSessionDate,
   formatSessionDateLong,
+  formatHomeDate,
   monthName,
   formatDayMonth,
   noStudentsOnDayMessage,
