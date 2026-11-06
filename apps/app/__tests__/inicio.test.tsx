@@ -444,3 +444,62 @@ describe('Início: sumidos dos treinos', () => {
     await waitFor(() => expect(missingNames()).toEqual(['davi', 'ana']));
   });
 });
+
+describe('Início: primeiros passos', () => {
+  beforeEach(() => {
+    mockSetClassGroups([]);
+    mockSetStudents([]);
+    mockSetSessions([]);
+    mockSetAttendance([]);
+  });
+
+  it('escola nova: os três passos com a barra em 0 de 3', async () => {
+    await renderApp('/');
+    const card = await screen.findByTestId('first-steps');
+    expect(within(card).getByLabelText('0 de 3 passos feitos')).toBeOnTheScreen();
+    expect(within(card).getByRole('button', { name: 'Criar turma' })).toBeOnTheScreen();
+    expect(within(card).getByRole('button', { name: 'Importar planilha' })).toBeOnTheScreen();
+    expect(within(card).getByRole('button', { name: 'Adicionar um por um' })).toBeOnTheScreen();
+    expect(
+      within(card).getByRole('button', { name: 'Fazer a primeira chamada' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('com turma e aluno: 2 de 3, os feitos dizem "Feito" e perdem o botão', async () => {
+    mockSetClassGroups([{ id: 'sub9', name: 'Sub-9 manhã' }]);
+    mockSetStudents([{ id: 'ana', name: 'Ana Lima', classGroupIds: ['sub9'] }]);
+    await renderApp('/');
+    const card = await screen.findByTestId('first-steps');
+    expect(within(card).getByLabelText('2 de 3 passos feitos')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('first-step-turma')).getByText('Feito')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('first-step-alunos')).getByText('Feito')).toBeOnTheScreen();
+    expect(within(card).queryByRole('button', { name: 'Criar turma' })).toBeNull();
+    expect(
+      within(card).getByRole('button', { name: 'Fazer a primeira chamada' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('com os três feitos, o cartão some', async () => {
+    seedSchool();
+    await renderApp('/');
+    await screen.findByTestId('top-streaks');
+    await waitFor(() => expect(screen.getByTestId('streak-caio')).toBeOnTheScreen());
+    expect(screen.queryByTestId('first-steps')).toBeNull();
+  });
+
+  it('coach não vê os primeiros passos', async () => {
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' }, 'coach');
+    mockHideGuardians();
+    await renderApp('/');
+    await screen.findByRole('header', { name: 'Treinos de hoje' });
+    await screen.findByText('Ninguém sumido dos treinos.');
+    expect(screen.queryByTestId('first-steps')).toBeNull();
+  });
+
+  it('"Importar planilha" abre a importação', async () => {
+    const app = await renderApp('/');
+    const card = await screen.findByTestId('first-steps');
+    await fireEvent.press(within(card).getByRole('button', { name: 'Importar planilha' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/alunos/importar'));
+  });
+});
