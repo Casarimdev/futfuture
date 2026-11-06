@@ -510,3 +510,55 @@ describe('Início: primeiros passos', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/alunos/importar'));
   });
 });
+
+describe('Início no celular: cartões de resumo', () => {
+  beforeEach(seedSchool);
+
+  it('carrossel horizontal com encaixe, ~80% da largura por cartão, na ordem do desenho', async () => {
+    mockDemo = true;
+    await renderApp('/');
+    const carousel = await screen.findByTestId('summary-carousel');
+    expect(carousel.props.horizontal).toBe(true);
+    await fireEvent(carousel, 'layout', { nativeEvent: { layout: { width: 390, height: 200 } } });
+    const items = screen.getAllByTestId('summary-carousel-item');
+    expect(items).toHaveLength(4);
+    expect(StyleSheet.flatten(items[0]!.props.style).width).toBe(312);
+    expect(screen.getByTestId('summary-carousel').props.snapToInterval).toBe(312 + 12);
+    expect(screen.getByTestId('summary-carousel').props.decelerationRate).toBe('fast');
+    const order = ['card-active-students', 'card-week', 'card-received', 'card-overdue'];
+    order.forEach((id, index) => expect(within(items[index]!).getByTestId(id)).toBeOnTheScreen());
+  });
+
+  it('o valor em dinheiro nunca quebra: uma linha, fonte menor no celular e encolhe se precisar', async () => {
+    mockDemo = true;
+    await renderApp('/');
+    const received = await screen.findByTestId('card-received');
+    const money = within(received).getByText('R$ 600,00');
+    expect(money.props.numberOfLines).toBe(1);
+    expect(money.props.adjustsFontSizeToFit).toBe(true);
+  });
+
+  it('presença da semana com uma letra por dia, sem quebrar', async () => {
+    await renderApp('/');
+    const week = await screen.findByTestId('card-week');
+    const letters = within(week)
+      .getAllByText(/^[A-Z]$/, { includeHiddenElements: true })
+      .map((node) => node.props.children);
+    expect(letters).toEqual(['S', 'T', 'Q', 'Q', 'S', 'S', 'D']);
+    // O leitor de tela continua ouvindo os dias por extenso.
+    expect(within(week).getByLabelText(/segunda-feira: 2 de 3 presentes/)).toBeOnTheScreen();
+  });
+
+  it('o título do cartão de dinheiro nunca some: o selo desce de linha e não vaza', async () => {
+    mockDemo = true;
+    await renderApp('/');
+    const received = await screen.findByTestId('card-received');
+    const row = within(received).getByTestId('summary-title-row');
+    expect(StyleSheet.flatten(row.props.style).flexWrap).toBe('wrap');
+    const title = within(received).getByText('Recebido em novembro');
+    expect(StyleSheet.flatten(title.props.style).flex).toBeUndefined();
+    expect(StyleSheet.flatten(within(received).getByTestId('demo-tag').props.style).maxWidth).toBe(
+      '100%',
+    );
+  });
+});

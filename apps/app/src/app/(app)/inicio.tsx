@@ -30,6 +30,7 @@ import {
   TodayAttendanceCard,
   WeekPresenceCard,
 } from '../../home/SummaryCards';
+import { SummaryCarousel } from '../../home/SummaryCarousel';
 import { TodaySessionsCard } from '../../home/TodaySessionsCard';
 import { TopStreaksCard } from '../../home/TopStreaksCard';
 import { useHomeData } from '../../home/useHomeData';
@@ -167,13 +168,8 @@ export default function HomeScreen() {
     summary = wide ? (
       <View style={[styles.row, styles.stretch, { gap: theme.space[6] }]}>{cards}</View>
     ) : (
-      // No celular, dois por linha.
-      <View style={{ gap: theme.space[4] }}>
-        <View style={[styles.row, styles.stretch, { gap: theme.space[4] }]}>
-          {cards.slice(0, 2)}
-        </View>
-        <View style={[styles.row, styles.stretch, { gap: theme.space[4] }]}>{cards.slice(2)}</View>
-      </View>
+      // No celular, carrossel com encaixe, na ordem do desenho.
+      <SummaryCarousel>{cards}</SummaryCarousel>
     );
   }
 
