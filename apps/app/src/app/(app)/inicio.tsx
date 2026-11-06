@@ -1,30 +1,16 @@
 import { formatSessionDateLong, greeting, schoolToday } from '@futfuture/shared';
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { CalendarCheck, Plus } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, FrameHeader, ListRow, Screen, Text } from '../../components';
+import { Button, FrameHeader, Screen } from '../../components';
 import { MissingStudentsCard } from '../../attendance/MissingStudentsCard';
 import { DEFAULT_SCHOOL_TIMEZONE, useAuth } from '../../auth/AuthProvider';
 import { useLayoutMode } from '../../frame/useLayoutMode';
 import { now } from '../../lib/clock';
 import { isDemoMode } from '../../lib/env';
-import { useTheme } from '../../theme';
-
-/**
- * Atalhos do Modo Essencial, na ordem da tela. Cada tarefa liga o seu à tela dela
- * (`href`); sem `href`, o atalho aparece como "Em breve".
- */
-const SHORTCUTS: readonly { label: string; href?: Href }[] = [
-  { label: 'Turmas', href: '/turmas' },
-  { label: 'Alunos', href: '/alunos' },
-  { label: 'Chamada', href: '/chamada' },
-  { label: 'Financeiro' },
-  { label: 'Comunicados' },
-];
 
 export default function HomeScreen() {
   const router = useRouter();
-  const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
   const { school, signOut } = useAuth();
   const timezone = school?.timezone ?? DEFAULT_SCHOOL_TIMEZONE;
@@ -51,40 +37,6 @@ export default function HomeScreen() {
     </>
   );
 
-  const shortcuts = (
-    <Card style={wide && styles.half}>
-      <Text variant="heading" accessibilityRole="header">
-        Atalhos
-      </Text>
-      <View>
-        {SHORTCUTS.map(({ label, href }, index) => {
-          const divider = index < SHORTCUTS.length - 1;
-          if (href) {
-            return (
-              <ListRow
-                key={label}
-                title={label}
-                divider={divider}
-                onPress={() => router.push(href)}
-              />
-            );
-          }
-          return (
-            // Ainda sem tela: sem seta e sem toque; a leitura de tela avisa.
-            <View
-              key={label}
-              accessible
-              accessibilityLabel={`${label}, ainda não disponível`}
-              accessibilityState={{ disabled: true }}
-            >
-              <ListRow title={label} detail="Em breve" divider={divider} />
-            </View>
-          );
-        })}
-      </View>
-    </Card>
-  );
-
   return (
     <Screen
       width="page"
@@ -101,15 +53,12 @@ export default function HomeScreen() {
         />
       }
     >
-      <View style={[wide && styles.row, { gap: theme.space[6] }]}>
-        {/* Lugar provisório dos sumidos: o definitivo é o painel do início (tarefa 20). */}
-        {school ? (
-          <View style={wide && styles.half}>
-            <MissingStudentsCard school={school} />
-          </View>
-        ) : null}
-        {shortcuts}
-      </View>
+      {/* Sem cartão de atalhos: na web larga o menu lateral faz isso; no celular, a barra inferior. */}
+      {school ? (
+        <View style={wide && styles.half}>
+          <MissingStudentsCard school={school} />
+        </View>
+      ) : null}
       {/* Na web larga, sair fica no cartão da escola, no rodapé do menu. */}
       {wide ? null : <Button label="Sair" variant="secondary" onPress={signOut} />}
       {/* Só para quem desenvolve: na demonstração aos donos, fica de fora (o endereço continua). */}
@@ -125,6 +74,5 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start' },
   half: { flex: 1 },
 });
