@@ -148,6 +148,38 @@ export async function listStudents(schoolId: string): Promise<Result<StudentList
   );
 }
 
+/** Aluno ativo como o início usa: sem responsável (o coach também lê) e sem dado pessoal. */
+export interface ActiveStudent {
+  id: string;
+  name: string;
+  /** Quando foi cadastrado (timestamptz), para "N novos este mês". */
+  createdAt: string;
+  /** Turmas com matrícula aberta. */
+  classGroupIds: string[];
+}
+
+/** Alunos ativos da escola com as turmas abertas (início: contagens, nomes dos sumidos e sequências). */
+export async function listActiveStudents(schoolId: string): Promise<Result<ActiveStudent[]>> {
+  return toResult<
+    ActiveStudent[],
+    { id: string; name: string; created_at: string; enrollments: EnrollmentEmbed[] | null }[]
+  >(
+    await supabase
+      .from('students')
+      .select('id, name, created_at, enrollments(class_group_id, end_date)')
+      .eq('school_id', schoolId)
+      .eq('active', true)
+      .is('enrollments.end_date', null),
+    (rows) =>
+      rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        createdAt: row.created_at,
+        classGroupIds: openClassGroupIds(row.enrollments),
+      })),
+  );
+}
+
 /** Quantos alunos ativos a escola tem (cartão da escola no menu). Só a contagem, sem linhas. */
 export async function countSchoolActiveStudents(schoolId: string): Promise<Result<number>> {
   const { count, error, status } = await supabase

@@ -1,5 +1,7 @@
-import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { overdueMessage } from '@futfuture/shared';
+import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
+import type { FinanceSource, FinanceSummary } from '../src/finance/financeSummary';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
@@ -14,24 +16,65 @@ jest.mock('../src/lib/env', () => ({
   isDemoMode: () => mockDemo,
 }));
 
-const { mockReset, mockSession, mockSetSchool, mockSetSession } = supabaseMock;
+// A fonte do financeiro como o app escolhe (demonstração ou real); a real dá para trocar aqui
+// para simular a tarefa 10.
+let mockRealFinance: FinanceSummary | null = null;
+jest.mock('../src/finance/financeSummary', () => {
+  const actual = jest.requireActual<typeof import('../src/finance/financeSummary')>(
+    '../src/finance/financeSummary',
+  );
+  const demo = jest.requireActual<typeof import('../src/finance/demoFinance')>(
+    '../src/finance/demoFinance',
+  );
+  const real: FinanceSource = async () => mockRealFinance;
+  return { ...actual, financeSource: () => (mockDemo ? demo.demoFinanceSource : real) };
+});
+
+const {
+  mockGetSelects,
+  mockHideGuardians,
+  mockReset,
+  mockSession,
+  mockSetAttendance,
+  mockSetClassGroups,
+  mockSetSchool,
+  mockSetSession,
+  mockSetSessions,
+  mockSetStudents,
+  supabase,
+} = supabaseMock;
+
+let openURL: jest.SpyInstance;
 
 beforeEach(() => {
   mockDemo = false;
+  mockRealFinance = null;
+  mockNow = new Date('2026-11-04T14:00:00Z');
   mockReset();
   mockSetSession(mockSession());
   mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' });
+  openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  openURL.mockRestore();
 });
 
 describe('Início', () => {
-  it('topo: data e saudação no fuso da escola, nome da escola e as ações', async () => {
+  it('topo: data e saudação no fuso da escola, resumo do dia e as ações', async () => {
     // 23h30 de terça em São Paulo = 02h30 de quarta em UTC: o dia e a saudação são os da escola.
     mockNow = new Date('2026-11-04T02:30:00Z');
     await renderApp('/');
 
     expect(await screen.findByRole('header', { name: 'Boa noite' })).toBeOnTheScreen();
     expect(screen.getByText('terça-feira, 3 de novembro')).toBeOnTheScreen();
-    expect(screen.getByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(
+        within(screen.getByTestId('frame-header')).getByText('Nenhum treino hoje.'),
+      ).toBeOnTheScreen(),
+    );
+    // O nome da escola sai do topo (já está no cartão do menu).
+    expect(screen.queryByText('Escolinha Bola de Ouro')).toBeNull();
     expect(screen.getByRole('button', { name: 'Novo aluno' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Fazer chamada' })).toBeOnTheScreen();
     expect(screen.getByLabelText('Buscar aluno ou turma')).toBeOnTheScreen();
@@ -51,14 +94,14 @@ describe('Início', () => {
 
   it('sem o cartão de atalhos: a barra inferior (e o menu lateral, na web larga) faz isso', async () => {
     await renderApp('/');
-    await screen.findByText('Escolinha Bola de Ouro');
+    await screen.findByRole('header', { name: 'Treinos de hoje' });
     expect(screen.queryByRole('header', { name: 'Atalhos' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Turmas' })).toBeOnTheScreen();
   });
 });
 
 describe('Início: modo demonstração', () => {
-  it('o catálogo de componentes aparece em desenvolvimento e some no modo demonstração', async () => {
+  it('o catálogo de componentes aparece em desenvolvimento', async () => {
     await renderApp('/');
     expect(
       await screen.findByRole('button', { name: 'Catálogo de componentes' }),
@@ -73,21 +116,182 @@ describe('Início: modo demonstração', () => {
   });
 });
 
+/**
+ * Escola de quarta, 4/11, 8h30 em São Paulo: o Sub-9 manhã (8h às 9h) está acontecendo, com a
+ * chamada já salva; o Sub-13 noite é mais tarde. Na segunda (2/11), uma chamada do Sub-13.
+ */
+function seedSchool() {
+  mockNow = new Date('2026-11-04T11:30:00Z');
+  mockSetClassGroups([
+    {
+      id: 'sub9',
+      name: 'Sub-9 manhã',
+      weekdays: [3, 5],
+      start_time: '08:00:00',
+      end_time: '09:00:00',
+    },
+    {
+      id: 'sub13',
+      name: 'Sub-13 noite',
+      weekdays: [1, 3],
+      start_time: '18:30:00',
+      end_time: '19:30:00',
+    },
+    { id: 'sub11', name: 'Sub-11', weekdays: [2], start_time: '17:00:00', end_time: '18:00:00' },
+  ]);
+  mockSetStudents([
+    { id: 'ana', name: 'Ana Lima', classGroupIds: ['sub9'], created_at: '2026-11-02T12:00:00Z' },
+    { id: 'bia', name: 'Bia Souza', classGroupIds: ['sub9'], created_at: '2026-11-03T12:00:00Z' },
+    { id: 'caio', name: 'Caio Rocha', classGroupIds: ['sub9', 'sub13'] },
+    { id: 'davi', name: 'Davi Rocha', classGroupIds: ['sub13'] },
+    // Cadastrado em 31/10 às 23h30 em São Paulo (01/11 em UTC): é de outubro para a escola.
+    { id: 'edu', name: 'Edu Alves', classGroupIds: ['sub13'], created_at: '2026-11-01T02:30:00Z' },
+    { id: 'fabio', name: 'Fábio Inativo', active: false },
+  ]);
+  mockSetSessions([
+    { id: 's-seg', class_group_id: 'sub13', date: '2026-11-02' },
+    { id: 's-hoje', class_group_id: 'sub9', date: '2026-11-04' },
+  ]);
+  mockSetAttendance([
+    { session_id: 's-seg', student_id: 'caio', status: 'present' },
+    { session_id: 's-seg', student_id: 'davi', status: 'present' },
+    { session_id: 's-seg', student_id: 'edu', status: 'absent' },
+    { session_id: 's-hoje', student_id: 'ana', status: 'present' },
+    { session_id: 's-hoje', student_id: 'bia', status: 'present' },
+    { session_id: 's-hoje', student_id: 'caio', status: 'present' },
+  ]);
+}
+
+describe('Início: cartões de resumo', () => {
+  beforeEach(seedSchool);
+
+  it('alunos ativos com os novos do mês (no fuso da escola) e a presença da semana', async () => {
+    await renderApp('/');
+    const students = await screen.findByLabelText('5 alunos ativos, 2 novos este mês');
+    expect(students).toBeOnTheScreen();
+    // 5 presentes de 6 na semana = 83%.
+    expect(screen.getByLabelText(/^Presença da semana: 83%\./)).toHaveAccessibleName(
+      'Presença da semana: 83%. segunda-feira: 2 de 3 presentes. quarta-feira: 3 de 3 presentes',
+    );
+  });
+
+  it('sem financeiro: "Chamadas de hoje" e "Sumidos dos treinos" no lugar dos de dinheiro', async () => {
+    await renderApp('/');
+    expect(await screen.findByLabelText('Chamadas de hoje: 1 de 2 feitas')).toBeOnTheScreen();
+    expect(await screen.findByTestId('card-missing-count')).toBeOnTheScreen();
+    expect(screen.queryByTestId('card-received')).toBeNull();
+    expect(screen.queryByTestId('card-overdue')).toBeNull();
+  });
+
+  it('modo demonstração: recebido do mês e atrasados, com o selo "Demonstração"', async () => {
+    mockDemo = true;
+    await renderApp('/');
+    const received = await screen.findByTestId('card-received');
+    expect(within(received).getByText('Recebido em novembro')).toBeOnTheScreen();
+    // 5 ativos × R$ 150,00 = R$ 750,00; 80% pagos = 4.
+    expect(within(received).getByText('R$ 600,00')).toBeOnTheScreen();
+    expect(within(received).getByText('de R$ 750,00 esperados')).toBeOnTheScreen();
+    expect(within(received).getByText('4 pagos')).toBeOnTheScreen();
+    expect(within(received).getByTestId('demo-tag')).toBeOnTheScreen();
+    const overdue = screen.getByTestId('card-overdue');
+    expect(within(overdue).getByText('1')).toBeOnTheScreen();
+    expect(within(overdue).getByTestId('demo-tag')).toBeOnTheScreen();
+    expect(screen.queryByTestId('card-today-attendance')).toBeNull();
+  });
+
+  it('fonte real (tarefa 10): os cartões de dinheiro sem o selo de demonstração', async () => {
+    mockRealFinance = {
+      month: '2026-11-04',
+      receivedCents: 630000,
+      expectedCents: 810000,
+      paidCount: 42,
+      pendingCount: 8,
+      overdue: [],
+      demo: false,
+    };
+    await renderApp('/');
+    const received = await screen.findByTestId('card-received');
+    expect(within(received).getByText('R$ 6.300,00')).toBeOnTheScreen();
+    expect(within(received).getByText('8 pendentes')).toBeOnTheScreen();
+    expect(screen.queryByTestId('demo-tag')).toBeNull();
+    expect(screen.getByText('Nenhuma mensalidade atrasada.')).toBeOnTheScreen();
+  });
+
+  it('coach: nada de dinheiro, mesmo no modo demonstração', async () => {
+    mockDemo = true;
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' }, 'coach');
+    mockHideGuardians();
+    await renderApp('/');
+    expect(await screen.findByTestId('card-today-attendance')).toBeOnTheScreen();
+    expect(screen.queryByTestId('card-received')).toBeNull();
+    expect(screen.queryByTestId('card-overdue')).toBeNull();
+  });
+
+  it('"Cobrar pelo WhatsApp" abre a lista; cada linha abre a mensagem aprovada e fica marcada', async () => {
+    mockDemo = true;
+    await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cobrar pelo WhatsApp' }));
+    const panel = await screen.findByTestId('whatsapp-panel');
+    const button = await within(panel).findByRole('button', { name: /^Cobrar o responsável de / });
+    const name = String(button.props.accessibilityLabel).replace('Cobrar o responsável de ', '');
+    await fireEvent.press(button);
+    const text = overdueMessage({
+      guardianName: `Responsável de ${name}`,
+      schoolName: 'Escolinha Bola de Ouro',
+      studentName: name,
+      // Hoje 4/11, antes do dia 10: venceu em 10/10.
+      dueDate: '2026-10-10',
+      amountCents: 15000,
+    });
+    expect(text).toContain('A mensalidade de outubro de');
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent(text)));
+    expect(await within(panel).findByText('Aberto no WhatsApp')).toBeOnTheScreen();
+  });
+});
+
+describe('Início: treinos de hoje e sequências', () => {
+  beforeEach(seedSchool);
+
+  it('subtítulo do topo com o resumo do dia', async () => {
+    await renderApp('/');
+    expect(
+      await screen.findByText('2 treinos hoje. O treino do Sub-9 manhã já começou.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('o treino acontecendo tem "Agora", o placar e "Continuar"; o de mais tarde, "Mais tarde"', async () => {
+    const app = await renderApp('/');
+    const now = await screen.findByTestId('today-sub9');
+    expect(within(now).getByText('8:00')).toBeOnTheScreen();
+    expect(within(now).getByText('Agora')).toBeOnTheScreen();
+    expect(within(now).getByText('3 alunos · 8h às 9h')).toBeOnTheScreen();
+    expect(within(now).getByText('Chamada: 3 de 3 presentes')).toBeOnTheScreen();
+    const later = screen.getByTestId('today-sub13');
+    expect(within(later).getByText('Mais tarde')).toBeOnTheScreen();
+    expect(screen.queryByTestId('today-sub11')).toBeNull();
+
+    await fireEvent.press(
+      within(now).getByRole('button', { name: 'Continuar a chamada do Sub-9 manhã' }),
+    );
+    await waitFor(() => expect(app.getPathname()).toBe('/chamada/sub9/2026-11-04'));
+  });
+
+  it('maiores sequências: mais treinos seguidos primeiro, empate em ordem alfabética', async () => {
+    await renderApp('/');
+    const card = await screen.findByTestId('top-streaks');
+    await waitFor(() =>
+      expect(
+        within(card)
+          .getAllByTestId(/^streak-/)
+          .map((row) => row.props.testID),
+      ).toEqual(['streak-caio', 'streak-ana', 'streak-bia']),
+    );
+    expect(within(card).getByLabelText('1º, Caio Rocha, 2 treinos seguidos')).toBeOnTheScreen();
+  });
+});
+
 describe('Início: sumidos dos treinos', () => {
-  const {
-    mockGetSelects,
-    mockHideGuardians,
-    mockSetAttendance,
-    mockSetClassGroups,
-    mockSetSessions,
-    mockSetStudents,
-    supabase,
-  } = supabaseMock;
-
-  let openURL: jest.SpyInstance;
-
   beforeEach(() => {
-    openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     mockSetClassGroups([
       { id: 'sub9', name: 'Sub-9 manhã', start_time: '08:00:00' },
       { id: 'sub13', name: 'Sub-13 noite', start_time: '18:30:00' },
@@ -132,14 +336,11 @@ describe('Início: sumidos dos treinos', () => {
     ]);
   });
 
-  afterEach(() => {
-    openURL.mockRestore();
-  });
-
   /** Nomes da lista, na ordem da tela. */
   function missingNames() {
     return screen
       .getAllByTestId(/^missing-/)
+      .filter((row) => row.props.testID !== 'missing-students')
       .map((row) => String(row.props.testID).replace('missing-', ''));
   }
 
@@ -147,16 +348,25 @@ describe('Início: sumidos dos treinos', () => {
     await renderApp('/');
     expect(await screen.findByRole('header', { name: 'Sumidos dos treinos' })).toBeOnTheScreen();
     await waitFor(() => expect(missingNames()).toEqual(['davi', 'ana']));
-    expect(screen.getByText('Faltou aos 3 últimos treinos')).toBeOnTheScreen();
-    expect(screen.getByText('Faltou aos 2 últimos treinos')).toBeOnTheScreen();
-    expect(screen.getByText('Sub-13 noite')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        '2 alunos faltaram aos 2 últimos treinos. Uma mensagem agora costuma trazer de volta.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('missing-davi')).toHaveAccessibleName(
+      'Davi Rocha, Sub-13 noite, Faltou aos 3 últimos treinos',
+    );
+    expect(screen.getByTestId('missing-ana')).toHaveAccessibleName(
+      'Ana Lima, Sub-9 manhã, Faltou aos 2 últimos treinos',
+    );
     expect(screen.queryByText('Edu Inativo')).toBeNull();
-    expect(screen.queryByText('Bia Souza')).toBeNull();
-    expect(screen.queryByText('Caio Rocha')).toBeNull();
+    expect(screen.queryByTestId('missing-bia')).toBeNull();
+    expect(screen.queryByTestId('missing-caio')).toBeNull();
   });
 
-  it('owner: "Mandar mensagem" abre o WhatsApp com o telefone e o texto aprovados', async () => {
+  it('owner: "Mandar mensagem aos pais" abre a lista; a mensagem sai com o telefone e o texto aprovados', async () => {
     await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mandar mensagem aos pais' }));
     const button = await screen.findByRole('button', {
       name: 'Mandar mensagem para o responsável de Ana Lima',
     });
@@ -167,11 +377,20 @@ describe('Início: sumidos dos treinos', () => {
     expect(openURL).toHaveBeenCalledWith(
       `https://wa.me/5512991234567?text=${encodeURIComponent(text)}`,
     );
+    // A linha fica marcada só enquanto o painel está aberto.
+    const row = screen.getByTestId('whatsapp-ana');
+    expect(within(row).getByText('Aberto no WhatsApp')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandar mensagem aos pais' }));
+    expect(
+      await screen.findByRole('button', { name: 'Mandar mensagem para o responsável de Ana Lima' }),
+    ).toBeOnTheScreen();
   });
 
   it('se o WhatsApp não abre, avisa', async () => {
     openURL.mockRejectedValueOnce(new Error('sem WhatsApp'));
     await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mandar mensagem aos pais' }));
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Mandar mensagem para o responsável de Ana Lima' }),
     );
@@ -187,6 +406,19 @@ describe('Início: sumidos dos treinos', () => {
     const studentSelects = mockGetSelects().filter(([table]) => table === 'students');
     expect(studentSelects.length).toBeGreaterThan(0);
     for (const [, columns] of studentSelects) expect(columns).not.toMatch(/guardian/);
+  });
+
+  it('owner: o telefone só é lido quando a lista de mensagens abre', async () => {
+    await renderApp('/');
+    await waitFor(() => expect(missingNames()).toEqual(['davi', 'ana']));
+    const withGuardian = () =>
+      mockGetSelects().filter(
+        ([table, columns]) => table === 'students' && /guardian/.test(columns),
+      );
+    expect(withGuardian()).toHaveLength(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mandar mensagem aos pais' }));
+    await screen.findByRole('button', { name: 'Mandar mensagem para o responsável de Ana Lima' });
+    expect(withGuardian()).toHaveLength(1);
   });
 
   it('ninguém sumido: diz isso', async () => {

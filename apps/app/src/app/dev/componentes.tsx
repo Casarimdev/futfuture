@@ -1,5 +1,15 @@
 import { Redirect } from 'expo-router';
-import { CalendarCheck, House, Plus, Settings, Users, Wallet } from 'lucide-react-native';
+import {
+  CalendarCheck,
+  Check,
+  Clock,
+  FlaskConical,
+  House,
+  Plus,
+  Settings,
+  Users,
+  Wallet,
+} from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { AttendanceStatus } from '@futfuture/shared';
@@ -24,8 +34,10 @@ import {
   StatusChip,
   StreakBadge,
   TabBar,
+  Tag,
   Text,
   TextField,
+  TextLink,
   type InvoiceStatus,
   type TabBarItem,
 } from '../../components';
@@ -191,6 +203,19 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           </View>
           <ProgressBar value={0.75} tone="frame" />
         </View>
+      </Section>
+
+      <Section title="Selos e links">
+        <View style={[styles.wrap, { gap: theme.space[2] }]}>
+          <Tag label="42 pagos" tone="success" Icon={Check} />
+          <Tag label="8 pendentes" tone="warning" Icon={Clock} />
+          <Tag label="Agora" tone="live" />
+          <Tag label="Mais tarde" />
+          <Tag label="Demonstração" Icon={FlaskConical} />
+        </View>
+        <TextLink label="Ver semana" onPress={() => undefined} />
+        <TextLink label="Cobrar pelo WhatsApp" color="danger" chevron onPress={() => undefined} />
+        <ProgressBar value={0.78} tone="success" />
       </Section>
 
       <Section title="Iniciais e progresso">
