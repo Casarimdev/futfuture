@@ -207,15 +207,18 @@ describe('movimento', () => {
 });
 
 describe('como funciona', () => {
+  // As telas do celular são ilustração (fora do leitor de tela).
+  const hidden = { includeHiddenElements: true };
+
   it('sem rolagem contada (celular, testes): cada passo mostra a sua tela', async () => {
     onWeb();
     await renderApp('/');
     await screen.findByTestId('landing');
 
-    expect(screen.getByTestId('how-screen-0')).toBeOnTheScreen();
-    expect(screen.getByTestId('how-screen-1')).toBeOnTheScreen();
-    expect(screen.getByTestId('how-screen-2')).toBeOnTheScreen();
-    expect(screen.getByText('Nova escolinha')).toBeOnTheScreen();
+    expect(screen.getByTestId('how-screen-0', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('how-screen-1', hidden)).toBeOnTheScreen();
+    expect(screen.getByTestId('how-screen-2', hidden)).toBeOnTheScreen();
+    expect(screen.getByText('Nova escolinha', hidden)).toBeOnTheScreen();
   });
 });
 
