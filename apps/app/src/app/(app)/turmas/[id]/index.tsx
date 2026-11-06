@@ -1,9 +1,9 @@
-import { formatSchedule, formatStudentCount, sortByName } from '@futfuture/shared';
+import { formatSchedule, sortByName } from '@futfuture/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { Pencil, Plus } from 'lucide-react-native';
-import { Button, Card, FrameHeader, Screen, Text } from '../../../../components';
+import { Button, FrameHeader, Screen, Text } from '../../../../components';
 import { useAuth } from '../../../../auth/AuthProvider';
 import { FormMessage } from '../../../../auth/FormMessage';
 import {
@@ -12,7 +12,7 @@ import {
   type ClassGroup,
 } from '../../../../classGroups/api';
 import { listStudents, type StudentListItem } from '../../../../students/api';
-import { StudentRows } from '../../../../students/StudentRows';
+import { ClassGroupStudents } from '../../../../classGroups/ClassGroupStudents';
 import { useTheme } from '../../../../theme';
 
 type Load =
@@ -121,24 +121,13 @@ export default function ClassGroupScreen() {
           Turma arquivada. Para colocar alunos nela de novo, reative a turma em Editar turma.
         </Text>
       )}
-      <Card>
-        <Text variant="heading" accessibilityRole="header">
-          {formatStudentCount(students.length)}
-        </Text>
-        {students.length > 0 ? (
-          <StudentRows
-            students={students}
-            classGroupNames={names}
-            currentClassGroupId={group.id}
-            showGuardian={school?.role !== 'coach'}
-            onOpen={(studentId) =>
-              router.push({ pathname: '/alunos/[id]', params: { id: studentId } })
-            }
-          />
-        ) : (
-          <Text color="inkMuted">Nenhum aluno nesta turma ainda.</Text>
-        )}
-      </Card>
+      <ClassGroupStudents
+        classGroupId={group.id}
+        students={students}
+        classGroupNames={names}
+        showGuardian={school?.role !== 'coach'}
+        onOpen={(studentId) => router.push({ pathname: '/alunos/[id]', params: { id: studentId } })}
+      />
     </Screen>
   );
 }
