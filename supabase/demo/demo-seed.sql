@@ -10,9 +10,10 @@
 --
 -- Dado real não é tocado: treino com chamada real e treino cancelado ficam de fora; treino que
 -- já existe sem chamada nenhuma (só aberto na tela de chamada) ganha as chamadas, sem mudar o
--- treino. As chamadas reais da janela entram na escolha dos papéis, para o início bater: sumido
--- só é quem não veio nem justificou nas chamadas reais que estão entre as 2 últimas de cada
--- turma dele; sequência longa só é quem estava presente em todas as chamadas reais da janela.
+-- treino. As chamadas reais da janela
+-- entram na escolha dos papéis, para o início bater: sumido só é quem não veio nem justificou
+-- nas chamadas reais que estão entre as 2 últimas de cada turma dele; sequência longa só é quem
+-- estava presente em todas as chamadas reais da janela.
 --
 -- Exceção registrada às regras do banco: os gatilhos sessions_check e attendance_check recusam
 -- treino e chamada com mais de 7 dias, então ficam desligados durante a carga. Tudo roda num
@@ -29,7 +30,7 @@ do $seed$
 declare
   -- =========================================================================================
   -- Cole aqui, entre as aspas, o id da escola de demonstração (veja o README):
-  v_school_text constant text := '';
+  v_school_text constant text := '740ce14a-b94d-4ebf-bd16-7a8b098ed2f1';
   -- =========================================================================================
 
   -- Quantos de cada papel (usa menos se a escola não tiver candidatos).
