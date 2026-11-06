@@ -237,5 +237,9 @@ export default function StudentScreen() {
     );
   }
 
-  return <Screen top={<FrameHeader title="Aluno" fallbackHref="/alunos" />}>{content}</Screen>;
+  return (
+    <Screen top={<FrameHeader eyebrow="Alunos" title="Aluno" fallbackHref="/alunos" />}>
+      {content}
+    </Screen>
+  );
 }

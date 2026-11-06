@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { supabaseMock } from '../test/supabaseMock';
 import { renderApp } from '../test/renderApp';
+import { clearPendingHref, getPendingHref, setPendingHref } from '../src/lib/pendingHref';
 
 jest.mock('../src/lib/supabase');
 
@@ -10,6 +11,7 @@ const schoolA = { id: 'escola-a', name: 'Escolinha Bola de Ouro' };
 
 beforeEach(() => {
   mockReset();
+  clearPendingHref();
 });
 
 describe('para onde o app leva', () => {
@@ -80,6 +82,85 @@ describe('para onde o app leva', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByText('Sem conexão. Tente de novo')).toBeOnTheScreen();
     expect(screen.queryByText('Vamos criar sua escola')).toBeNull();
+  });
+
+  it('o link direto ou recarregar mantém a tela', async () => {
+    mockSetSession(mockSession());
+    mockSetSchool(schoolA);
+    const app = await renderApp('/turmas');
+
+    expect(await screen.findByRole('header', { name: 'Turmas' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/turmas');
+  });
+
+  it('o endereço pedido guarda a query (filtro da turma em Alunos)', async () => {
+    mockSetSession(mockSession());
+    mockSetSchool(schoolA);
+    const app = await renderApp('/alunos?turma=turma-1');
+
+    expect(await screen.findByRole('header', { name: 'Alunos' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/alunos');
+    expect(app.getSearchParams()).toEqual({ turma: 'turma-1' });
+  });
+
+  it('recarregar numa tela com parâmetro no caminho (/turmas/[id]) mantém a tela', async () => {
+    mockSetSession(mockSession());
+    mockSetSchool(schoolA);
+    supabaseMock.mockSetClassGroups([
+      {
+        id: 'sub9',
+        name: 'Sub-9 manhã',
+        weekdays: [1],
+        start_time: '08:00:00',
+        end_time: '09:00:00',
+      },
+    ]);
+    const app = await renderApp('/turmas/sub9');
+
+    expect(await screen.findByRole('header', { name: 'Sub-9 manhã' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/turmas/sub9');
+    expect(getPendingHref()).toBeNull();
+  });
+
+  it('link sem sessão → entrar; ao entrar, volta para a tela pedida', async () => {
+    mockSetSchool(schoolA);
+    const app = await renderApp('/turmas');
+    await screen.findByLabelText('Senha');
+    expect(app.getPathname()).toBe('/entrar');
+
+    await act(async () => mockSetSession(mockSession()));
+    expect(await screen.findByRole('header', { name: 'Turmas' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/turmas');
+  });
+
+  it('link para tela que não existe → início, sem ficar em laço', async () => {
+    mockSetSession(mockSession());
+    mockSetSchool(schoolA);
+    const app = await renderApp('/tela-que-nao-existe');
+
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/inicio');
+  });
+
+  it('link sem escola → onboarding; depois de criar a escola, o pedido não volta', async () => {
+    mockSetSession(mockSession());
+    const app = await renderApp('/turmas');
+
+    expect(await screen.findByText('Vamos criar sua escola')).toBeOnTheScreen();
+    expect(app.getPathname()).toBe('/onboarding');
+    expect(getPendingHref()).toBeNull();
+  });
+
+  it('sair da conta esquece a tela pedida', async () => {
+    mockSetSession(mockSession());
+    mockSetSchool(schoolA);
+    await renderApp('/inicio');
+    await screen.findByRole('header', { name: 'Treinos de hoje' });
+
+    setPendingHref('/turmas');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sair' }));
+    expect(await screen.findByLabelText('Senha')).toBeOnTheScreen();
+    expect(getPendingHref()).toBeNull();
   });
 
   it('o catálogo abre sem login (só em desenvolvimento)', async () => {

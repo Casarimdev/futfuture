@@ -102,7 +102,7 @@ pnpm install          # instala tudo
 pnpm dev              # sobe a API (http://localhost:3333) e o app na web (http://localhost:8081)
 pnpm test             # todos os testes (Vitest em api e shared, jest-expo no app)
 pnpm lint             # ESLint + checagem do Prettier
-pnpm format           # aplica o Prettier (docs .md e design/tokens.json ficam de fora)
+pnpm format           # aplica o Prettier (docs .md, design/tokens.json e as referências em docs/design/landing ficam de fora)
 pnpm typecheck        # checagem de tipos em todos os pacotes e em supabase/tests
 pnpm db:migrate       # aplica supabase/migrations no projeto de dev linkado (supabase db push --remote; sem Docker, não usamos o Supabase local). Pede a senha do banco: quem roda é o usuário
 pnpm supabase db push --remote --include-seed   # carrega o supabase/seed.sql (dados fictícios) no projeto de dev

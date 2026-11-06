@@ -400,6 +400,15 @@ describe('Tela do aluno', () => {
     await screen.findByLabelText('Nome do aluno');
   }
 
+  it('o voltar vem com o rótulo da tela de origem, na mesma linha', async () => {
+    mockSetStudents([{ id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9'] }]);
+    await openStudent('Pedro Souza');
+
+    const header = screen.getByTestId('frame-header');
+    expect(within(header).getByRole('button', { name: 'Voltar' })).toBeOnTheScreen();
+    expect(within(header).getByText('Alunos')).toBeOnTheScreen();
+  });
+
   it('mostra a sequência atual e a maior, atravessando as turmas', async () => {
     mockSetStudents([{ id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9', 'sub13'] }]);
     supabaseMock.mockSetSessions([

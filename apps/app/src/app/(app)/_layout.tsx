@@ -6,7 +6,10 @@ import { StudentCountProvider } from '../../frame/StudentCountProvider';
 import { SearchProvider } from '../../search/SearchProvider';
 
 export default function SignedInLayout() {
-  const { school } = useAuth();
+  const { initializing, school } = useAuth();
+  // Abrindo o app, a URL resolve aqui (ver src/app/_layout.tsx), mas nenhuma tela monta antes de
+  // saber quem está logado.
+  if (initializing) return null;
   return (
     // A fila da chamada vive enquanto a pessoa está logada, em qualquer tela.
     <AttendanceQueueProvider>
