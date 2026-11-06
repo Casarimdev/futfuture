@@ -1,7 +1,7 @@
 import { streakLabel, type TopStreak } from '@futfuture/shared';
-import { Flame } from 'lucide-react-native';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Card, Text } from '../components';
+import { CalendarCheck, Flame } from 'lucide-react-native';
+import { StyleSheet, View } from 'react-native';
+import { Card, EmptyState, Skeleton, Text } from '../components';
 import { useTheme } from '../theme';
 
 /** "Maiores sequências": os 3 alunos com mais treinos seguidos agora (laranja é só da sequência). */
@@ -33,12 +33,12 @@ export function TopStreaksCard({ streaks }: { streaks: readonly TopStreak[] | nu
         </Text>
       </View>
       {streaks === null ? (
-        <ActivityIndicator
-          color={theme.colors.brand}
-          accessibilityLabel="Carregando as sequências"
-        />
+        <Skeleton accessibilityLabel="Carregando as sequências" rows={3} />
       ) : streaks.length === 0 ? (
-        <Text color="inkMuted">As sequências aparecem depois das primeiras chamadas.</Text>
+        <EmptyState
+          Icon={CalendarCheck}
+          message="As sequências aparecem depois das primeiras chamadas."
+        />
       ) : (
         streaks.map((item, index) => (
           <View

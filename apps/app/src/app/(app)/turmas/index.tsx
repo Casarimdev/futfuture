@@ -1,19 +1,19 @@
 import { formatSchedule, formatStudentCount, sortClassGroups } from '@futfuture/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Layers, Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import {
   Button,
   Card,
+  type DataColumn,
   DataHeader,
   DataRow,
-  visibleColumns,
+  EmptyState,
   FrameHeader,
   ListRow,
   Screen,
-  Text,
-  type DataColumn,
+  Skeleton,
+  visibleColumns,
 } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { FormMessage } from '../../../auth/FormMessage';
@@ -122,7 +122,9 @@ export default function ClassGroupsScreen() {
   let content;
   if (load.status === 'loading') {
     content = (
-      <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando as turmas" />
+      <Card>
+        <Skeleton accessibilityLabel="Carregando as turmas" />
+      </Card>
     );
   } else if (load.status === 'error') {
     content = (
@@ -142,7 +144,10 @@ export default function ClassGroupsScreen() {
             <GroupRows groups={active} counts={load.counts} onOpen={open} />
           </Card>
         ) : (
-          <Text color="inkMuted">Nenhuma turma ainda. Crie a primeira com o botão Nova turma.</Text>
+          <EmptyState
+            Icon={Layers}
+            message="Nenhuma turma ainda. Crie a primeira com o botão Nova turma."
+          />
         )}
         {archived.length > 0 ? (
           // Começa fechada para não poluir a lista; um toque abre.

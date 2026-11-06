@@ -22,6 +22,7 @@ import {
   ChoiceList,
   ConfirmCard,
   DayPicker,
+  EmptyState,
   FieldLines,
   FilterChips,
   FrameHeader,
@@ -30,6 +31,7 @@ import {
   NotificationsButton,
   ProgressBar,
   Screen,
+  Skeleton,
   SearchField,
   StatusChip,
   StreakBadge,
@@ -216,6 +218,14 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
         <TextLink label="Ver semana" onPress={() => undefined} />
         <TextLink label="Cobrar pelo WhatsApp" color="danger" chevron onPress={() => undefined} />
         <ProgressBar value={0.78} tone="success" />
+      </Section>
+
+      <Section title="Vazio e carregando">
+        <EmptyState
+          Icon={Users}
+          message="Nenhum aluno ainda. Cadastre o primeiro com o botão Novo aluno."
+        />
+        <Skeleton accessibilityLabel="Carregando os alunos" rows={2} />
       </Section>
 
       <Section title="Iniciais e progresso">

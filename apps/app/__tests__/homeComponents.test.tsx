@@ -1,7 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { Check } from 'lucide-react-native';
 import { Animated, StyleSheet } from 'react-native';
-import { ProgressBar, Tag, TextLink } from '../src/components';
+import { EmptyState, ProgressBar, Skeleton, Tag, TextLink } from '../src/components';
+import { Users } from 'lucide-react-native';
 import { createTheme } from '../src/theme';
 import { motionPrefs } from '../test/motionPrefs';
 import { renderWithTheme } from '../test/renderWithTheme';
@@ -58,5 +59,30 @@ describe('ProgressBar', () => {
     expect(StyleSheet.flatten(screen.getByTestId('bar', hidden).props.style).backgroundColor).toBe(
       theme.colors.success,
     );
+  });
+});
+
+describe('Skeleton', () => {
+  it('diz ao leitor de tela o que está carregando e pulsa sem "reduzir movimento"', async () => {
+    motionPrefs.reduced = false;
+    const loop = jest
+      .spyOn(Animated, 'loop')
+      .mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
+    await renderWithTheme(<Skeleton accessibilityLabel="Carregando os alunos" />);
+    expect(screen.getByRole('progressbar', { name: 'Carregando os alunos' })).toBeOnTheScreen();
+    expect(loop).toHaveBeenCalled();
+  });
+
+  it('com "reduzir movimento", parado', async () => {
+    const loop = jest.spyOn(Animated, 'loop');
+    await renderWithTheme(<Skeleton accessibilityLabel="Carregando os alunos" />);
+    expect(loop).not.toHaveBeenCalled();
+  });
+});
+
+describe('EmptyState', () => {
+  it('a frase do que fazer, com o ícone escondido do leitor de tela', async () => {
+    await renderWithTheme(<EmptyState Icon={Users} message="Nenhum aluno ainda." />);
+    expect(screen.getByText('Nenhum aluno ainda.')).toBeOnTheScreen();
   });
 });

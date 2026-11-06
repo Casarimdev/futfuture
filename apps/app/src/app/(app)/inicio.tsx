@@ -14,10 +14,10 @@ import {
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Plus } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FormMessage } from '../../auth/FormMessage';
 import { DEFAULT_SCHOOL_TIMEZONE, useAuth } from '../../auth/AuthProvider';
-import { Button, FrameHeader, Screen } from '../../components';
+import { Button, Card, FrameHeader, Screen, Skeleton } from '../../components';
 import { useLayoutMode } from '../../frame/useLayoutMode';
 import { FirstStepsCard, firstStepsDone } from '../../home/FirstStepsCard';
 import { MissingStudentsCard, type MissingRow } from '../../home/MissingStudentsCard';
@@ -217,7 +217,9 @@ export default function HomeScreen() {
           />
         </>
       ) : core.status === 'loading' ? (
-        <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando o início" />
+        <Card>
+          <Skeleton accessibilityLabel="Carregando o início" />
+        </Card>
       ) : null}
       {firstSteps && firstStepsDone(firstSteps) < 3 ? <FirstStepsCard steps={firstSteps} /> : null}
       {summary}
