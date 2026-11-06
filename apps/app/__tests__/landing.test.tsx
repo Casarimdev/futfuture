@@ -141,7 +141,7 @@ describe('abas e perguntas', () => {
 
 describe('contato do programa de fundadoras', () => {
   it('com WhatsApp: "Chamar no WhatsApp" abre o link', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderWithTheme(
       <PilotCta
         contact={{
