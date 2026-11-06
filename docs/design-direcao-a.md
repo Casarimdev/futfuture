@@ -76,6 +76,7 @@ Acrescentados em 06/11/2026 para a landing pública (`docs/design/landing/`), co
 | `on-frame-subtle` | `#94A3B8` | Legenda curta e o "/6" do placar sobre `frame` (13 px ou mais) |
 | `pitch-line` / `pitch-stripe` | `rgba(96,165,250,.22)` / `rgba(255,255,255,.02)` | Linhas e faixas do gramado do campo do hero |
 | `frame-sweep` | `rgba(147,197,253,.12)` | Centro da luz que varre o gramado do hero |
+| `card-spotlight` | `rgba(37,99,235,.08)` | Brilho que segue o cursor nos cartões do mosaico (só web com mouse) |
 | `frame-divider` | `rgba(255,255,255,.08)` | Linha fina entre cabeçalho, hero e faixa |
 | `frame-accent-tint` / `frame-accent-line` | `rgba(147,197,253,.14)` / `.28` | Fundo e borda dos ícones sobre `frame` |
 | `frame-glow` | `rgba(37,99,235,.22)` | Brilho em volta do selo na abertura |

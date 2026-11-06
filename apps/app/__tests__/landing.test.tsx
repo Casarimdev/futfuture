@@ -140,6 +140,22 @@ describe('abas e perguntas', () => {
   });
 });
 
+describe('página dos pais', () => {
+  it('as cores de clube são botões com nome e trocam a selecionada', async () => {
+    onWeb();
+    await renderApp('/');
+    const red = await screen.findByRole('button', { name: 'Cor vermelha' });
+    const green = screen.getByRole('button', { name: 'Cor verde' });
+
+    expect(red).toHaveProp('aria-pressed', true);
+    expect(green).toHaveProp('aria-pressed', false);
+
+    await fireEvent.press(green);
+    expect(screen.getByRole('button', { name: 'Cor verde' })).toHaveProp('aria-pressed', true);
+    expect(screen.getByRole('button', { name: 'Cor vermelha' })).toHaveProp('aria-pressed', false);
+  });
+});
+
 describe('contato do programa de fundadoras', () => {
   it('com WhatsApp: "Chamar no WhatsApp" abre o link', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
