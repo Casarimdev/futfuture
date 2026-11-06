@@ -8,10 +8,11 @@
 -- esparsas. Espalha students.created_at pelos últimos meses (só 3 a 5 alunos no mês atual) e
 -- antecipa enrollments.start_date para antes do primeiro treino gerado.
 --
--- Dado real não é tocado: dia que já tem treino fica de fora. Mas as chamadas reais da janela
--- entram na escolha dos papéis, para o início bater: sumido só é quem não veio nem justificou
--- nas chamadas reais que estão entre as 2 últimas de cada turma dele; sequência longa só é quem
--- estava presente em todas as chamadas reais da janela.
+-- Dado real não é tocado: treino com chamada real e treino cancelado ficam de fora; treino que
+-- já existe sem chamada nenhuma (só aberto na tela de chamada) ganha as chamadas, sem mudar o
+-- treino. As chamadas reais da janela entram na escolha dos papéis, para o início bater: sumido
+-- só é quem não veio nem justificou nas chamadas reais que estão entre as 2 últimas de cada
+-- turma dele; sequência longa só é quem estava presente em todas as chamadas reais da janela.
 --
 -- Exceção registrada às regras do banco: os gatilhos sessions_check e attendance_check recusam
 -- treino e chamada com mais de 7 dias, então ficam desligados durante a carga. Tudo roda num
@@ -46,6 +47,7 @@ declare
   v_month_start date;
   v_sessions int;
   v_cancelled int;
+  v_filled int;
   v_attendance int;
   v_students int;
   v_enrollments int;
@@ -125,11 +127,16 @@ begin
   join public.sessions s on s.id = a.session_id
   where a.school_id = v_school_id and s.date between v_from and v_today;
 
-  -- Treinos a gerar: dias de treino de cada turma ativa, de v_from até ontem, menos os dias que
-  -- já têm treino. ~5% cancelados por chuva, nunca nos últimos 7 dias.
+  -- Treinos a preencher, de v_from até ontem, em turmas ativas:
+  -- - novos (existing = false): dias de treino sem treino nenhum; ~5% cancelados por chuva,
+  --   nunca nos últimos 7 dias;
+  -- - existentes sem chamada (existing = true): treino não cancelado que só foi aberto na tela
+  --   de chamada. O seed grava as chamadas nele e não mexe no treino.
+  -- Treino com chamada real e treino cancelado ficam de fora.
   create temp table demo_gen on commit drop as
   select
     gen_random_uuid() as id,
+    false as existing,
     c.id as class_group_id,
     v_from + i as date,
     c.end_time,
@@ -142,7 +149,15 @@ begin
     and extract(dow from v_from + i)::smallint = any (c.weekdays)
     and not exists (
       select 1 from public.sessions s where s.class_group_id = c.id and s.date = v_from + i
-    );
+    )
+  union all
+  select s.id, true, s.class_group_id, s.date, c.end_time, false
+  from public.sessions s
+  join public.class_groups c on c.id = s.class_group_id and c.active
+  where s.school_id = v_school_id
+    and s.date between v_from and v_to
+    and not s.cancelled
+    and not exists (select 1 from public.attendance a where a.session_id = s.id);
 
   -- As 2 últimas chamadas de cada turma depois da carga (como o app calcula os sumidos): as
   -- geradas não canceladas junto com as reais.
@@ -270,7 +285,10 @@ begin
   revoke all on schema demo_seed from public, anon, authenticated;
 
   create table demo_seed.log (
-    kind text not null check (kind in ('session', 'student', 'enrollment')),
+    -- session: treino criado pelo seed (o clear apaga o treino e as chamadas);
+    -- session_attendance: treino que já existia sem chamada (o clear apaga só as chamadas).
+    kind text not null
+      check (kind in ('session', 'session_attendance', 'student', 'enrollment')),
     row_id uuid not null,
     school_id uuid not null,
     old_created_at timestamptz,
@@ -338,12 +356,14 @@ begin
     g.date,
     g.cancelled,
     case when g.cancelled then 'Chuva' end
-  from demo_gen g;
+  from demo_gen g
+  where not g.existing;
   get diagnostics v_sessions = row_count;
   select count(*) into v_cancelled from demo_gen g where g.cancelled;
+  select count(*) into v_filled from demo_gen g where g.existing;
 
   insert into demo_seed.log (kind, row_id, school_id)
-  select 'session', g.id, v_school_id
+  select case when g.existing then 'session_attendance' else 'session' end, g.id, v_school_id
   from demo_gen g;
 
   -- Status: sequência sempre presente; sumido falta nas 2 últimas chamadas de cada turma; os
@@ -510,16 +530,17 @@ begin
   insert into demo_seed.summary (ord, item, value) values
     (1, 'Escola', v_school_id::text),
     (2, 'Hoje no fuso da escola', to_char(v_today, 'DD/MM/YYYY')),
-    (3, 'Treinos gerados', format('%s, de %s a %s (dias que já tinham treino ficaram de fora)',
+    (3, 'Treinos gerados', format('%s, de %s a %s (dias que já tinham treino não ganharam outro)',
       v_sessions, to_char(v_from, 'DD/MM'), to_char(v_to, 'DD/MM'))),
-    (4, 'Cancelados por chuva', v_cancelled::text),
-    (5, 'Chamadas geradas', format('%s (%s%% presentes)', v_attendance, coalesce(v_percent, 0))),
-    (6, 'Alunos com data de cadastro mudada', v_students::text),
-    (7, 'Matrículas com início antecipado', v_enrollments::text),
-    (8, 'Novos este mês (o cartão do início)', v_new_month::text),
-    (9, 'Sumidos (pela regra do app)', coalesce(v_missing_list, 'nenhum')),
-    (10, '5 maiores sequências (pela regra do app)', coalesce(v_streak_list, 'nenhuma')),
-    (11, 'Avisos', coalesce(nullif(array_to_string(v_warnings, ' '), ''), 'nenhum'));
+    (4, 'Treinos existentes preenchidos', format('%s (já existiam sem chamada)', v_filled)),
+    (5, 'Cancelados por chuva', v_cancelled::text),
+    (6, 'Chamadas geradas', format('%s (%s%% presentes)', v_attendance, coalesce(v_percent, 0))),
+    (7, 'Alunos com data de cadastro mudada', v_students::text),
+    (8, 'Matrículas com início antecipado', v_enrollments::text),
+    (9, 'Novos este mês (o cartão do início)', v_new_month::text),
+    (10, 'Sumidos (pela regra do app)', coalesce(v_missing_list, 'nenhum')),
+    (11, '5 maiores sequências (pela regra do app)', coalesce(v_streak_list, 'nenhuma')),
+    (12, 'Avisos', coalesce(nullif(array_to_string(v_warnings, ' '), ''), 'nenhum'));
 
   raise notice 'Seed da demonstração gravado. Sumidos: %. Maiores sequências: %.',
     coalesce(v_missing_list, 'nenhum'), coalesce(v_streak_list, 'nenhuma');

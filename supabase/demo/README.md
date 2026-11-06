@@ -71,11 +71,11 @@ Atenção: chamadas reais feitas depois do seed contam também. Se alguém marca
 2. O resultado mostra quantas chamadas e treinos foram apagados e quantas datas voltaram.
 3. Rode de novo a consulta do passo 2 e compare: os quatro valores têm que ser iguais aos de antes, a não ser que alguém tenha feito chamada, cadastro ou matrícula de verdade nesse meio tempo.
 
-O clear apaga também uma presença que alguém tenha mudado ou salvo depois do seed **num treino gerado pelo seed** (ela não existe sem o treino). Chamadas de treinos que o seed não criou, como a feita ao vivo na demo, ficam.
+O clear apaga também uma presença que alguém tenha mudado ou salvo depois do seed **num treino gerado ou preenchido pelo seed**. Os treinos que já existiam sem chamada e que o seed preencheu continuam lá, de novo sem chamada. Chamadas dos outros treinos, como a feita ao vivo na demo, ficam.
 
 ## O que o seed faz, em detalhe
 
-- **Treinos**: nos dias de treino de cada turma ativa, das últimas 6 semanas até ontem. Dia que já tem treino (chamada de teste, cancelamento) fica de fora: dado real não é tocado. Uns 5% são cancelados com o motivo "Chuva", nunca nos últimos 7 dias.
+- **Treinos**: nos dias de treino de cada turma ativa, das últimas 6 semanas até ontem. Treino com chamada real e treino cancelado ficam de fora: dado real não é tocado. Treino que já existe sem chamada nenhuma (só aberto na tela de chamada) ganha as chamadas, sem mudar o treino; o resumo conta esses à parte, em "Treinos existentes preenchidos". Uns 5% são cancelados com o motivo "Chuva", nunca nos últimos 7 dias.
 - **Chamadas**: para cada treino gerado, cada aluno ativo matriculado na turma naquele dia. Presença sorteada por semana entre 85% e 95%; de quem não veio, 1 em 4 justifica.
 - **Papéis**, escolhidos olhando também as chamadas reais da janela, para o início bater:
   - até 3 **sumidos**: falta comum nas 2 últimas chamadas de todas as turmas deles; só quem não veio nem justificou nas chamadas reais que estão entre essas 2 últimas;
