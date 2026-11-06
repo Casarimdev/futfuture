@@ -167,10 +167,10 @@ export const typeScale = {
   micro: { family: 'sans', fontSize: 12, lineHeight: 16, fontWeight: 600 },
   landingHero: {
     family: 'sans',
-    fontSize: 64,
-    lineHeight: 66,
+    fontSize: 68,
+    lineHeight: 68,
     fontWeight: 800,
-    letterSpacing: -1.5,
+    letterSpacing: -2.5,
   },
   landingHeroSm: {
     family: 'sans',
@@ -181,24 +181,24 @@ export const typeScale = {
   },
   landingSection: {
     family: 'sans',
+    fontSize: 56,
+    lineHeight: 58,
+    fontWeight: 800,
+    letterSpacing: -2,
+  },
+  landingSectionMd: {
+    family: 'sans',
     fontSize: 48,
     lineHeight: 52,
     fontWeight: 800,
-    letterSpacing: -1,
+    letterSpacing: -1.5,
   },
-  landingSectionMd: {
+  landingSectionSm: {
     family: 'sans',
     fontSize: 44,
     lineHeight: 48,
     fontWeight: 800,
-    letterSpacing: -1,
-  },
-  landingSectionSm: {
-    family: 'sans',
-    fontSize: 40,
-    lineHeight: 46,
-    fontWeight: 800,
-    letterSpacing: -1,
+    letterSpacing: -1.5,
   },
   landingSectionXs: {
     family: 'sans',
@@ -212,10 +212,10 @@ export const typeScale = {
   landingNav: { family: 'sans', fontSize: 15, lineHeight: 20, fontWeight: 500 },
   landingEyebrow: {
     family: 'sans',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: 700,
-    letterSpacing: 1,
+    letterSpacing: 1.6,
   },
   openingTag: { family: 'sans', fontSize: 20, lineHeight: 28, fontWeight: 600 },
   displayStep: { family: 'display', fontSize: 72, lineHeight: 64, fontWeight: 700 },
@@ -235,4 +235,6 @@ export const typeScale = {
     letterSpacing: 0.5,
   },
   displayOpeningBadge: { family: 'display', fontSize: 64, lineHeight: 64, fontWeight: 700 },
+  displayScoreboard: { family: 'display', fontSize: 120, lineHeight: 104, fontWeight: 700 },
+  displayScoreboardSm: { family: 'display', fontSize: 72, lineHeight: 66, fontWeight: 700 },
 } as const;
