@@ -1,22 +1,53 @@
-import { formatSessionDateLong, greeting, schoolToday } from '@futfuture/shared';
+import {
+  formatSessionDateLong,
+  greeting,
+  homeSubtitle,
+  isNewThisMonth,
+  missingStudents,
+  schoolTime,
+  schoolToday,
+  todaySessions,
+  topStreaks,
+  weekPresence,
+  type MissingCandidate,
+} from '@futfuture/shared';
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Plus } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
-import { Button, FrameHeader, Screen } from '../../components';
-import { MissingStudentsCard } from '../../attendance/MissingStudentsCard';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { FormMessage } from '../../auth/FormMessage';
 import { DEFAULT_SCHOOL_TIMEZONE, useAuth } from '../../auth/AuthProvider';
+import { Button, FrameHeader, Screen } from '../../components';
 import { useLayoutMode } from '../../frame/useLayoutMode';
+import { MissingStudentsCard, type MissingRow } from '../../home/MissingStudentsCard';
+import {
+  ActiveStudentsCard,
+  MissingCountCard,
+  OverdueCard,
+  ReceivedCard,
+  TodayAttendanceCard,
+  WeekPresenceCard,
+} from '../../home/SummaryCards';
+import { TodaySessionsCard } from '../../home/TodaySessionsCard';
+import { TopStreaksCard } from '../../home/TopStreaksCard';
+import { useHomeData } from '../../home/useHomeData';
 import { now } from '../../lib/clock';
 import { isDemoMode } from '../../lib/env';
+import { useTheme } from '../../theme';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
   const { school, signOut } = useAuth();
   const timezone = school?.timezone ?? DEFAULT_SCHOOL_TIMEZONE;
   const at = now();
+  const today = schoolToday(timezone, at);
   // O coach não cadastra aluno (o banco recusa); o botão nem aparece para ele.
   const canAddStudents = school?.role !== 'coach';
+  // Só owner e admin leem telefones dos responsáveis.
+  const canMessage = school?.role === 'owner' || school?.role === 'admin';
+  const { core, history, finance, retryCore, retryHistory } = useHomeData(school, today);
 
   const actions = (
     <>
@@ -37,6 +68,117 @@ export default function HomeScreen() {
     </>
   );
 
+  const coreData = core.status === 'ready' ? core.data : null;
+  const sessionsToday = coreData
+    ? todaySessions(coreData.groups, coreData.weekSessions, today, schoolTime(timezone, at))
+    : null;
+
+  // Sumidos e sequências: as presenças com os nomes dos alunos ativos.
+  const names = new Map(coreData?.students.map((student) => [student.id, student.name]));
+  const candidates: MissingCandidate[] =
+    coreData && history.status === 'ready'
+      ? history.data.flatMap((item) => {
+          const name = names.get(item.studentId);
+          return name === undefined
+            ? []
+            : [
+                {
+                  id: item.studentId,
+                  name,
+                  active: true,
+                  history: item.history,
+                  recent: item.recent,
+                },
+              ];
+        })
+      : [];
+  const groupNames = new Map(coreData?.groups.map((group) => [group.id, group.name]));
+  const missing:
+    | { status: 'loading' }
+    | { status: 'error'; message: string }
+    | { status: 'ready'; rows: MissingRow[] } =
+    history.status === 'error'
+      ? history
+      : history.status === 'loading' || !coreData
+        ? { status: 'loading' }
+        : {
+            status: 'ready',
+            rows: missingStudents(candidates).map(({ student, classGroupIds, missedCount }) => ({
+              id: student.id,
+              name: student.name,
+              classGroupNames: classGroupIds.flatMap((id) => groupNames.get(id) ?? []),
+              missedCount,
+            })),
+          };
+  const streaks =
+    coreData && history.status === 'ready'
+      ? topStreaks(
+          candidates.map(({ id, name, history: entries }) => ({ id, name, history: entries })),
+        )
+      : null;
+
+  let summary: ReactNode = null;
+  if (coreData && sessionsToday) {
+    const active = sessionsToday.filter((session) => !session.cancelled);
+    const cards = [
+      <ActiveStudentsCard
+        key="students"
+        count={coreData.students.length}
+        newThisMonth={
+          coreData.students.filter((student) => isNewThisMonth(student.createdAt, timezone, today))
+            .length
+        }
+      />,
+      <WeekPresenceCard
+        key="week"
+        week={weekPresence(coreData.weekSessions, today)}
+        today={today}
+      />,
+      // Com financeiro (demonstração ou real), os dois de dinheiro; sem, chamadas e sumidos.
+      ...(finance && school
+        ? [
+            <ReceivedCard key="received" finance={finance} />,
+            <OverdueCard key="overdue" finance={finance} schoolName={school.name} />,
+          ]
+        : [
+            <TodayAttendanceCard
+              key="attendance"
+              done={active.filter((session) => session.total > 0).length}
+              total={active.length}
+            />,
+            <MissingCountCard
+              key="missing"
+              count={missing.status === 'ready' ? missing.rows.length : null}
+            />,
+          ]),
+    ];
+    summary = wide ? (
+      <View style={[styles.row, styles.stretch, { gap: theme.space[6] }]}>{cards}</View>
+    ) : (
+      // No celular, dois por linha.
+      <View style={{ gap: theme.space[4] }}>
+        <View style={[styles.row, styles.stretch, { gap: theme.space[4] }]}>
+          {cards.slice(0, 2)}
+        </View>
+        <View style={[styles.row, styles.stretch, { gap: theme.space[4] }]}>{cards.slice(2)}</View>
+      </View>
+    );
+  }
+
+  const studentCounts = new Map<string, number>();
+  for (const student of coreData?.students ?? []) {
+    for (const id of student.classGroupIds) studentCounts.set(id, (studentCounts.get(id) ?? 0) + 1);
+  }
+
+  const missingCard = school ? (
+    <MissingStudentsCard
+      state={missing}
+      schoolName={school.name}
+      canMessage={canMessage}
+      onRetry={retryHistory}
+    />
+  ) : null;
+
   return (
     <Screen
       width="page"
@@ -46,17 +188,40 @@ export default function HomeScreen() {
           back={false}
           search
           overlap
-          eyebrow={formatSessionDateLong(schoolToday(timezone, at))}
+          eyebrow={formatSessionDateLong(today)}
           title={greeting(timezone, at)}
-          subtitle={school?.name ?? 'FUTFuture'}
+          subtitle={sessionsToday ? homeSubtitle(sessionsToday) : undefined}
           actions={actions}
         />
       }
     >
-      {/* Sem cartão de atalhos: na web larga o menu lateral faz isso; no celular, a barra inferior. */}
-      {school ? (
-        <View style={wide && styles.half}>
-          <MissingStudentsCard school={school} />
+      {core.status === 'error' ? (
+        <>
+          <FormMessage message={core.message} tone="error" />
+          <Button
+            label="Tentar de novo"
+            accessibilityLabel="Tentar carregar o início de novo"
+            variant="secondary"
+            onPress={retryCore}
+          />
+        </>
+      ) : core.status === 'loading' ? (
+        <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando o início" />
+      ) : null}
+      {summary}
+      {sessionsToday ? (
+        <View style={[wide && styles.row, { gap: theme.space[6] }]}>
+          <View style={wide && styles.main}>
+            <TodaySessionsCard
+              sessions={sessionsToday}
+              today={today}
+              studentCounts={studentCounts}
+            />
+          </View>
+          <View style={[wide && styles.side, { gap: theme.space[6] }]}>
+            {missingCard}
+            <TopStreaksCard streaks={streaks} />
+          </View>
         </View>
       ) : null}
       {/* Na web larga, sair fica no cartão da escola, no rodapé do menu. */}
@@ -74,5 +239,8 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  half: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'flex-start' },
+  stretch: { alignItems: 'stretch' },
+  main: { flex: 3 },
+  side: { flex: 2 },
 });
