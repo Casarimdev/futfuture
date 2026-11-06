@@ -1,10 +1,11 @@
 import { ArrowRight, Check, Flame } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import { Button, FieldLines, PulseDot, Text } from '../components';
+import { Button, PulseDot, Text } from '../components';
 import { useReducedMotion, useTheme } from '../theme';
 import { AttendanceDemo, DEVICE } from './AttendanceDemo';
 import { DEMO_ATTENDANCE, HERO, HERO_STREAK, HERO_TOAST } from './content';
+import { HeroPitch } from './HeroPitch';
 import { Heading, Wrap, useLandingLayout } from './layout';
 import { Float } from './motion';
 
@@ -30,7 +31,7 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
         borderBottomColor: theme.colors.frameDivider,
       }}
     >
-      <FieldLines animate />
+      <HeroPitch sweep={wide} paused={false} />
       <Wrap
         style={{
           flexDirection: wide ? 'row' : 'column',

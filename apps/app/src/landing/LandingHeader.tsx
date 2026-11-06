@@ -28,19 +28,16 @@ interface LandingHeaderProps {
 export function LandingHeader({ active, onNavigate, onEnter, onTop, onSkip }: LandingHeaderProps) {
   const theme = useTheme();
   const { wide, narrow } = useLandingLayout();
-  // Desfoque do que passa por trás (web). Não está nos tipos do RN.
-  const blur = { backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' } as object;
   return (
     <View
       role="banner"
-      style={[
-        {
-          backgroundColor: theme.colors.frameTranslucent,
-          borderBottomWidth: theme.line.border,
-          borderBottomColor: theme.colors.frameDivider,
-        },
-        blur,
-      ]}
+      // Sólido em frame em qualquer ponto da rolagem: sobre o hero some na moldura; sobre o
+      // conteúdo claro, não vira cinza (como ficava com transparência).
+      style={{
+        backgroundColor: theme.colors.frame,
+        borderBottomWidth: theme.line.border,
+        borderBottomColor: theme.colors.frameDivider,
+      }}
     >
       <SkipLink onPress={onSkip} />
       <Wrap

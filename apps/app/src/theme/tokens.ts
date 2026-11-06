@@ -38,12 +38,14 @@ export const colors = {
     streakDeep: '#9A3412',
     frameStreak: '#FDBA74',
     onFrameSubtle: '#94A3B8',
-    frameTranslucent: 'rgba(11,18,32,.88)',
     frameDivider: 'rgba(255,255,255,.08)',
     frameAccentTint: 'rgba(147,197,253,.14)',
     frameAccentLine: 'rgba(147,197,253,.28)',
     frameGlow: 'rgba(37,99,235,.22)',
     deviceBezel: '#1E293B',
+    pitchLine: 'rgba(96,165,250,.22)',
+    pitchStripe: 'rgba(255,255,255,.02)',
+    frameSweep: 'rgba(147,197,253,.12)',
   },
   dark: {
     brand: '#60A5FA',
@@ -81,12 +83,14 @@ export const colors = {
     streakDeep: '#FDBA74',
     frameStreak: '#FDBA74',
     onFrameSubtle: '#94A3B8',
-    frameTranslucent: 'rgba(11,18,32,.88)',
     frameDivider: 'rgba(255,255,255,.08)',
     frameAccentTint: 'rgba(147,197,253,.14)',
     frameAccentLine: 'rgba(147,197,253,.28)',
     frameGlow: 'rgba(37,99,235,.22)',
     deviceBezel: '#1E293B',
+    pitchLine: 'rgba(96,165,250,.22)',
+    pitchStripe: 'rgba(255,255,255,.02)',
+    frameSweep: 'rgba(147,197,253,.12)',
   },
 } as const;
 
@@ -145,6 +149,8 @@ export const motion = {
   reveal: 1000,
   opening: 3000,
   openingShort: 1200,
+  pitchDraw: 1600,
+  sweep: 14000,
 } as const;
 
 export const typeScale = {
