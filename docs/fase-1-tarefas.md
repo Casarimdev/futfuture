@@ -71,7 +71,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 | 27 | Typecheck local que não depende de arquivo gerado | 1 | feita |
-| 28 | Modo demonstração (só desenvolvimento) | 20 | a fazer |
+| 28 | Dados de demonstração: um mês de chamadas (só desenvolvimento) | 20 | a fazer |
 
 ---
 
@@ -341,17 +341,18 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Escopo:**
 - **Primeiro, os ajustes vistos nos prints da tarefa 22 (05/11):**
-  1. "Catálogo de componentes" some do início quando o modo demonstração (tarefa 28) estiver ligado; continua acessível pelo endereço `/dev/componentes` em desenvolvimento.
+  1. "Catálogo de componentes" some do início quando o modo demonstração estiver ligado; continua acessível pelo endereço `/dev/componentes` em desenvolvimento.
   2. Na web larga, a barra fixa do rodapé ("Salvar chamada" e as outras ações fixas) alinha com a coluna do conteúdo da tela, não começa embaixo do menu lateral.
   3. Títulos das telas e a saudação do início em Inter 700, como no desenho ("Bom dia, Lucas" usa Inter). A Barlow Condensed fica para os números grandes (placar, cartões de resumo, horários dos treinos, sequências) e para o nome da turma no topo da chamada no celular.
   4. Tabelas: coluna em que nenhuma linha tem valor some ("Outras turmas" e "Situação", quando vazias).
   5. Uma busca só na tela de Alunos: sai o campo "Buscar aluno" da tela; a busca do topo é a busca geral (aluno, turma e nome do responsável, como em `docs/design-direcao-a.md`). Os chips de turma continuam filtrando a lista.
   6. Na web larga, o cartão "Atalhos" sai do início (o menu lateral já faz isso); no celular, a barra inferior faz o papel dele.
 - Início completo do dono como no canvas, com dados reais das tarefas 7, 8, 15 e 23:
-  - os quatro cartões de resumo do desenho, inclusive os dois de dinheiro ("Recebido em {mês}" com pagos e pendentes, e "Atrasados" com "Cobrar pelo WhatsApp"). O financeiro só existe na tarefa 10, então os cartões de dinheiro leem de uma interface `FinanceSummary` com duas fontes: (a) **modo demonstração** (tarefa 28), com valores fictícios, e (b) a fonte real, que a tarefa 10 vai ligar. Sem modo demonstração e sem financeiro, os dois cartões não aparecem e no lugar entram "Chamadas de hoje" (feitas de quantas, com barra) e "Sumidos dos treinos". Teste para os três casos;
+  - os quatro cartões de resumo do desenho, inclusive os dois de dinheiro ("Recebido em {mês}" com pagos e pendentes, e "Atrasados" com "Cobrar pelo WhatsApp"). O financeiro só existe na tarefa 10, então os cartões de dinheiro leem de uma interface `FinanceSummary` com duas fontes: (a) **modo demonstração**, com valores fictícios (entra nesta tarefa, ver abaixo), e (b) a fonte real, que a tarefa 10 vai ligar. Sem modo demonstração e sem financeiro, os dois cartões não aparecem e no lugar entram "Chamadas de hoje" (feitas de quantas, com barra) e "Sumidos dos treinos". Teste para os três casos;
   - "Alunos ativos" (com quantos entraram no mês) e "Presença da semana" (barras por dia, de segunda a domingo);
   - treinos de hoje (com o andamento da chamada e "Continuar" no que está acontecendo), sumidos dos treinos com "Mandar mensagem aos pais" e maiores sequências.
   - subtítulo do topo com o resumo do dia, como no desenho ("3 treinos hoje. A chamada do Sub-9 já começou."; sem treino hoje: "Nenhum treino hoje."), no lugar do nome da escola (que já está no cartão do menu).
+- **Financeiro fictício (modo demonstração):** com `EXPO_PUBLIC_DEMO_MODE=true` no `.env` de desenvolvimento, a fonte de demonstração do `FinanceSummary` (tarefa 20) devolve valores fictícios coerentes com a escola: mensalidade de exemplo (ex.: R$ 150,00) vezes os alunos ativos, cerca de 80% pagos, alguns pendentes e 3 a 5 atrasados, usando nomes de alunos ativos da escola de dev (todos fictícios). "Cobrar pelo WhatsApp" abre o `wa.me` com a mensagem de cobrança aprovada pelo Lucas, em `shared` (a tarefa 14 vai reaproveitar): "Oi, {primeiro nome do responsável}! Aqui é da {escola}. A mensalidade de {mês} do(a) {primeiro nome do aluno} venceu no dia {dia}, no valor de {valor}. Se já pagou, pode desconsiderar. Qualquer dúvida, é só falar." (sem "do(a)": usar "de {nome}" quando o gênero não for conhecido). Um selo discreto "Demonstração" no cartão, para ninguém confundir com dado real. Os valores ficam num arquivo só, com "demo" no nome, e nenhum valor vai para o banco.
 - No menu, Financeiro e Comunicados aparecem com "Em breve" (no modo demonstração, Financeiro também, com os cartões do início como prévia).
 - Início vazio com "primeiros passos" (criar a primeira turma, importar a planilha de alunos, fazer a primeira chamada), com barra de progresso; some quando os três estiverem feitos.
 - "Sumidos dos treinos" e "Maiores sequências" no início usam as regras da tarefa 23.
@@ -461,13 +462,12 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Pronto quando:** `pnpm test && pnpm typecheck` e `pnpm typecheck && pnpm test` passam no Windows e no CI.
 
-## 28. Modo demonstração (só desenvolvimento)
+## 28. Dados de demonstração: um mês de chamadas (só desenvolvimento)
 
-**Objetivo:** mostrar aos donos, na demo de segunda (9/11), o início com a cara completa do desenho, inclusive o financeiro, que ainda não existe, e com um mês de chamadas para as sequências, os sumidos e a presença da semana aparecerem de verdade.
+**Objetivo:** mostrar aos donos, na demo de segunda (9/11), o início com um mês de chamadas, para as sequências, os sumidos e a presença da semana aparecerem de verdade. (O financeiro fictício entrou na tarefa 20.)
 
 **Escopo:**
-- **Financeiro fictício:** com `EXPO_PUBLIC_DEMO_MODE=true` no `.env` de desenvolvimento, a fonte de demonstração do `FinanceSummary` (tarefa 20) devolve valores fictícios coerentes com a escola: mensalidade de exemplo (ex.: R$ 150,00) vezes os alunos ativos, cerca de 80% pagos, alguns pendentes e 3 a 5 atrasados, usando nomes de alunos ativos da escola de dev (todos fictícios). "Cobrar pelo WhatsApp" abre o `wa.me` com a mensagem de cobrança aprovada pelo Lucas, em `shared` (a tarefa 14 vai reaproveitar): "Oi, {primeiro nome do responsável}! Aqui é da {escola}. A mensalidade de {mês} do(a) {primeiro nome do aluno} venceu no dia {dia}, no valor de {valor}. Se já pagou, pode desconsiderar. Qualquer dúvida, é só falar." (sem "do(a)": usar "de {nome}" quando o gênero não for conhecido). Um selo discreto "Demonstração" no cartão, para ninguém confundir com dado real. Os valores ficam num arquivo só, com "demo" no nome, e nenhum valor vai para o banco.
 - **Um mês de chamadas fictícias:** script `pnpm demo:seed` (node, sem biblioteca nova) para o banco de dev, rodado à mão pelo Lucas: gera 4 semanas de treinos e chamadas para as turmas e alunos da escola de dev, com sequências longas, 2 ou 3 sumidos e presença variando na semana. Como os gatilhos recusam chamada com mais de 7 dias, o script desliga os gatilhos só durante a carga, numa transação, e ajusta as datas de início das matrículas para antes do primeiro treino. Recusa rodar se a URL não for a do projeto de dev (conferida pelo `project-ref` do `supabase/config.toml`) e pede confirmação. Exceção registrada aqui de propósito: é o único lugar em que as regras do banco são contornadas, e nunca em produção.
 - `pnpm demo:clear` apaga os treinos e chamadas gerados pelo script (marcados para dar para achar), sem tocar nos criados pelo app.
 
-**Pronto quando:** com o modo demonstração ligado e o `demo:seed` rodado, o início na web fica igual ao desenho, com números coerentes; com o modo desligado, nenhum valor fictício aparece (teste); o script recusa rodar fora do dev.
+**Pronto quando:** com o `demo:seed` rodado, o início na web mostra sequências longas, sumidos e a presença da semana cheia; o `demo:clear` tira só o que o script criou; o script recusa rodar fora do dev.
