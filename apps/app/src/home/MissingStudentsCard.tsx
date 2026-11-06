@@ -1,9 +1,9 @@
 import { joinPtBr, missedLabel, missingMessage, MISSING_THRESHOLD } from '@futfuture/shared';
-import { TriangleAlert } from 'lucide-react-native';
+import { Smile, TriangleAlert } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
-import { Button, Card, Text } from '../components';
+import { Button, Card, EmptyState, Skeleton, Text } from '../components';
 import { useTheme } from '../theme';
 import { WhatsAppPanel } from './WhatsAppPanel';
 
@@ -48,9 +48,7 @@ export function MissingStudentsCard({
 
   let content;
   if (state.status === 'loading') {
-    content = (
-      <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando os sumidos" />
-    );
+    content = <Skeleton accessibilityLabel="Carregando os sumidos" rows={2} />;
   } else if (state.status === 'error') {
     content = (
       <>
@@ -64,7 +62,7 @@ export function MissingStudentsCard({
       </>
     );
   } else if (state.rows.length === 0) {
-    content = <Text color="inkMuted">Ninguém sumido dos treinos.</Text>;
+    content = <EmptyState Icon={Smile} message="Ninguém sumido dos treinos." />;
   } else {
     const { rows } = state;
     content = (

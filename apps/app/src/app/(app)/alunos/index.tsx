@@ -5,17 +5,17 @@ import {
   STUDENT_FILTER_NONE,
 } from '@futfuture/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ChevronDown, ChevronUp, FileSpreadsheet, Plus } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, FileSpreadsheet, Plus, Users } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import {
   Button,
   Card,
+  EmptyState,
   FilterChips,
   FrameHeader,
   ListRow,
   Screen,
-  Text,
+  Skeleton,
   type FilterChipOption,
 } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
@@ -86,7 +86,9 @@ export default function StudentsScreen() {
   let content;
   if (load.status === 'loading') {
     content = (
-      <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando os alunos" />
+      <Card>
+        <Skeleton accessibilityLabel="Carregando os alunos" />
+      </Card>
     );
   } else if (load.status === 'error') {
     content = (
@@ -97,7 +99,10 @@ export default function StudentsScreen() {
     );
   } else if (load.students.length === 0) {
     content = (
-      <Text color="inkMuted">Nenhum aluno ainda. Cadastre o primeiro com o botão Novo aluno.</Text>
+      <EmptyState
+        Icon={Users}
+        message="Nenhum aluno ainda. Cadastre o primeiro com o botão Novo aluno."
+      />
     );
   } else {
     const names = new Map(load.groups.map((group) => [group.id, group.name]));
@@ -144,7 +149,7 @@ export default function StudentsScreen() {
             />
           </Card>
         ) : (
-          <Text color="inkMuted">{emptyMessage(current)}</Text>
+          <EmptyState Icon={Users} message={emptyMessage(current)} />
         )}
         {inactive.length > 0 ? (
           // Começa fechada para não poluir a lista; um toque abre.

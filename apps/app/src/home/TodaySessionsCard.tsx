@@ -1,9 +1,9 @@
 import { formatClock, formatHour, formatStudentCount, type TodaySession } from '@futfuture/shared';
 import { useRouter } from 'expo-router';
-import { Ban } from 'lucide-react-native';
+import { Ban, CalendarX } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 import type { ClassGroup } from '../classGroups/api';
-import { Button, Card, ProgressBar, Tag, Text, TextLink } from '../components';
+import { Button, Card, EmptyState, ProgressBar, Tag, Text, TextLink } from '../components';
 import { useTheme } from '../theme';
 
 interface TodaySessionsCardProps {
@@ -37,7 +37,10 @@ export function TodaySessionsCard({ sessions, today, studentCounts }: TodaySessi
         <TextLink label="Ver semana" onPress={() => router.navigate('/chamada')} />
       </View>
       {sessions.length === 0 ? (
-        <Text color="inkMuted">Nenhum treino hoje. A agenda sai dos dias de cada turma.</Text>
+        <EmptyState
+          Icon={CalendarX}
+          message="Nenhum treino hoje. A agenda sai dos dias de cada turma."
+        />
       ) : (
         sessions.map((session, index) => {
           const { group, timing, cancelled, present, total } = session;
