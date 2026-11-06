@@ -29,6 +29,14 @@ Continuam valendo: azul do FUTFuture para ações; laranja só para a sequência
 
 `surface` (`#F4F6FA`) continua como fundo do conteúdo e `surface-raised` (`#FFFFFF`) dos cartões.
 
+## Tipografia nova
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `title-xl` | Inter 700, 40 / 44 | Título da tela e saudação do início no topo da web larga ("Bom dia, Lucas"). No celular, o título usa `title` (22 / 28) |
+
+A Barlow Condensed fica para os números grandes (placar, cartões de resumo, horários dos treinos, sequências) e para o nome da turma no topo da chamada no celular.
+
 ## Sombras e elevação
 
 | Token | Valor | Uso |
