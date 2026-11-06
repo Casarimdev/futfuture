@@ -114,6 +114,11 @@ function weekday(date: string) {
   return WEEKDAYS.find((day) => day.value === value)!;
 }
 
+/** Nome do mês de uma data: "2026-10-10" → "outubro". */
+export function monthName(date: string): string {
+  return MONTHS_LONG[toUtcDate(date).getUTCMonth()]!;
+}
+
 /** "2026-11-04" → "Qua, 4 nov". */
 export function formatSessionDate(date: string): string {
   const parsed = toUtcDate(date);
