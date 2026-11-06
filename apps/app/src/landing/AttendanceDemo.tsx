@@ -215,7 +215,7 @@ function StudentRow({
               size={theme.space[3]}
               strokeWidth={theme.line.icon - 0.5}
             />
-            <Text variant="micro" color="streakText" numberOfLines={1}>
+            <Text variant="micro" color="streakText" style={styles.shrink}>
               {streakLabel(student.streak)}
             </Text>
           </View>
@@ -230,5 +230,6 @@ const styles = StyleSheet.create({
   scoreRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center' },
   name: { flex: 1, minWidth: 0 },
+  shrink: { flexShrink: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

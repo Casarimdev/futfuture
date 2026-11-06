@@ -74,7 +74,8 @@ Acrescentados em 06/11/2026 para a landing pública (`docs/design/landing/`), co
 | `streak-deep` | `#9A3412` | Legenda dentro do destaque da sequência |
 | `frame-streak` | `#FDBA74` | Ícone do cone na abertura, sobre `frame` |
 | `on-frame-subtle` | `#94A3B8` | Legenda curta e o "/6" do placar sobre `frame` (13 px ou mais) |
-| `frame-translucent` | `rgba(11,18,32,.88)` | Cabeçalho fixo da landing, com desfoque |
+| `pitch-line` / `pitch-stripe` | `rgba(96,165,250,.22)` / `rgba(255,255,255,.02)` | Linhas e faixas do gramado do campo do hero |
+| `frame-sweep` | `rgba(147,197,253,.12)` | Centro da luz que varre o gramado do hero |
 | `frame-divider` | `rgba(255,255,255,.08)` | Linha fina entre cabeçalho, hero e faixa |
 | `frame-accent-tint` / `frame-accent-line` | `rgba(147,197,253,.14)` / `.28` | Fundo e borda dos ícones sobre `frame` |
 | `frame-glow` | `rgba(37,99,235,.22)` | Brilho em volta do selo na abertura |
@@ -93,7 +94,10 @@ Acrescentados em 06/11/2026 para a landing pública (`docs/design/landing/`), co
 | `shadow-device`, `shadow-brand-block`, `shadow-badge-glow` | ver `design/tokens.json` | Celular do hero, bloco azul, selo da abertura |
 | `motion-marquee`, `-float`, `-toast`, `-reveal` | 28 s, 6 s, 9 s, 1 s | Faixa, flutuação, aviso do Pix, entrada das seções |
 | `motion-opening` / `motion-opening-short` | 3 s / 1,2 s | Abertura completa / curta |
+| `motion-pitch-draw` / `motion-sweep` | 1,6 s / 14 s | Linhas do campo do hero se desenhando / luz no gramado (só web larga) |
 | `size-landing-max`, `-wide`, `-narrow` | 1200 / 960 / 640 | Largura máxima e cortes da landing |
+
+O cabeçalho da landing é sólido em `frame` em qualquer ponto da rolagem (o translúcido virava cinza sobre o conteúdo claro).
 
 Fontes: a landing carrega também Inter 500 e 800 (mesmo pacote `@expo-google-fonts/inter`).
 
