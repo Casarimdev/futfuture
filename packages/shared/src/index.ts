@@ -1,5 +1,5 @@
 export { healthResponseSchema, type HealthResponse } from './health';
-export { formatBRL } from './money';
+export { BRL_SPACE, formatBRL } from './money';
 export { contrastRatio, pickOnColor, INK, WHITE } from './contrast';
 export {
   emailSchema,

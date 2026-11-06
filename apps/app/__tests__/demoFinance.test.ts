@@ -59,7 +59,7 @@ describe('financeiro de demonstração', () => {
       amountCents: summary.overdue[0]!.amountCents,
     });
     expect(text).toContain(
-      'A mensalidade de novembro de Pedro venceu no dia 10, no valor de R$ 150,00.',
+      'A mensalidade de novembro de Pedro venceu no dia 10, no valor de R$ 150,00.',
     );
   });
 
