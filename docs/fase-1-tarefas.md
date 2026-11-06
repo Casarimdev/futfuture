@@ -514,3 +514,30 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - **Ferramentas obrigatórias:** seguir `docs/ferramentas-design.md` (Taste Skill, Web Design Guidelines, Awesome Design, Image to Code), conferindo antes se estão disponíveis.
 
 **Pronto quando:** sem login, a web abre na landing; com login, no início; no app instalado, direto no "Entrar". A página bate com as imagens de referência em 1440 e 390 px, sem rolagem horizontal; a chamada do hero, as abas e as perguntas funcionam com mouse, toque e teclado; "reduzir movimento" desliga as animações; a revisão da Web Design Guidelines foi feita e registrada no PR.
+
+**Feita (06/11/2026), conferida em 1440 e 390 px no navegador:**
+- **Landing (`src/landing/`):** em `/`, só na web e sem login; logado, a regra continua a de antes; no app instalado, vai direto para "Entrar". Segue as seções e os textos de `landing.dc.html`.
+- **Comportamentos da landing:**
+  - Chamada do hero: um toque muda o placar, o selo e o rótulo lido.
+  - Abas: setas, Home e End.
+  - Perguntas frequentes: uma aberta de cada vez.
+  - Menu: marca a seção atual; os links são `<a href>` de verdade e rolam até a seção, descontando o cabeçalho.
+  - "Pular para o conteúdo" é o primeiro item do Tab.
+- **Abertura (`src/frame/Opening.tsx`):** camada no layout raiz que roda junto com o carregamento. Completa (~3 s) na primeira abertura da sessão (`sessionStorage` na web; no app, toda abertura a frio). Curta (~1,2 s) nas seguintes. Parada com "reduzir movimento". Toque, clique ou tecla pulam.
+- **Tokens novos:** grupo Landing em `design/tokens.json`, registrado em `docs/design-direcao-a.md`. Inter 500 e 800 vêm do pacote já instalado.
+- **`Button`:** ganhou `size="large"`, `IconEnd`, a variante `onBrand`, `accessibilityRole="link"` e `href`/`hrefAttrs`. O `Logo` ganhou `heading={false}`.
+- **Contato:** `EXPO_PUBLIC_CONTACT_WHATSAPP` e `EXPO_PUBLIC_CONTACT_EMAIL`. Com WhatsApp, "Chamar no WhatsApp"; sem ele, "Quero ser piloto" por e-mail (decisão do Lucas); sem os dois, o botão some.
+- **SEO:** `apps/app/public/index.html` (molde do output single) com título, descrição, Open Graph e o fundo do frame. `public/og-image.png` tem 1200 × 630.
+- **Revisão da Web Design Guidelines, o que mudou:**
+  - Links falsos (`div`) viraram `<a href>`.
+  - Skip link.
+  - `aria-hidden` na web onde o app já escondia do leitor de tela: o `accessibilityElementsHidden` não chega ao react-native-web 0.21, e isso valia para o app inteiro (campo, selos, barras, avatares).
+  - Ícones decorativos com `aria-hidden`.
+  - Barras do painel animadas com `transform`.
+- **Conferência de fidelidade:** posições das seções contra `landing-estatica.html`. Hero a 8 px da referência; página 2,5% mais alta, porque os cartões usam o `body` de 16 px e o desenho usa 15 px.
+
+**Ficou de fora:**
+- Páginas de Termos e Privacidade (no rodapé, sem link, decisão do Lucas).
+- `og:image` com endereço completo: falta o domínio (TODO no `index.html`).
+- Controle visível para pausar as animações em loop: hoje a faixa para com o mouse em cima e tudo para com "reduzir movimento". Um botão "Pausar animações" não está no desenho.
+- Abas e perguntas não ficam no endereço (não é preciso na landing).
