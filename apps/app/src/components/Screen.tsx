@@ -95,15 +95,23 @@ export function Screen({
             boxShadow: theme.shadow.sheet,
           }}
         >
+          {/* Mesma geometria do conteúdo: a ação fica embaixo da coluna, não do menu lateral. */}
           <View
+            testID="screen-footer-page"
             style={{
               paddingVertical: theme.space[4],
               paddingHorizontal: gutter,
               width: '100%',
-              maxWidth: wide ? theme.size.formMax + 2 * gutter : undefined,
+              maxWidth: page.maxWidth,
+              alignSelf: 'center',
             }}
           >
-            {footer}
+            <View
+              testID="screen-footer-column"
+              style={{ width: '100%', maxWidth: column.maxWidth }}
+            >
+              {footer}
+            </View>
           </View>
         </SafeAreaView>
       ) : null}
