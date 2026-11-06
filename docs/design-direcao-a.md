@@ -80,12 +80,13 @@ Acrescentados em 06/11/2026 para a landing pública (`docs/design/landing/`), co
 | `frame-accent-tint` / `frame-accent-line` | `rgba(147,197,253,.14)` / `.28` | Fundo e borda dos ícones sobre `frame` |
 | `frame-glow` | `rgba(37,99,235,.22)` | Brilho em volta do selo na abertura |
 | `device-bezel` | `#1E293B` | Moldura do celular de demonstração |
-| `landing-hero` / `landing-hero-sm` | Inter 800, 64/66 e 44/46, letras −1,5 px | Título do hero (computador / celular) |
-| `landing-section`, `-md`, `-sm`, `-xs` | Inter 800, 48/52, 44/48, 40/46, 34/38, letras −1 px | Títulos de seção; `-xs` em todas no celular |
+| `landing-hero` / `landing-hero-sm` | Inter 800, 68/68 (letras −2,5 px) e 44/46 (−1,5 px) | Título do hero (computador / celular) |
+| `landing-section`, `-md`, `-sm`, `-xs` | Inter 800, 56/58 (−2 px), 48/52, 44/48 (−1,5 px), 34/38 (−1 px) | Títulos de seção; `-xs` em todas no celular |
 | `landing-title-lg` | Inter 800, 26/32 | Título do painel das abas e dos cartões largos |
 | `landing-lead` | Inter 400, 19/30 | Texto de apoio do hero |
 | `landing-nav` | Inter 500, 15/20 | Links do cabeçalho e do rodapé |
-| `landing-eyebrow` | Inter 700, 14/20, letras 1 px | Rótulo em maiúsculas acima do título da seção |
+| `landing-eyebrow` | Inter 700, 13/18, letras 1,6 px | Rótulo em maiúsculas acima do título da seção (contraste com o título apertado) |
+| `display-scoreboard` / `-sm` | Barlow 700, 120/104 e 72/66 | Números do placar de estádio (computador / celular) |
 | `opening-tag` | Inter 600, 20/28 | "Sua escolinha em boas mãos." na abertura |
 | `display-step` / `display-fact` | Barlow 700, 72/64 e 64/60 | Números dos passos e dos fatos |
 | `display-marquee` | Barlow 700, 22/26, letras 1 px | Faixa de modalidades |
