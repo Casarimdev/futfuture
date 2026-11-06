@@ -49,35 +49,11 @@ describe('Início', () => {
     expect(app.getPathname()).toBe('/alunos/novo');
   });
 
-  it('Turmas, Alunos e Chamada abrem as telas; os outros atalhos seguem como ainda não disponíveis', async () => {
-    const app = await renderApp('/');
+  it('sem o cartão de atalhos: a barra inferior (e o menu lateral, na web larga) faz isso', async () => {
+    await renderApp('/');
     await screen.findByText('Escolinha Bola de Ouro');
-
-    const labels = ['Financeiro', 'Comunicados'];
-    const rows = screen.getAllByLabelText(/, ainda não disponível$/);
-    expect(rows.map((row) => row.props.accessibilityLabel)).toEqual(
-      labels.map((label) => `${label}, ainda não disponível`),
-    );
-    for (const row of rows) {
-      expect(row).toBeDisabled();
-    }
-    expect(screen.getAllByText('Em breve')).toHaveLength(labels.length);
-
-    const classGroups = screen.getByRole('button', { name: 'Turmas' });
-    expect(classGroups).toBeEnabled();
-    await fireEvent.press(classGroups);
-    expect(await screen.findByRole('header', { name: 'Turmas' })).toBeOnTheScreen();
-    expect(app.getPathname()).toBe('/turmas');
-
-    await fireEvent.press(screen.getByRole('tab', { name: 'Início' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Alunos' }));
-    expect(await screen.findByRole('header', { name: 'Alunos' })).toBeOnTheScreen();
-    expect(app.getPathname()).toBe('/alunos');
-
-    await fireEvent.press(screen.getByRole('tab', { name: 'Início' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Chamada' }));
-    expect(await screen.findByRole('header', { name: 'Chamada' })).toBeOnTheScreen();
-    expect(app.getPathname()).toBe('/chamada');
+    expect(screen.queryByRole('header', { name: 'Atalhos' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Turmas' })).toBeOnTheScreen();
   });
 });
 
