@@ -1,18 +1,19 @@
 import { formatSchedule, formatStudentCount, sortClassGroups } from '@futfuture/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Layers, Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import {
   Button,
   Card,
+  type DataColumn,
   DataHeader,
   DataRow,
+  EmptyState,
   FrameHeader,
   ListRow,
   Screen,
-  Text,
-  type DataColumn,
+  Skeleton,
+  visibleColumns,
 } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { FormMessage } from '../../../auth/FormMessage';
@@ -45,21 +46,30 @@ interface GroupRowsProps {
 
 /** Na web larga, em colunas; no celular, nome e detalhe empilhados. */
 function GroupRows({ groups, counts, onOpen }: GroupRowsProps) {
+  const rows = groups.map((group) => ({
+    group,
+    cells: {
+      name: group.name,
+      schedule: formatSchedule(group.weekdays, group.start_time, group.end_time),
+      category: group.category ?? '',
+      students: formatStudentCount(counts.get(group.id) ?? 0),
+    },
+  }));
+  // Sem nenhuma turma com categoria, a coluna "Categoria" nem aparece.
+  const columns = visibleColumns(
+    COLUMNS,
+    rows.map((row) => row.cells),
+  );
   return (
     <>
-      <DataHeader columns={COLUMNS} />
-      {groups.map((group, index) => (
+      <DataHeader columns={columns} />
+      {rows.map(({ group, cells }, index) => (
         <DataRow
           key={group.id}
-          columns={COLUMNS}
+          columns={columns}
           title={group.name}
           detail={detailOf(group)}
-          cells={{
-            name: group.name,
-            schedule: formatSchedule(group.weekdays, group.start_time, group.end_time),
-            category: group.category ?? '',
-            students: formatStudentCount(counts.get(group.id) ?? 0),
-          }}
+          cells={cells}
           divider={index < groups.length - 1}
           onPress={() => onOpen(group.id)}
         />
@@ -112,7 +122,9 @@ export default function ClassGroupsScreen() {
   let content;
   if (load.status === 'loading') {
     content = (
-      <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Carregando as turmas" />
+      <Card>
+        <Skeleton accessibilityLabel="Carregando as turmas" />
+      </Card>
     );
   } else if (load.status === 'error') {
     content = (
@@ -132,7 +144,10 @@ export default function ClassGroupsScreen() {
             <GroupRows groups={active} counts={load.counts} onOpen={open} />
           </Card>
         ) : (
-          <Text color="inkMuted">Nenhuma turma ainda. Crie a primeira com o botão Nova turma.</Text>
+          <EmptyState
+            Icon={Layers}
+            message="Nenhuma turma ainda. Crie a primeira com o botão Nova turma."
+          />
         )}
         {archived.length > 0 ? (
           // Começa fechada para não poluir a lista; um toque abre.

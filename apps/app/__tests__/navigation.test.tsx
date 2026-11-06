@@ -33,7 +33,8 @@ describe('para onde o app leva', () => {
     mockSetSchool(schoolA);
     const app = await renderApp('/entrar');
 
-    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    // O início abre com os dados da escola (os treinos de hoje só aparecem com ela carregada).
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/inicio');
   });
 
@@ -43,7 +44,8 @@ describe('para onde o app leva', () => {
     await screen.findByLabelText('Senha');
 
     await act(async () => mockSetSession(mockSession()));
-    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    // O início abre com os dados da escola (os treinos de hoje só aparecem com ela carregada).
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/inicio');
 
     await act(async () => mockSetSession(null));
@@ -64,7 +66,8 @@ describe('para onde o app leva', () => {
     // A internet volta: "Tentar de novo" leva ao início da escola.
     mockFailSchoolCheck(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    // O início abre com os dados da escola (os treinos de hoje só aparecem com ela carregada).
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
     expect(screen.queryByText('Sem conexão. Tente de novo')).toBeNull();
     expect(app.getPathname()).toBe('/inicio');
   });

@@ -1,7 +1,7 @@
 import { sortByName } from '@futfuture/shared';
 import { CircleSlash } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
-import { DataHeader, DataRow, Text, type DataColumn } from '../components';
+import { DataHeader, DataRow, Text, visibleColumns, type DataColumn } from '../components';
 import { useTheme } from '../theme';
 import type { StudentListItem } from './api';
 
@@ -85,11 +85,24 @@ export function StudentRows({
   showGuardian,
   header = true,
 }: StudentRowsProps) {
-  const columns = studentColumns(showGuardian, currentClassGroupId);
+  const rows = students.map((student) => ({
+    student,
+    cells: {
+      name: student.name,
+      groups: classGroupList(student, classGroupNames, currentClassGroupId),
+      guardian: student.guardianName ?? '',
+      status: student.active ? '' : <InactiveBadge />,
+    },
+  }));
+  // Coluna que ficaria vazia em todas as linhas ("Situação" sem inativos) nem aparece.
+  const columns = visibleColumns(
+    studentColumns(showGuardian, currentClassGroupId),
+    rows.map((row) => row.cells),
+  );
   return (
     <>
       {header ? <DataHeader columns={columns} /> : null}
-      {students.map((student, index) => {
+      {rows.map(({ student, cells }, index) => {
         const detail = studentDetail(student, classGroupNames, currentClassGroupId);
         return (
           <DataRow
@@ -97,12 +110,7 @@ export function StudentRows({
             columns={columns}
             title={student.name}
             detail={detail || undefined}
-            cells={{
-              name: student.name,
-              groups: classGroupList(student, classGroupNames, currentClassGroupId),
-              guardian: student.guardianName ?? '',
-              status: student.active ? '' : <InactiveBadge />,
-            }}
+            cells={cells}
             divider={index < students.length - 1}
             onPress={() => onOpen(student.id)}
           />

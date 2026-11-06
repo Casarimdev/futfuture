@@ -1,5 +1,5 @@
 import { NETWORK_ERROR_MESSAGE, PHONE_INVALID_MESSAGE } from '@futfuture/shared';
-import { fireEvent, screen } from 'expo-router/testing-library';
+import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
@@ -81,7 +81,8 @@ describe('Criar a escola', () => {
       p_city: 'Taubaté',
       p_state: 'SP',
     });
-    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    // O início abre com os dados da escola (os treinos de hoje só aparecem com ela carregada).
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/inicio');
   });
 
@@ -106,7 +107,13 @@ describe('Criar a escola', () => {
 
     await submit();
 
-    expect(await screen.findByText('Escola que já existia')).toBeOnTheScreen();
+    // O início abriu com a escola que já existia (é ela que ele lê).
+    await waitFor(() =>
+      expect(supabase.rpc).toHaveBeenCalledWith(
+        'attendance_history',
+        expect.objectContaining({ p_school_id: 'escola-a' }),
+      ),
+    );
     // O início lê os sumidos (attendance_history); o que não pode é criar outra escola.
     expect(supabase.rpc).not.toHaveBeenCalledWith('create_school', expect.anything());
     expect(app.getPathname()).toBe('/inicio');
@@ -144,7 +151,13 @@ describe('Criar a escola', () => {
 
     await submit();
 
-    expect(await screen.findByText('Escola da tentativa anterior')).toBeOnTheScreen();
+    // O início abriu com a escola que já existia (é ela que ele lê).
+    await waitFor(() =>
+      expect(supabase.rpc).toHaveBeenCalledWith(
+        'attendance_history',
+        expect.objectContaining({ p_school_id: 'escola-a' }),
+      ),
+    );
     expect(app.getPathname()).toBe('/inicio');
   });
 

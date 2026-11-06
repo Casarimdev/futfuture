@@ -12,9 +12,20 @@ import {
   weekdayOf,
 } from '@futfuture/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { CalendarX, Layers } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { Button, Card, FilterChips, ListRow, Screen, Text, FrameHeader } from '../../../components';
+import { View } from 'react-native';
+import {
+  Button,
+  Card,
+  EmptyState,
+  FilterChips,
+  FrameHeader,
+  ListRow,
+  Screen,
+  Skeleton,
+  Text,
+} from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
 import { FormMessage } from '../../../auth/FormMessage';
 import { useAttendanceQueue } from '../../../attendance/AttendanceQueueProvider';
@@ -111,10 +122,9 @@ export default function AttendanceHomeScreen() {
             <Button label="Tentar de novo" variant="secondary" onPress={retry} />
           </>
         ) : (
-          <ActivityIndicator
-            color={theme.colors.brand}
-            accessibilityLabel="Carregando os treinos"
-          />
+          <Card>
+            <Skeleton accessibilityLabel="Carregando os treinos" />
+          </Card>
         )}
       </Screen>
     );
@@ -194,9 +204,10 @@ export default function AttendanceHomeScreen() {
       ) : null}
 
       {groups.length === 0 ? (
-        <Text color="inkMuted">
-          Nenhuma turma ainda. Crie a primeira em Turmas para fazer a chamada.
-        </Text>
+        <EmptyState
+          Icon={Layers}
+          message="Nenhuma turma ainda. Crie a primeira em Turmas para fazer a chamada."
+        />
       ) : (
         <>
           <View style={{ gap: theme.space[3] }}>
@@ -204,7 +215,7 @@ export default function AttendanceHomeScreen() {
               Treinos de hoje · {formatSessionDate(today)}
             </Text>
             {todayGroups.length === 0 ? (
-              <Text color="inkMuted">Nenhum treino hoje.</Text>
+              <EmptyState Icon={CalendarX} message="Nenhum treino hoje." />
             ) : (
               <Card>
                 {todayGroups.map((group, index) => {

@@ -5,14 +5,18 @@ import { useReducedMotion, useTheme, type ColorName } from '../theme';
 interface ProgressBarProps {
   /** De 0 a 1. */
   value: number;
-  /** `frame`: verde sobre o topo escuro (presentes). `brand`: azul sobre cartão. */
-  tone?: 'frame' | 'brand';
+  /**
+   * `frame`: verde sobre o topo escuro (presentes). `brand`: azul sobre cartão. `success`: verde
+   * sobre cartão (recebido do mês).
+   */
+  tone?: 'frame' | 'brand' | 'success';
   testID?: string;
 }
 
-const tones: Record<'frame' | 'brand', { fill: ColorName; track: ColorName }> = {
+const tones: Record<'frame' | 'brand' | 'success', { fill: ColorName; track: ColorName }> = {
   frame: { fill: 'frameSuccess', track: 'frameLine' },
   brand: { fill: 'brand', track: 'border' },
+  success: { fill: 'success', track: 'border' },
 };
 
 /**

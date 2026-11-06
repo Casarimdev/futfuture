@@ -1,5 +1,5 @@
 export { healthResponseSchema, type HealthResponse } from './health';
-export { formatBRL } from './money';
+export { BRL_SPACE, formatBRL } from './money';
 export { contrastRatio, pickOnColor, INK, WHITE } from './contrast';
 export {
   emailSchema,
@@ -77,6 +77,8 @@ export {
   studentSchema,
   studentEditSchema,
   normalizeForSearch,
+  wordStartScore,
+  matchesWordStart,
   STUDENT_FILTER_ALL,
   STUDENT_FILTER_NONE,
   filterStudents,
@@ -106,6 +108,8 @@ export {
   sessionDayKind,
   formatSessionDate,
   formatSessionDateLong,
+  formatHomeDate,
+  monthName,
   formatDayMonth,
   noStudentsOnDayMessage,
   sortByStartTime,
@@ -140,3 +144,28 @@ export {
   type MissingCandidate,
   type MissingStudent,
 } from './attendanceStreak';
+export {
+  weekStart,
+  weekPresence,
+  schoolTime,
+  formatClock,
+  todaySessions,
+  homeSubtitle,
+  isNewThisMonth,
+  topStreaks,
+  type SessionScore,
+  type WeekDayPresence,
+  type WeekPresence,
+  type TodayTiming,
+  type TodaySession,
+  type TopStreak,
+} from './home';
+export { latestPastDueDate, overdueMessage } from './finance';
+export {
+  SEARCH_MAX_RESULTS,
+  searchSchool,
+  noSearchResultsMessage,
+  type SearchableStudent,
+  type SearchableClassGroup,
+  type SearchResult,
+} from './search';

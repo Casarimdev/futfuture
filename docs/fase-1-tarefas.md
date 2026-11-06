@@ -63,7 +63,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
-| 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | a fazer |
+| 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | em revisão |
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
 | 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | feita |
 | 23 | Sequência de presença e "sumidos dos treinos" | 15 | feita |
@@ -363,6 +363,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Por último, se sobrar tempo antes da demo: nos formulários do celular (nova turma, editar turma, novo aluno, tela do aluno), a ação principal fixa no rodapé, como ficou de fora na tarefa 22.
 
 **Pronto quando:** as telas batem com o canvas no computador e no celular; contraste continua 4,5:1 ou mais; nada fica lento num Android simples; "reduzir movimento" desliga os loops.
+
+**Feito (06/11/2026), falta a conferência visual do Lucas:** os seis ajustes (catálogo some no modo demonstração; rodapé fixo alinhado com a coluna; títulos e saudação em Inter 700 com o token novo `title-xl`; coluna vazia some das tabelas; uma busca só em Alunos; sem cartão "Atalhos"). Início com os quatro cartões: alunos ativos com os novos do mês, presença da semana por dia e, pela `FinanceSummary`, recebido do mês e atrasados (fonte de demonstração em `apps/app/src/finance/demoFinance.ts`, ligada por `EXPO_PUBLIC_DEMO_MODE`, com o selo "Demonstração"; atrasados pelo vencimento mais recente que já passou, dia 10); sem financeiro, "Chamadas de hoje" e "Sumidos dos treinos"; o coach nunca vê dinheiro. Treinos de hoje com "Agora" (ponto pulsando), placar e o botão da chamada; sumidos e "Cobrar pelo WhatsApp" abrem uma lista com a mensagem pronta por responsável e marcam "Aberto no WhatsApp" enquanto ela está aberta (o telefone só é lido quando a lista abre); maiores sequências; subtítulo com o resumo do dia; primeiros passos com barra de progresso. Busca geral (aluno, turma e responsável, Ctrl K na web, tela cheia `/busca` no celular). `EmptyState` e `Skeleton` nas listas e no início; componentes `Tag` e `TextLink`. Decisão da web no Expo registrada em `docs/arquitetura.md`. Limite de 30 s por teste no app (as telas inteiras estouravam 5 s com a suíte toda). **Depois do teste manual (06/11):** balões e painéis numa camada acima de toda a tela (busca, avisos, cartão da escola, listas do WhatsApp), com área segura no celular; busca pelo começo das palavras (alunos pelo nome, turmas, depois pelo responsável); "R$" sem quebra; "Filtrar por nome" em Alunos e na turma; data do início igual na web e no celular; no celular, cartões de resumo em carrossel, dias com uma letra e título dos cartões de dinheiro sempre visível; `/dev/telas` para conferir o layout. **Ficou de fora:** a ação principal fixa no rodapé dos formulários do celular (pede reestruturar `ClassGroupForm` e `StudentForm`); campo e professor do treino ("Campo 1 · Prof. Rafael") e o nome do dono na saudação, que o cadastro não guarda; o botão do treino acontecendo diz "Fazer chamada" antes de salvar e "Continuar" depois (a chamada é salva de uma vez, não fica pela metade).
 
 ## 21. Link direto e recarregar a página mantêm a tela
 

@@ -53,7 +53,8 @@ describe('Entrar', () => {
       email: 'dono@escolinha.test',
       password: 'bola-1234',
     });
-    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    // O início abre com os dados da escola (os treinos de hoje só aparecem com ela carregada).
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/inicio');
   });
 
@@ -231,7 +232,8 @@ describe('Esqueci a senha', () => {
       type: 'recovery',
     });
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'nova-senha-1' });
-    expect(await screen.findByText('Escolinha Bola de Ouro')).toBeOnTheScreen();
+    // O início abre com os dados da escola (os treinos de hoje só aparecem com ela carregada).
+    expect(await screen.findByRole('header', { name: 'Treinos de hoje' })).toBeOnTheScreen();
     expect(app.getPathname()).toBe('/inicio');
   });
 

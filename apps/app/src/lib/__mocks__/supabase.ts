@@ -109,6 +109,7 @@ export interface StudentRow {
   document: string | null;
   active: boolean;
   guardian_id: string;
+  created_at: string;
 }
 
 export interface EnrollmentRow {
@@ -145,6 +146,8 @@ export interface StudentSpec {
   guardian?: GuardianSpec;
   /** Turmas com matrícula aberta. */
   classGroupIds?: string[];
+  /** Quando o aluno foi cadastrado (timestamptz). Padrão: fevereiro, longe do mês dos testes. */
+  created_at?: string;
 }
 
 function upsertGuardian(schoolId: string, spec: GuardianSpec): GuardianRow {
@@ -212,6 +215,7 @@ export function mockSetStudents(specs: StudentSpec[]) {
       document: spec.document ?? null,
       active: spec.active ?? true,
       guardian_id: guardian.id,
+      created_at: spec.created_at ?? '2026-02-02T12:00:00Z',
     };
     students = [...students, student];
     for (const classGroupId of spec.classGroupIds ?? []) openEnrollment(student.id, classGroupId);
@@ -713,6 +717,7 @@ async function rpcImplementation(fn: string, args: Record<string, unknown>): Pro
         document: optional(args.p_document),
         active: true,
         guardian_id: guardian.id,
+        created_at: new Date().toISOString(),
       };
       students = [...students, student];
       openEnrollment(student.id, classGroupId);

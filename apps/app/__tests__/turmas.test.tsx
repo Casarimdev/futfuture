@@ -28,7 +28,7 @@ beforeEach(() => {
 /** Do início, pelo atalho Turmas (como o dono faz). */
 async function openList() {
   const app = await renderApp('/');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Turmas' }));
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Turmas' }));
   await screen.findByRole('header', { name: 'Turmas' });
   return app;
 }
@@ -278,6 +278,28 @@ describe('Tela da turma', () => {
     ]);
   });
 
+  it('"Filtrar por nome" filtra os alunos da turma (aluno ou responsável)', async () => {
+    mockSetStudents([
+      { name: 'Ana Clara Souza', classGroupIds: ['sub9'] },
+      { name: 'Juliana Rocha', classGroupIds: ['sub9'] },
+      {
+        name: 'Pedro Alves',
+        guardian: { name: 'Ana Paula Alves', phone: '+5512991110009' },
+        classGroupIds: ['sub9'],
+      },
+    ]);
+    await openGroup('Sub-9 manhã');
+    await screen.findByText('Juliana Rocha');
+    await fireEvent.changeText(screen.getByLabelText('Filtrar por nome'), 'ana');
+    expect(screen.getByText('Ana Clara Souza')).toBeOnTheScreen();
+    expect(screen.getByText('Pedro Alves')).toBeOnTheScreen();
+    expect(screen.queryByText('Juliana Rocha')).toBeNull();
+    // O número de alunos da turma não muda com o filtro.
+    expect(screen.getByRole('header', { name: '3 alunos' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Filtrar por nome'), 'zé');
+    expect(screen.getByText('Nenhum aluno com "zé" nesta turma.')).toBeOnTheScreen();
+  });
+
   it('mostra o horário, quantos alunos e quem são, em ordem alfabética', async () => {
     mockSetStudents([
       {
@@ -316,7 +338,7 @@ describe('Tela da turma', () => {
 
   it('Adicionar aluno é o botão principal e abre o cadastro com a turma marcada', async () => {
     const app = await renderApp('/');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Turmas' }));
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Turmas' }));
     await fireEvent.press(await screen.findByRole('button', { name: /^Sub-13 noite,/ }));
     await screen.findByRole('header', { name: 'Sub-13 noite' });
 
