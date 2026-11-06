@@ -2,9 +2,8 @@ import { useRouter, type Href } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaTop } from './safeArea';
 import { useLayoutMode } from '../frame/useLayoutMode';
-import { useSearch } from '../search/searchContext';
 import { useFocusVisible, useTheme } from '../theme';
 import { FieldLines } from './FieldLines';
 import { NotificationsButton } from './NotificationsButton';
@@ -69,7 +68,7 @@ export function FrameHeader({
 }: FrameHeaderProps) {
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
-  const { resultsOpen } = useSearch();
+  const safeTop = useSafeAreaTop();
   const progress = score && score.total > 0 ? score.value / score.total : 0;
 
   const eyebrowRow =
@@ -124,15 +123,12 @@ export function FrameHeader({
   );
 
   return (
-    // Sem overflow: as linhas de campo se recortam sozinhas, e a lista da busca sai do topo. Com
-    // ela aberta, o topo fica na frente dos cartões que sobem por cima dele.
-    <View
-      testID="frame-header"
-      style={{ backgroundColor: theme.colors.frame, zIndex: resultsOpen ? 1 : 0 }}
-    >
+    // As linhas de campo se recortam sozinhas; balões (busca, avisos) saem na camada de cima.
+    <View testID="frame-header" style={{ backgroundColor: theme.colors.frame }}>
       {/* Só na web larga; no celular o topo fica liso. */}
       {wide ? <FieldLines animate={Platform.OS === 'web'} /> : null}
-      <SafeAreaView edges={['top']}>
+      {/* Abaixo da barra de status e do relógio (área segura de cima). */}
+      <View testID="frame-header-safe" style={{ paddingTop: safeTop }}>
         <View
           testID="frame-header-body"
           style={{
@@ -185,7 +181,7 @@ export function FrameHeader({
           {note ? <Text color="onFrameMuted">{note}</Text> : null}
           {children}
         </View>
-      </SafeAreaView>
+      </View>
     </View>
   );
 }

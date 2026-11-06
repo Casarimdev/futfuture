@@ -21,7 +21,6 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   const { school } = useAuth();
   const schoolId = school?.id;
   const [data, setData] = useState<SearchData>({ status: 'idle' });
-  const [resultsOpen, setResultsOpen] = useState(false);
   // Pilha: a tela de cima registra por último; ao voltar, a de baixo volta a ser a da vez.
   const inputs = useRef<InputInstance[]>([]);
 
@@ -58,9 +57,6 @@ export function SearchProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [router]);
 
-  const value = useMemo(
-    () => ({ data, load, resultsOpen, setResultsOpen, registerInput }),
-    [data, load, resultsOpen, registerInput],
-  );
+  const value = useMemo(() => ({ data, load, registerInput }), [data, load, registerInput]);
   return <SearchContext.Provider value={value}>{children}</SearchContext.Provider>;
 }
