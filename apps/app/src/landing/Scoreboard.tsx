@@ -4,7 +4,7 @@ import { PulseDot, Text } from '../components';
 import { useReducedMotion, useTheme } from '../theme';
 import { HOW_IT_WORKS } from './content';
 import { useLandingLayout } from './layout';
-import { Reveal, useRevealed } from './motion';
+import { Reveal, useLandingMotion, useRevealed } from './motion';
 
 /** Número que a contagem mostra num ponto da animação (0 a 1), arredondado. */
 export function countAt(from: number, to: number, progress: number): number {
@@ -19,6 +19,7 @@ export function countAt(from: number, to: number, progress: number): number {
 export function Scoreboard() {
   const theme = useTheme();
   const { wide, narrow } = useLandingLayout();
+  const moving = useLandingMotion();
   return (
     <Reveal
       style={{
@@ -43,7 +44,7 @@ export function Scoreboard() {
           },
         ]}
       >
-        <PulseDot />
+        <PulseDot still={!moving} />
         <Text variant="landingEyebrow" color="frameAccent">
           {HOW_IT_WORKS.scoreboardLabel}
         </Text>
