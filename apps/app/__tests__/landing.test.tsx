@@ -204,7 +204,41 @@ describe('movimento', () => {
     expect(loop).not.toHaveBeenCalled();
   });
 
-  it('sem "reduzir movimento", os loops começam e param ao sair da tela', async () => {
+  /** Web larga com mouse: o único lugar onde a landing tem loops. */
+  function onWideDesktop() {
+    onWeb();
+    jest.replaceProperty(globalThis, 'window', {
+      ...globalThis.window,
+      matchMedia: () => ({ matches: true }),
+    } as unknown as Window & typeof globalThis);
+    jest
+      .spyOn(
+        jest.requireActual<typeof import('react-native')>('react-native'),
+        'useWindowDimensions',
+      )
+      .mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
+  }
+
+  it('na web larga com mouse, os loops começam e param ao sair da tela', async () => {
+    jest.useFakeTimers();
+    try {
+      motionPrefs.reduced = false;
+      onWideDesktop();
+      const loop = jest.spyOn(Animated, 'loop');
+      const app = await renderApp('/');
+      await screen.findByTestId('landing');
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+
+      expect(loop).toHaveBeenCalled();
+      app.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('no celular (tela de toque), nada fica em loop, mesmo sem "reduzir movimento"', async () => {
     jest.useFakeTimers();
     try {
       motionPrefs.reduced = false;
@@ -216,7 +250,7 @@ describe('movimento', () => {
         jest.advanceTimersByTime(100);
       });
 
-      expect(loop).toHaveBeenCalled();
+      expect(loop).not.toHaveBeenCalled();
       app.unmount();
     } finally {
       jest.useRealTimers();

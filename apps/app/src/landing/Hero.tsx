@@ -58,7 +58,7 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
               },
             ]}
           >
-            <PulseDot />
+            <PulseDot still={!canMove} />
             <Text variant="label" color="frameAccent">
               {HERO.pill}
             </Text>

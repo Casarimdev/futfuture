@@ -27,11 +27,11 @@ import { Reveal, RevealGroup } from './motion';
 import { Scoreboard } from './Scoreboard';
 
 /** Quanto cada passo ocupa na rolagem do computador (fração da altura da janela). */
-const STEP_SCREEN = 0.62;
+const STEP_SCREEN = 0.5;
 
 /**
  * "Como funciona" contado com a rolagem: no computador, o celular fica fixo ao lado enquanto os
- * 3 passos passam, e a tela dele muda a cada passo. No celular (e sem IntersectionObserver), cada
+ * 3 passos passam, e a tela dele muda a cada passo. No celular (e fora da web), cada
  * passo mostra a sua tela logo abaixo, sem fixar.
  */
 export function HowItWorks() {
@@ -40,27 +40,34 @@ export function HowItWorks() {
   const { height } = useWindowDimensions();
   const [active, setActive] = useState(0);
   const steps = useRef<(ComponentRef<typeof View> | null)[]>([]);
-  const canObserve =
-    Platform.OS === 'web' && typeof window !== 'undefined' && 'IntersectionObserver' in window;
-  const scrolly = wide && canObserve;
+  const canTrack = Platform.OS === 'web' && typeof document !== 'undefined';
+  const scrolly = wide && canTrack;
 
   useEffect(() => {
     if (!scrolly) return;
-    // O passo que cruza a linha do meio da tela é o da vez.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const index = steps.current.indexOf(entry.target as unknown as ComponentRef<typeof View>);
-          if (index >= 0) setActive(index);
-        }
-      },
-      { rootMargin: '-50% 0px -50% 0px' },
-    );
-    for (const step of steps.current) {
-      if (step) observer.observe(step as unknown as Element);
-    }
-    return () => observer.disconnect();
+    // O passo da vez é o último cujo topo já passou do meio da tela. Lido a cada rolagem (uma vez
+    // por quadro), pelas posições: não perde a troca quando a rolagem pula rápido.
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const middle = window.innerHeight / 2;
+      let current = 0;
+      steps.current.forEach((step, index) => {
+        const element = step as unknown as HTMLElement | null;
+        if (element && element.getBoundingClientRect().top <= middle) current = index;
+      });
+      setActive(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    // A rolagem é a do ScrollView (uma div): `scroll` não sobe, então escuta na captura.
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    update();
+    return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, [scrolly]);
 
   // `position: sticky` é do react-native-web (não está nos tipos do RN).

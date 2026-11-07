@@ -578,6 +578,7 @@ function ColorSwatch({
 }) {
   const theme = useTheme();
   const { focusVisible, onFocus, onBlur } = useFocusVisible();
+  const [hovered, setHovered] = useState(false);
   const dot = theme.space[8];
   // `aria-pressed` é lido pelo react-native-web; não está nos tipos do RN.
   const pressed = { 'aria-pressed': selected } as object;
@@ -587,6 +588,8 @@ function ColorSwatch({
       accessibilityLabel={`Cor ${name}`}
       {...pressed}
       onPress={onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       onFocus={onFocus}
       onBlur={onBlur}
       testID={`club-color-${name}`}
@@ -605,7 +608,11 @@ function ColorSwatch({
             borderRadius: theme.radius.pill,
             backgroundColor: color,
             borderWidth: theme.line.focus,
-            borderColor: selected ? theme.colors.ink : theme.colors.border,
+            borderColor: selected
+              ? theme.colors.ink
+              : hovered
+                ? theme.colors.borderStrong
+                : theme.colors.border,
             transform: [{ scale: selected ? 1.08 : 1 }],
           },
           webTransition('transform, border-color', theme.motion.hover),

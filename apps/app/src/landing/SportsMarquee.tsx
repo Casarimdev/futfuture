@@ -3,6 +3,7 @@ import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../components';
 import { useReducedMotion, useTheme } from '../theme';
 import { SPORTS } from './content';
+import { useLandingMotion } from './motion';
 
 // Esmaece as pontas da faixa (só a transparência da máscara; nenhuma cor aparece).
 const EDGE_FADE = {
@@ -20,7 +21,10 @@ export function SportsMarquee() {
   const [copyWidth, setCopyWidth] = useState(0);
   const [paused, setPaused] = useState(false);
   const [offset] = useState(() => new Animated.Value(0));
-  const running = !reducedMotion && !paused && copyWidth > 0;
+  // Anda só na web larga com mouse; no celular, em tela de toque e com "reduzir movimento",
+  // vira uma lista parada e centralizada.
+  const moving = useLandingMotion();
+  const running = moving && !paused && copyWidth > 0;
 
   useEffect(() => {
     if (!running) return;
@@ -99,13 +103,32 @@ export function SportsMarquee() {
         paddingVertical: theme.space[5] + theme.space[1] / 2,
       }}
     >
-      {/* A máscara fica por dentro do fundo escuro: as pontas somem no frame, não no branco. */}
-      <View style={[styles.clip, EDGE_FADE]}>
-        <Animated.View style={[styles.row, { transform: [{ translateX: offset }] }]}>
-          {copy(true)}
-          {copy(false)}
-        </Animated.View>
-      </View>
+      {moving ? (
+        // A máscara fica por dentro do fundo escuro: as pontas somem no frame, não no branco.
+        <View style={[styles.clip, EDGE_FADE]}>
+          <Animated.View style={[styles.row, { transform: [{ translateX: offset }] }]}>
+            {copy(true)}
+            {copy(false)}
+          </Animated.View>
+        </View>
+      ) : (
+        <View
+          style={[
+            styles.still,
+            {
+              columnGap: theme.space[4],
+              rowGap: theme.space[2],
+              paddingHorizontal: theme.space[4],
+            },
+          ]}
+        >
+          {SPORTS.map((sport) => (
+            <Text key={sport} variant="displayMarquee" color="onFrameMuted" style={styles.upper}>
+              {sport}
+            </Text>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -114,4 +137,5 @@ const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
   upper: { textTransform: 'uppercase' },
+  still: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 });

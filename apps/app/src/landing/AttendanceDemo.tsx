@@ -5,6 +5,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-n
 import { AttendanceChip, ProgressBar, PulseDot, Text } from '../components';
 import { focusRing, useFocusVisible, useReducedMotion, useTheme, webTransition } from '../theme';
 import { DEMO_ATTENDANCE, type DemoStudent } from './content';
+import { useLandingMotion } from './motion';
 
 // Medidas da ilustração do celular (não são tamanhos da interface, como as coordenadas do
 // FieldLines): largura da tela de demonstração, moldura e cantos, iguais ao desenho.
@@ -74,6 +75,7 @@ export function AttendanceDemo() {
   );
   const { present, total } = demoScore(DEMO_ATTENDANCE.students, absent);
   const pop = useScorePop(present);
+  const moving = useLandingMotion();
 
   function toggle(id: string) {
     setAbsent((current) => {
@@ -125,7 +127,7 @@ export function AttendanceDemo() {
                   {DEMO_ATTENDANCE.time}
                 </Text>
                 <View style={[styles.row, { gap: theme.space[1] + theme.space[1] / 2 }]}>
-                  <PulseDot />
+                  <PulseDot still={!moving} />
                   <Text variant="micro" color="frameStreak">
                     {DEMO_ATTENDANCE.live}
                   </Text>

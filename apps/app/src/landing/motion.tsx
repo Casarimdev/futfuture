@@ -8,7 +8,15 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Animated, Easing, Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Platform,
+  View,
+  useWindowDimensions,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useReducedMotion, useTheme } from '../theme';
 
 const native = Platform.OS !== 'web';
@@ -217,4 +225,16 @@ export function RevealGroup({
       ))}
     </View>
   );
+}
+
+/**
+ * Movimento contínuo (loops) na landing: só na web larga, com mouse e sem "reduzir movimento".
+ * No celular e em tela de toque, tudo parado (leve num Android simples).
+ */
+export function useLandingMotion(): boolean {
+  const reducedMotion = useReducedMotion();
+  const finePointer = useFinePointer();
+  const { width } = useWindowDimensions();
+  const theme = useTheme();
+  return width >= theme.size.landingWide && finePointer && !reducedMotion;
 }
