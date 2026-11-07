@@ -19,9 +19,9 @@ import { FeaturesBento } from './Features';
 import { Hero } from './Hero';
 import { LandingHeader, headerHeight } from './LandingHeader';
 import { Section, SectionRegistryProvider, useLandingLayout } from './layout';
-import { MobileCta, showMobileCta } from './MobileCta';
+import { MobileCta, showMobileCta, type Span } from './MobileCta';
 import { HowItWorks } from './HowItWorks';
-import { LandingFooter, PilotCta, ProblemSection, TrustSection } from './Sections';
+import { ClosingCta, LandingFooter, PilotCta, ProblemSection, TrustSection } from './Sections';
 import { SportsMarquee } from './SportsMarquee';
 
 /** Seção em que a pessoa está: a última cujo começo já chegou ao cabeçalho (com folga). */
@@ -64,8 +64,10 @@ export function Landing() {
   // a posição deixa a seção encostada embaixo dele. Folga para marcar a seção um pouco antes.
   const slack = theme.space[16];
 
-  const register = useCallback((id: string, y: number) => {
+  const heights = useRef<Record<string, number>>({});
+  const register = useCallback((id: string, y: number, height: number) => {
     positions.current[id as SectionId] = y;
+    heights.current[id] = height;
   }, []);
 
   const scrollTo = useCallback(
@@ -82,13 +84,19 @@ export function Landing() {
     setActive((current) => (current === next ? current : next));
     // Posições medidas dentro do <main>: somam a altura do cabeçalho para virar posição na rolagem.
     const header = headerHeight(theme.size.touch, theme.space[1]);
-    const pilot = positions.current.piloto;
+    const span = (id: 'piloto' | 'fechamento') => {
+      const top = positions.current[id];
+      return top === undefined
+        ? null
+        : { top: top + header, bottom: top + header + (heights.current[id] ?? 0) };
+    };
+    const blockers = [span('piloto'), span('fechamento')].filter((s): s is Span => s !== null);
     const show = showMobileCta(
       narrow,
       event.nativeEvent.contentOffset.y,
       height,
       heroEnd.current + header,
-      pilot === undefined ? undefined : pilot + header,
+      blockers,
     );
     setCtaVisible((current) => (current === show ? current : show));
   }
@@ -142,6 +150,9 @@ export function Landing() {
             </Section>
             <Section id="perguntas">
               <Faq />
+            </Section>
+            <Section id="fechamento">
+              <ClosingCta contact={contact} />
             </Section>
           </View>
         </SectionRegistryProvider>

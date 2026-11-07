@@ -131,7 +131,7 @@ function Step({ index, dimmed }: { index: number; dimmed: boolean }) {
   return (
     <View
       style={[
-        { gap: theme.space[4], maxWidth: theme.size.contentMax, opacity: dimmed ? 0.35 : 1 },
+        { gap: theme.space[4], maxWidth: theme.size.contentMax, opacity: dimmed ? 0.6 : 1 },
         webTransition('opacity', theme.motion.reveal / 2),
       ]}
     >

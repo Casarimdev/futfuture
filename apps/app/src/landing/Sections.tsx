@@ -9,11 +9,12 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { Button, Card, Text } from '../components';
 import { Logo } from '../frame/Logo';
 import { useTheme, type ColorName } from '../theme';
 import type { ContactAction } from './contact';
-import { FOOTER, PILOT, PROBLEM, TRUST } from './content';
+import { CLOSING, FOOTER, PILOT, PROBLEM, TRUST } from './content';
 import {
   Eyebrow,
   Grid,
@@ -244,6 +245,94 @@ export function PilotCta({ contact }: { contact: ContactAction | null }) {
   );
 }
 
+/** Meio-campo visto de cima, parado (linhas do campo do hero), no fundo do apito final. */
+function CenterCircle({ size }: { size: number }) {
+  const theme = useTheme();
+  const r = size / 2;
+  return (
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} fill="none">
+      <Circle
+        cx={r}
+        cy={r}
+        r={r * 0.62}
+        stroke={theme.colors.pitchLine}
+        strokeWidth={theme.line.focus}
+      />
+      <Circle cx={r} cy={r} r={theme.space[1]} fill={theme.colors.pitchLine} />
+    </Svg>
+  );
+}
+
+/**
+ * Apito final: depois do FAQ, quem leu tudo (o visitante mais interessado) recebe o último
+ * convite, com o mesmo contato do programa de fundadoras, sobre o meio-campo do hero.
+ */
+export function ClosingCta({ contact }: { contact: ContactAction | null }) {
+  const theme = useTheme();
+  const { narrow } = useLandingLayout();
+  const circle = narrow ? theme.size.contentMax * 0.7 : theme.size.contentMax;
+  return (
+    <Wrap style={{ paddingBottom: sectionSpace(theme, narrow) }}>
+      <Reveal
+        style={[
+          styles.closing,
+          {
+            borderRadius: theme.radius.xxl,
+            backgroundColor: theme.colors.frame,
+            paddingVertical: narrow ? theme.space[16] : theme.space[16] + theme.space[8],
+            paddingHorizontal: narrow ? theme.space[6] : theme.space[10],
+          },
+        ]}
+      >
+        {/* Linha do meio-campo e círculo central: decorativos. */}
+        <View aria-hidden pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]}>
+          <View
+            style={[
+              styles.halfway,
+              { width: theme.line.focus, backgroundColor: theme.colors.pitchLine },
+            ]}
+          />
+          <View style={StyleSheet.absoluteFill}>
+            <View style={[styles.fill, styles.center]}>
+              <CenterCircle size={circle} />
+            </View>
+          </View>
+        </View>
+        <RevealGroup style={[styles.center, { gap: theme.space[4], maxWidth: theme.size.formMax }]}>
+          <Eyebrow color="frameAccent">{CLOSING.eyebrow}</Eyebrow>
+          <SectionTitle size="md" color="onFrame" align="center">
+            {CLOSING.title}
+          </SectionTitle>
+          <Text variant="landingLead" color="onFrameMuted" style={styles.centerText}>
+            {CLOSING.text}
+          </Text>
+          {contact ? (
+            <View style={{ marginTop: theme.space[4] }}>
+              <Button
+                label={contact.label}
+                variant="primaryOnFrame"
+                size="large"
+                accessibilityRole="link"
+                href={contact.href}
+                hrefAttrs={
+                  contact.kind === 'whatsapp'
+                    ? { target: '_blank', rel: 'noopener noreferrer' }
+                    : undefined
+                }
+                Icon={contact.kind === 'whatsapp' ? MessageCircle : Mail}
+                onPress={() => {
+                  if (Platform.OS !== 'web') void Linking.openURL(contact.href);
+                }}
+                testID="closing-contact"
+              />
+            </View>
+          ) : null}
+        </RevealGroup>
+      </Reveal>
+    </Wrap>
+  );
+}
+
 export function LandingFooter() {
   const theme = useTheme();
   return (
@@ -282,6 +371,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  closing: { overflow: 'hidden', alignItems: 'center' },
+  halfway: { position: 'absolute', top: 0, bottom: 0 },
+  centerText: { textAlign: 'center' },
   footer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
