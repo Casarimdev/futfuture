@@ -11,6 +11,7 @@ import {
 import { Text } from '../components';
 import { useReducedMotion, useTheme } from '../theme';
 import { AttendanceDemo, DEVICE } from './AttendanceDemo';
+import type { CheerKind } from './HeroPitch';
 import { DEMO_ATTENDANCE, HERO_STREAK, HERO_TOAST } from './content';
 import { Float } from './motion';
 
@@ -31,13 +32,15 @@ interface HeroStageProps {
   tilt: boolean;
   wide: boolean;
   narrow: boolean;
+  /** Algo para a torcida comemorar: falta marcada, chamada salva, Pix recebido. */
+  onCheer: (kind: CheerKind) => void;
 }
 
 /**
  * O celular da chamada com os cartões em volta. Com o mouse, o celular inclina até 6° na direção
  * do cursor e os cartões andam um pouco ao contrário (profundidade). Só transform.
  */
-export function HeroStage({ looping, tilt, wide, narrow }: HeroStageProps) {
+export function HeroStage({ looping, tilt, wide, narrow, onCheer }: HeroStageProps) {
   const theme = useTheme();
   const stage = useRef<ComponentRef<typeof View>>(null);
   const [rx] = useState(() => new Animated.Value(0));
@@ -96,7 +99,7 @@ export function HeroStage({ looping, tilt, wide, narrow }: HeroStageProps) {
             transform: [{ perspective: PERSPECTIVE }, { rotateX: deg(rx) }, { rotateY: deg(ry) }],
           }}
         >
-          <AttendanceDemo />
+          <AttendanceDemo onMark={() => onCheer('mark')} onSave={() => onCheer('save')} />
         </Animated.View>
       </Float>
       <Animated.View
@@ -110,7 +113,7 @@ export function HeroStage({ looping, tilt, wide, narrow }: HeroStageProps) {
           },
         ]}
       >
-        <PixToast looping={looping} />
+        <PixToast looping={looping} onEnter={() => onCheer('pix')} />
       </Animated.View>
       {narrow ? (
         // No celular, o cartão vai para baixo do aparelho (por cima, cobria a última linha e o
@@ -156,11 +159,16 @@ export function HeroStage({ looping, tilt, wide, narrow }: HeroStageProps) {
  * Aviso "Pix recebido" que entra, fica e sai em loop (9 s). Parado e visível sem o loop
  * (celular, toque, pausa ou "reduzir movimento").
  */
-function PixToast({ looping }: { looping: boolean }) {
+function PixToast({ looping, onEnter }: { looping: boolean; onEnter: () => void }) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const [shown] = useState(() => new Animated.Value(1));
   const running = looping && !reducedMotion;
+  // O aviso de entrada fica numa ref: trocar a função do pai não reinicia o loop.
+  const onEnterRef = useRef(onEnter);
+  useEffect(() => {
+    onEnterRef.current = onEnter;
+  }, [onEnter]);
 
   useEffect(() => {
     if (!running) {
@@ -171,6 +179,12 @@ function PixToast({ looping }: { looping: boolean }) {
     const total = theme.motion.toast;
     const ease = Easing.out(Easing.cubic);
     shown.setValue(0);
+    // Cada vez que o aviso entra (passa da metade subindo), a torcida comemora.
+    let last = 0;
+    const id = shown.addListener(({ value }) => {
+      if (last < 0.5 && value >= 0.5) onEnterRef.current();
+      last = value;
+    });
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(total * 0.08),
@@ -193,6 +207,7 @@ function PixToast({ looping }: { looping: boolean }) {
     loop.start();
     return () => {
       loop.stop();
+      shown.removeListener(id);
       shown.setValue(1);
     };
   }, [running, shown, theme.motion.toast]);

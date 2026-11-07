@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, PulseDot, Text } from '../components';
 import { focusRing, useFocusVisible, useReducedMotion, useTheme, webTransition } from '../theme';
 import { HERO } from './content';
-import { HeroPitch } from './HeroPitch';
+import { HeroPitch, type Cheer, type CheerKind } from './HeroPitch';
 import { HeroStage } from './HeroStage';
 import { Heading, Wrap, useLandingLayout } from './layout';
 import { useFinePointer } from './motion';
@@ -24,6 +24,9 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
   const canMove = wide && finePointer && !reducedMotion;
   const [paused, setPaused] = useState(false);
   const looping = canMove && !paused;
+  // O que a torcida da arquibancada comemora (cada evento novo dispara uma reação).
+  const [cheer, setCheer] = useState<Cheer | null>(null);
+  const onCheer = (kind: CheerKind) => setCheer((c) => ({ kind, id: (c?.id ?? 0) + 1 }));
   return (
     <View
       style={{
@@ -33,7 +36,7 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
         borderBottomColor: theme.colors.frameDivider,
       }}
     >
-      <HeroPitch sweep={canMove} paused={paused} />
+      <HeroPitch sweep={canMove} paused={paused} stands={wide} cheer={cheer} />
       <Wrap
         style={{
           flexDirection: wide ? 'row' : 'column',
@@ -115,7 +118,7 @@ export function Hero({ onPrimary, onSecondary }: HeroProps) {
           </View>
         </View>
 
-        <HeroStage looping={looping} tilt={canMove} wide={wide} narrow={narrow} />
+        <HeroStage looping={looping} tilt={canMove} wide={wide} narrow={narrow} onCheer={onCheer} />
       </Wrap>
       {canMove ? <PauseButton paused={paused} onToggle={() => setPaused((p) => !p)} /> : null}
     </View>

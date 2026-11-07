@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useReducedMotion, useTheme } from '../theme';
+import { HeroStands, STANDS, type Cheer } from './HeroStands';
+
+export type { Cheer, CheerKind } from './HeroStands';
 
 // Campo de futebol em escala (105 × 68 m → 1050 × 680), coordenadas da ilustração.
 const VIEW = { width: 1050, height: 680 };
@@ -60,7 +63,19 @@ function lineOffset(progress: number, index: number) {
  * As linhas se desenham uma vez ao abrir; uma luz suave varre o gramado em loop lento, só na web
  * larga e sem "reduzir movimento" (no celular fica parado). Decorativo: fora do leitor de tela.
  */
-export function HeroPitch({ sweep, paused }: { sweep: boolean; paused: boolean }) {
+export function HeroPitch({
+  sweep,
+  paused,
+  stands = false,
+  cheer = null,
+}: {
+  sweep: boolean;
+  paused: boolean;
+  /** Arquibancada em volta do campo (web larga). */
+  stands?: boolean;
+  /** Último evento para a torcida comemorar. */
+  cheer?: Cheer | null;
+}) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const [box, setBox] = useState({ width: 0, height: 0 });
@@ -109,7 +124,14 @@ export function HeroPitch({ sweep, paused }: { sweep: boolean; paused: boolean }
   }, [light, native, sweeping, theme.motion.sweep]);
 
   // O campo inteiro sempre cabe: largura limitada pela tela e pela altura do hero.
-  const width = pitchWidth(box.width * 0.94, box.height * 0.9);
+  // Com a arquibancada, o campo encolhe para ela também caber inteira.
+  const fit = stands
+    ? {
+        width: (box.width * 0.94 * VIEW.width) / (VIEW.width + STANDS.side * 2),
+        height: (box.height * 0.9 * VIEW.height) / (VIEW.height + STANDS.top),
+      }
+    : { width: box.width * 0.94, height: box.height * 0.9 };
+  const width = pitchWidth(fit.width, fit.height);
   const height = (width * VIEW.height) / VIEW.width;
   const bandWidth = width * 0.32;
 
@@ -128,7 +150,8 @@ export function HeroPitch({ sweep, paused }: { sweep: boolean; paused: boolean }
           style={{
             width,
             height,
-            overflow: 'hidden',
+            // Desce um pouco quando há arquibancada em cima, para o conjunto ficar centrado.
+            marginTop: stands ? (STANDS.top * width) / VIEW.width / 2 : 0,
             transform: [{ perspective: PERSPECTIVE }, { rotateX: TILT }],
           }}
         >
@@ -163,34 +186,43 @@ export function HeroPitch({ sweep, paused }: { sweep: boolean; paused: boolean }
               />
             ))}
           </Svg>
+          {stands ? (
+            <HeroStands
+              fieldWidth={width}
+              cheer={cheer}
+              animate={sweep && !paused && !reducedMotion}
+            />
+          ) : null}
           {sweep && !reducedMotion ? (
-            <Animated.View
-              style={[
-                styles.band,
-                {
-                  width: bandWidth,
-                  transform: [
-                    {
-                      translateX: light.interpolate({
-                        inputRange: [0, 0.5, 1],
-                        outputRange: [-bandWidth, width, -bandWidth],
-                      }),
-                    },
-                  ],
-                },
-              ]}
-            >
-              <Svg width={bandWidth} height={height}>
-                <Defs>
-                  <LinearGradient id="luz-gramado" x1="0" y1="0" x2="1" y2="0">
-                    <Stop offset="0" stopColor={theme.colors.frameSweep} stopOpacity={0} />
-                    <Stop offset="0.5" stopColor={theme.colors.frameSweep} />
-                    <Stop offset="1" stopColor={theme.colors.frameSweep} stopOpacity={0} />
-                  </LinearGradient>
-                </Defs>
-                <Rect width={bandWidth} height={height} fill="url(#luz-gramado)" />
-              </Svg>
-            </Animated.View>
+            <View style={[StyleSheet.absoluteFill, styles.clip]}>
+              <Animated.View
+                style={[
+                  styles.band,
+                  {
+                    width: bandWidth,
+                    transform: [
+                      {
+                        translateX: light.interpolate({
+                          inputRange: [0, 0.5, 1],
+                          outputRange: [-bandWidth, width, -bandWidth],
+                        }),
+                      },
+                    ],
+                  },
+                ]}
+              >
+                <Svg width={bandWidth} height={height}>
+                  <Defs>
+                    <LinearGradient id="luz-gramado" x1="0" y1="0" x2="1" y2="0">
+                      <Stop offset="0" stopColor={theme.colors.frameSweep} stopOpacity={0} />
+                      <Stop offset="0.5" stopColor={theme.colors.frameSweep} />
+                      <Stop offset="1" stopColor={theme.colors.frameSweep} stopOpacity={0} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect width={bandWidth} height={height} fill="url(#luz-gramado)" />
+                </Svg>
+              </Animated.View>
+            </View>
           ) : null}
         </View>
       ) : null}
@@ -201,4 +233,5 @@ export function HeroPitch({ sweep, paused }: { sweep: boolean; paused: boolean }
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   band: { position: 'absolute', top: 0, left: 0, bottom: 0 },
+  clip: { overflow: 'hidden' },
 });

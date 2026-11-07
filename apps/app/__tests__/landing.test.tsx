@@ -5,6 +5,7 @@ import { demoScore, savedSummary, studentLabel } from '../src/landing/Attendance
 import { DEMO_ATTENDANCE } from '../src/landing/content';
 import { activeSection } from '../src/landing/Landing';
 import { packRows } from '../src/landing/layout';
+import { standBlocks, waveOpacity } from '../src/landing/HeroStands';
 import { showMobileCta } from '../src/landing/MobileCta';
 import { countAt } from '../src/landing/Scoreboard';
 import { PilotCta } from '../src/landing/Sections';
@@ -446,6 +447,19 @@ describe('regras de layout', () => {
       ['pais'],
     ]);
     expect(packRows([item('painel', 2), item('importe')], 1).length).toBe(2);
+  });
+
+  it('a ola atravessa a arquibancada: acende o bloco da vez e apaga os outros', () => {
+    const blocks = standBlocks();
+    // 3 blocos de cada lado e 6 em cima, na ordem da ola
+    expect(blocks).toHaveLength(12);
+    expect(blocks.filter((b) => b.top)).toHaveLength(6);
+    const start = blocks.map((_, i) => waveOpacity(i, 0));
+    const middle = blocks.map((_, i) => waveOpacity(i, 0.5));
+    // no começo, nada aceso; no meio, os blocos do centro mais acesos que as pontas
+    expect(Math.max(...start)).toBeCloseTo(waveOpacity(11, 0));
+    expect(middle[6]).toBeGreaterThan(middle[0] ?? 0);
+    expect(middle[6]).toBeGreaterThan(middle[11] ?? 0);
   });
 
   it('o placar conta até o valor (e o 0 conta de trás para frente)', () => {
