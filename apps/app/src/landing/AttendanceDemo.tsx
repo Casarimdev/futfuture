@@ -1,8 +1,8 @@
 import { initials, streakLabel } from '@futfuture/shared';
-import { Flame } from 'lucide-react-native';
+import { Check, Flame } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { AttendanceChip, ProgressBar, PulseDot, Text } from '../components';
+import { AttendanceChip, Button, ProgressBar, PulseDot, Text } from '../components';
 import { focusRing, useFocusVisible, useReducedMotion, useTheme, webTransition } from '../theme';
 import { DEMO_ATTENDANCE, type DemoStudent } from './content';
 import { useLandingMotion } from './motion';
@@ -68,11 +68,25 @@ export function studentLabel(name: string, isAbsent: boolean) {
  * A chamada de verdade, em miniatura, no hero: todos começam presentes (menos o Isaac, como no
  * desenho), um toque marca a falta e o placar muda na hora. Nada é salvo.
  */
-export function AttendanceDemo() {
+interface AttendanceDemoProps {
+  /** O visitante marcou falta ou presença (a arquibancada do hero reage). */
+  onMark?: () => void;
+  /** O visitante salvou a chamada. */
+  onSave?: () => void;
+}
+
+/** Resumo que aparece ao salvar: quem faltou, com a mensagem pronta, ou todos presentes. */
+export function savedSummary(absent: ReadonlySet<string>): string {
+  const names = DEMO_ATTENDANCE.students.filter((s) => absent.has(s.id)).map((s) => s.name);
+  return names.length === 0 ? DEMO_ATTENDANCE.allPresent : DEMO_ATTENDANCE.absentSummary(names);
+}
+
+export function AttendanceDemo({ onMark, onSave }: AttendanceDemoProps = {}) {
   const theme = useTheme();
   const [absent, setAbsent] = useState<ReadonlySet<string>>(
     () => new Set(DEMO_ATTENDANCE.initiallyAbsent),
   );
+  const [saved, setSaved] = useState(false);
   const { present, total } = demoScore(DEMO_ATTENDANCE.students, absent);
   const pop = useScorePop(present);
   const moving = useLandingMotion();
@@ -84,6 +98,18 @@ export function AttendanceDemo() {
       else next.add(id);
       return next;
     });
+    onMark?.();
+  }
+
+  function save() {
+    setSaved(true);
+    onSave?.();
+  }
+
+  // Refazer volta ao começo (como abrir a chamada de novo).
+  function redo() {
+    setSaved(false);
+    setAbsent(new Set(DEMO_ATTENDANCE.initiallyAbsent));
   }
 
   return (
@@ -151,9 +177,23 @@ export function AttendanceDemo() {
             </Animated.View>
           </View>
           <ProgressBar value={present / total} tone="frame" testID="demo-progress" />
-          <Text variant="micro" color="onFrameMuted">
-            {DEMO_ATTENDANCE.hint}
-          </Text>
+          {saved ? (
+            <View style={[styles.row, { gap: theme.space[1] }]}>
+              <Check
+                aria-hidden
+                color={theme.colors.frameSuccess}
+                size={theme.space[3]}
+                strokeWidth={theme.line.icon + 1}
+              />
+              <Text variant="micro" color="frameSuccess">
+                {DEMO_ATTENDANCE.saved}
+              </Text>
+            </View>
+          ) : (
+            <Text variant="micro" color="onFrameMuted">
+              {DEMO_ATTENDANCE.hint}
+            </Text>
+          )}
         </View>
         <View style={{ padding: theme.space[2] + theme.space[1] / 2, gap: theme.space[1] }}>
           {DEMO_ATTENDANCE.students.map((student) => (
@@ -161,6 +201,7 @@ export function AttendanceDemo() {
               key={student.id}
               student={student}
               isAbsent={absent.has(student.id)}
+              locked={saved}
               onToggle={() => toggle(student.id)}
             />
           ))}
@@ -175,21 +216,28 @@ export function AttendanceDemo() {
             borderTopColor: theme.colors.border,
           }}
         >
-          {/* Ilustração do botão do app: na demonstração não salva nada, então não é um botão. */}
-          <View
-            style={[
-              styles.center,
-              {
-                minHeight: theme.size.touch,
-                borderRadius: theme.radius.md,
-                backgroundColor: theme.colors.brand,
-              },
-            ]}
-          >
-            <Text variant="label" bold color="onBrand">
-              {DEMO_ATTENDANCE.save}
+          {saved ? (
+            <Text
+              testID="demo-saved-summary"
+              variant="caption"
+              color="ink"
+              accessibilityLiveRegion="polite"
+              aria-live="polite"
+              style={{ paddingBottom: theme.space[2] }}
+            >
+              {savedSummary(absent)}
             </Text>
-          </View>
+          ) : null}
+          {saved ? (
+            <Button
+              label={DEMO_ATTENDANCE.redo}
+              variant="secondary"
+              onPress={redo}
+              testID="demo-redo"
+            />
+          ) : (
+            <Button label={DEMO_ATTENDANCE.save} onPress={save} testID="demo-save" />
+          )}
         </View>
       </View>
     </View>
@@ -199,10 +247,13 @@ export function AttendanceDemo() {
 function StudentRow({
   student,
   isAbsent,
+  locked,
   onToggle,
 }: {
   student: DemoStudent;
   isAbsent: boolean;
+  /** Chamada salva: as linhas param até "Refazer chamada". */
+  locked: boolean;
   onToggle: () => void;
 }) {
   const theme = useTheme();
@@ -217,6 +268,8 @@ function StudentRow({
       {...pressed}
       testID={`demo-student-${student.id}`}
       onPress={onToggle}
+      disabled={locked}
+      accessibilityState={{ disabled: locked }}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       onFocus={onFocus}

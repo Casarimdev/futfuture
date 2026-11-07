@@ -43,6 +43,12 @@ export const DEMO_ATTENDANCE = {
   live: 'AO VIVO',
   hint: 'Toque no aluno que faltou',
   save: 'Salvar chamada',
+  saved: 'Chamada salva',
+  redo: 'Refazer chamada',
+  allPresent: 'Todos presentes · sequências atualizadas',
+  /** Resumo depois de salvar: quem faltou e a mensagem pronta (dados fictícios). */
+  absentSummary: (names: string[]) =>
+    `${names.join(' e ')} ${names.length === 1 ? 'faltou' : 'faltaram'} · mensagem pronta para os pais`,
   tryIt: 'Experimente: toque nos alunos',
   initiallyAbsent: ['is'],
   students: [

@@ -112,26 +112,34 @@ export function HeroStage({ looping, tilt, wide, narrow }: HeroStageProps) {
       >
         <PixToast looping={looping} />
       </Animated.View>
-      <Float
-        paused={!looping}
-        delay={theme.motion.float / 3}
-        style={[
-          styles.streakSpot,
-          { bottom: theme.space[16] + theme.space[1] + theme.space[1] / 2 },
-          narrow ? { right: 0 } : { right: -theme.space[2] },
-        ]}
-      >
-        <Animated.View
-          style={{
-            transform: [
-              { translateX: shift(ry, PARALLAX * 1.6) },
-              { translateY: shift(rx, -PARALLAX) },
-            ],
-          }}
-        >
+      {narrow ? (
+        // No celular, o cartão vai para baixo do aparelho (por cima, cobria a última linha e o
+        // botão "Salvar chamada").
+        <View style={{ marginTop: theme.space[6], alignSelf: 'stretch', alignItems: 'center' }}>
           <StreakCard />
-        </Animated.View>
-      </Float>
+        </View>
+      ) : (
+        <Float
+          paused={!looping}
+          delay={theme.motion.float / 3}
+          style={[
+            styles.streakSpot,
+            { bottom: theme.space[16] + theme.space[1] + theme.space[1] / 2 },
+            { right: -theme.space[2] },
+          ]}
+        >
+          <Animated.View
+            style={{
+              transform: [
+                { translateX: shift(ry, PARALLAX * 1.6) },
+                { translateY: shift(rx, -PARALLAX) },
+              ],
+            }}
+          >
+            <StreakCard />
+          </Animated.View>
+        </Float>
+      )}
       <Text
         variant="caption"
         color="onFrameSubtle"
