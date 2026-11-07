@@ -91,6 +91,21 @@ describe('abertura na tela', () => {
     expect(screen.queryByTestId('opening')).toBeNull();
   });
 
+  it('sem quadros (aba em segundo plano), a abertura sai pelo relógio e não prende a página', async () => {
+    jest.useFakeTimers();
+    motionPrefs.reduced = false;
+    // Nenhum quadro: o Animated nunca anda.
+    jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(() => 0);
+    await renderWithTheme(<Opening loading={false} />);
+
+    expect(screen.getByTestId('opening')).toBeOnTheScreen();
+    await act(async () => {
+      jest.advanceTimersByTime(motion.opening + motion.reveal + 50);
+    });
+    expect(screen.queryByTestId('opening')).toBeNull();
+    jest.restoreAllMocks();
+  });
+
   it('um toque pula a abertura (com o app já carregado)', async () => {
     jest.useFakeTimers();
     motionPrefs.reduced = false;

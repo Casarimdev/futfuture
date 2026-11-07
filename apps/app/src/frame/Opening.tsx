@@ -71,9 +71,11 @@ export function Opening({ loading }: OpeningProps) {
   const [exit] = useState(() => new Animated.Value(1));
   const [timeDone, setTimeDone] = useState(variant === 'static');
   const [skipped, setSkipped] = useState(false);
+  // Segurança: sem quadros (aba aberta em segundo plano), o Animated não termina; o relógio sim.
+  const [forced, setForced] = useState(false);
   const [gone, setGone] = useState(false);
-  const finished = openingFinished(timeDone, skipped, loading);
-  const instantExit = variant === 'static' || skipped;
+  const finished = openingFinished(timeDone || forced, skipped, loading);
+  const instantExit = variant === 'static' || skipped || forced;
 
   useEffect(() => {
     markOpeningSeen();
@@ -87,8 +89,14 @@ export function Opening({ loading }: OpeningProps) {
     animation.start(({ finished: ended }) => {
       if (ended) setTimeDone(true);
     });
-    return () => animation.stop();
-  }, [time, timeline.total, variant]);
+    // Se a animação não andar (sem requestAnimationFrame), a abertura sai pelo relógio: nunca
+    // prende a página. No caminho normal ela já saiu antes disto.
+    const safety = setTimeout(() => setForced(true), timeline.total + theme.motion.reveal);
+    return () => {
+      animation.stop();
+      clearTimeout(safety);
+    };
+  }, [theme.motion.reveal, time, timeline.total, variant]);
 
   // Qualquer tecla pula (web).
   useEffect(() => {
