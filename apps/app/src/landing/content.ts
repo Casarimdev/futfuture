@@ -87,21 +87,39 @@ export const SPORTS = [
 export const PROBLEM = {
   eyebrow: 'O DIA A DIA DO DONO',
   title: 'Quem cuida da escolinha não deveria passar o mês cobrando no WhatsApp.',
+  /** Rótulo do verso dos cartões (a resposta do FUTFuture). */
+  answerLabel: 'COM O FUTFUTURE',
+  flipHint: 'Toque para ver a solução',
   items: [
     {
       tone: 'danger',
       title: 'Horas cobrando pai',
       text: 'Mensagem por mensagem, conferindo extrato e pedindo comprovante.',
+      answer: {
+        title: 'Cobrança no automático',
+        text: 'O pai recebe a cobrança e o lembrete no WhatsApp e paga no Pix. Você só acompanha.',
+        soon: true,
+      },
     },
     {
       tone: 'warning',
       title: 'Mensalidade que atrasa',
       text: 'O pai esquece, o mês vira, e o caixa da escolinha sente.',
+      answer: {
+        title: 'Lembrete antes de atrasar',
+        text: 'Aviso no WhatsApp antes do vencimento e no dia, para quem paga no Pix comum.',
+        soon: true,
+      },
     },
     {
       tone: 'brand',
       title: 'Aluno que some',
       text: 'Faltou duas, três semanas, e ninguém percebe até ele sair.',
+      answer: {
+        title: 'O sumido aparece no painel',
+        text: 'Faltou aos últimos treinos? Ele aparece no início, com a mensagem pronta para os pais.',
+        soon: false,
+      },
     },
   ],
 } as const;
@@ -181,9 +199,9 @@ export const FEATURES = {
     chartValue: '91%',
     /** Presença de segunda a sexta (fração); sábado ainda sem treino. Hoje é o dia em destaque. */
     bars: [0.8, 0.95, 0.7, 0.88, 0.6],
+    days: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'],
+    weekLabel: 'Semana',
     today: 1,
-    chartA11y:
-      'Presença da semana: 91%. Segunda 80%, terça 95%, quarta 70%, quinta 88%, sexta 60%.',
   },
   import: {
     title: 'Importe a planilha',
@@ -211,6 +229,9 @@ export const FEATURES = {
       { name: 'Noah Carvalho', classGroup: 'Sub-13' },
     ],
     action: 'Mandar mensagem aos pais',
+    hide: 'Fechar mensagem',
+    /** Responsável fictício do Gael, para a prévia da mensagem do produto. */
+    guardian: 'Marina Ferreira',
   },
   pix: {
     title: 'Pix Automático',
