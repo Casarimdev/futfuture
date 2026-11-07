@@ -85,7 +85,8 @@ export function AudienceTabs() {
               <AudienceTab
                 key={key}
                 tabKey={key}
-                label={AUDIENCE.tabs[key].label}
+                // No celular, o rótulo curto: as três abas cabem numa linha.
+                label={narrow ? AUDIENCE.tabs[key].shortLabel : AUDIENCE.tabs[key].label}
                 selected={key === selected}
                 refCallback={(node) => {
                   tabRefs.current[index] = node;

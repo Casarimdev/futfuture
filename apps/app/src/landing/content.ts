@@ -274,6 +274,7 @@ export const AUDIENCE = {
   tabs: {
     dono: {
       label: 'Dono da escolinha',
+      shortLabel: 'Dono',
       title: 'Para o dono: o mês inteiro numa tela',
       items: [
         'Alunos, turmas e responsáveis organizados, com irmãos ligados ao mesmo pai',
@@ -284,6 +285,7 @@ export const AUDIENCE = {
     },
     professor: {
       label: 'Professor',
+      shortLabel: 'Professor',
       title: 'Para o professor: a chamada em 30 segundos',
       items: [
         'Abre a turma do horário e todos já começam presentes',
@@ -294,6 +296,7 @@ export const AUDIENCE = {
     },
     pais: {
       label: 'Pais',
+      shortLabel: 'Pais',
       title: 'Para os pais: sem baixar aplicativo',
       items: [
         'Recebem a cobrança e o lembrete pelo WhatsApp (em breve)',
@@ -302,7 +305,10 @@ export const AUDIENCE = {
         'Veem a cor e o escudo da escolinha, não a nossa marca',
       ],
     },
-  } satisfies Record<AudienceKey, { label: string; title: string; items: string[] }>,
+  } satisfies Record<
+    AudienceKey,
+    { label: string; shortLabel: string; title: string; items: string[] }
+  >,
 };
 
 export const TRUST = {
