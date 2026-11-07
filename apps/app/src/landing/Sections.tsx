@@ -15,6 +15,7 @@ import { Logo } from '../frame/Logo';
 import { useTheme, type ColorName } from '../theme';
 import type { ContactAction } from './contact';
 import { FlipCard } from './FlipCard';
+import { TrustDemo } from './TrustDemo';
 import { CLOSING, FOOTER, PILOT, PROBLEM, TRUST } from './content';
 import {
   Eyebrow,
@@ -134,15 +135,18 @@ export function TrustSection() {
             {TRUST.title}
           </SectionTitle>
         </View>
-        <Grid
-          columns={wide ? 3 : 1}
-          gap={theme.space[6]}
-          items={TRUST.items.map((item) => {
-            const Icon = trustIcons[item.icon];
-            return {
-              key: item.title,
-              node: (
-                <View style={{ gap: theme.space[2] + theme.space[1] / 2 }}>
+        <View
+          style={{
+            flexDirection: wide ? 'row' : 'column',
+            alignItems: wide ? 'center' : 'stretch',
+            gap: theme.space[10],
+          }}
+        >
+          <View style={{ flex: wide ? 1 : undefined, gap: theme.space[6] }}>
+            {TRUST.items.map((item) => {
+              const Icon = trustIcons[item.icon];
+              return (
+                <View key={item.title} style={[styles.trustRow, { gap: theme.space[4] }]}>
                   <View
                     style={[
                       styles.center,
@@ -161,15 +165,20 @@ export function TrustSection() {
                       strokeWidth={theme.line.icon}
                     />
                   </View>
-                  <Heading level={3} variant="heading" color="onFrame">
-                    {item.title}
-                  </Heading>
-                  <Text color="onFrameMuted">{item.text}</Text>
+                  <View style={[styles.fill, { gap: theme.space[1] }]}>
+                    <Heading level={3} variant="heading" color="onFrame">
+                      {item.title}
+                    </Heading>
+                    <Text color="onFrameMuted">{item.text}</Text>
+                  </View>
                 </View>
-              ),
-            };
-          })}
-        />
+              );
+            })}
+          </View>
+          <View style={{ flex: wide ? 1 : undefined }}>
+            <TrustDemo />
+          </View>
+        </View>
       </Reveal>
     </Wrap>
   );
@@ -360,6 +369,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   closing: { overflow: 'hidden', alignItems: 'center' },
+  trustRow: { flexDirection: 'row', alignItems: 'flex-start' },
   halfway: { position: 'absolute', top: 0, bottom: 0 },
   centerText: { textAlign: 'center' },
   footer: {

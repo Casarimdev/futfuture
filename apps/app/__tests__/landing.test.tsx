@@ -232,6 +232,30 @@ describe('cartões interativos', () => {
   });
 });
 
+describe('confiança que demonstra', () => {
+  it('como professor, os dados do responsável somem', async () => {
+    onWeb();
+    await renderApp('/');
+    expect(await screen.findByText('Carla Lima')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Professor' }));
+    expect(screen.queryByText('Carla Lima')).toBeNull();
+    expect(screen.getAllByText('Oculto para o professor')).toHaveLength(2);
+  });
+
+  it('sem sinal a chamada fica no celular; com o sinal de volta, é enviada', async () => {
+    onWeb();
+    await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sem sinal' }));
+    expect(screen.getByTestId('trust-sync-offline')).toHaveTextContent(
+      'Chamada salva no celular · envia quando o sinal voltar',
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Com sinal' }));
+    expect(screen.getByTestId('trust-sync-sent')).toHaveTextContent('Chamada enviada');
+  });
+});
+
 describe('página dos pais', () => {
   it('as cores de clube são botões com nome e trocam a selecionada', async () => {
     onWeb();

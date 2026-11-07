@@ -327,6 +327,27 @@ export const TRUST = {
   ],
 } as const;
 
+/** Ficha de aluno da demonstração de confiança (dados fictícios; o telefone fica mascarado). */
+export const TRUST_DEMO = {
+  title: 'Ficha do aluno',
+  viewAs: 'Ver como',
+  roles: { owner: 'Dono', coach: 'Professor' },
+  student: { name: 'Arthur Lima', classGroup: 'Sub-9 manhã' },
+  fields: {
+    classGroup: 'Turma',
+    guardian: 'Responsável',
+    whatsapp: 'WhatsApp',
+  },
+  guardian: 'Carla Lima',
+  whatsapp: '•• ••••• 4567',
+  hidden: 'Oculto para o professor',
+  signal: 'Sinal no campo',
+  signalStates: { on: 'Com sinal', off: 'Sem sinal' },
+  savedOffline: 'Chamada salva no celular · envia quando o sinal voltar',
+  sent: 'Chamada enviada',
+  idle: 'Chamada de hoje feita',
+};
+
 export const PILOT = {
   eyebrow: 'PROGRAMA DE ESCOLINHAS FUNDADORAS',
   title: 'Seja uma das 10 primeiras escolinhas.',
