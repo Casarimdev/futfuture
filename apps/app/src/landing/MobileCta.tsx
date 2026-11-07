@@ -4,19 +4,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../components';
 import { useReducedMotion, useTheme } from '../theme';
 
+export interface Span {
+  top: number;
+  bottom: number;
+}
+
 /**
- * Pelo scroll: no celular, depois de passar o hero e antes de a seção do piloto aparecer.
- * `heroEnd` e `pilotTop` em coordenadas do conteúdo rolável.
+ * Pelo scroll: no celular, depois de passar o hero e fora dos blocos que já têm o botão (o
+ * programa de fundadoras e o apito final). Volta depois que esses blocos saem da tela.
+ * Posições em coordenadas do conteúdo rolável.
  */
 export function showMobileCta(
   narrow: boolean,
   scrollY: number,
   viewportHeight: number,
   heroEnd: number,
-  pilotTop: number | undefined,
+  blockers: Span[],
 ): boolean {
   if (!narrow || heroEnd <= 0 || scrollY < heroEnd) return false;
-  return pilotTop === undefined || scrollY + viewportHeight < pilotTop;
+  const bottom = scrollY + viewportHeight;
+  return !blockers.some((span) => bottom > span.top && scrollY < span.bottom);
 }
 
 /**

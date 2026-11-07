@@ -96,10 +96,12 @@ export function SectionTitle({
   children,
   size = 'lg',
   color = 'ink',
+  align,
 }: {
   children: ReactNode;
   size?: SectionTitleSize;
   color?: ColorName;
+  align?: 'center';
 }) {
   const { narrow } = useLandingLayout();
   return (
@@ -107,6 +109,7 @@ export function SectionTitle({
       level={2}
       variant={narrow ? 'landingSectionXs' : sectionTitleVariants[size]}
       color={color}
+      style={align ? { textAlign: align } : undefined}
     >
       {children}
     </Heading>
@@ -206,7 +209,9 @@ export function Grid({
 }
 
 /** Seção da landing: avisa a posição para o menu rolar até ela. */
-const SectionRegistry = createContext<(id: string, y: number) => void>(() => undefined);
+const SectionRegistry = createContext<(id: string, y: number, height: number) => void>(
+  () => undefined,
+);
 export const SectionRegistryProvider = SectionRegistry.Provider;
 
 export function Section({
@@ -228,7 +233,11 @@ export function Section({
       role={label ? 'region' : undefined}
       aria-label={label}
       style={style}
-      onLayout={id ? (event) => register(id, event.nativeEvent.layout.y) : undefined}
+      onLayout={
+        id
+          ? (event) => register(id, event.nativeEvent.layout.y, event.nativeEvent.layout.height)
+          : undefined
+      }
     >
       {children}
     </View>

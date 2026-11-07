@@ -6,7 +6,7 @@ import { landingSampleSchoolColor } from '../theme/devSamples';
 // Os nomes dos alunos e da escola são fictícios.
 
 export const SECTION_IDS = ['como', 'recursos', 'pais', 'perguntas'] as const;
-export type SectionId = (typeof SECTION_IDS)[number] | 'piloto';
+export type SectionId = (typeof SECTION_IDS)[number] | 'piloto' | 'fechamento';
 
 export const NAV_LINKS: { id: SectionId; label: string }[] = [
   { id: 'como', label: 'Como funciona' },
@@ -327,6 +327,13 @@ export const FAQ = {
       a: 'O piloto é gratuito por 2 meses. Antes de terminar, você vê o preço e decide se continua. Seus dados podem ser exportados em planilha a qualquer momento.',
     },
   ],
+};
+
+/** Fechamento depois do FAQ: o último convite, com o mesmo contato do programa de fundadoras. */
+export const CLOSING = {
+  eyebrow: 'APITO FINAL',
+  title: 'Pronto para tirar a escolinha do caderno?',
+  text: '2 meses grátis e implantação acompanhada para as 10 primeiras escolinhas.',
 };
 
 export const FOOTER = {

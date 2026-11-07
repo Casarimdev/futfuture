@@ -373,14 +373,22 @@ describe('regras de layout', () => {
     expect(screen.getByLabelText('Zero aplicativos para os pais instalarem')).toBeOnTheScreen();
   });
 
-  it('a barra "Quero ser piloto" do celular aparece depois do hero e some no piloto', () => {
-    // celular, hero até 900, piloto em 5000, tela de 800
-    expect(showMobileCta(true, 100, 800, 900, 5000)).toBe(false);
-    expect(showMobileCta(true, 1200, 800, 900, 5000)).toBe(true);
-    expect(showMobileCta(true, 4300, 800, 900, 5000)).toBe(false);
-    expect(showMobileCta(true, 6000, 800, 900, 5000)).toBe(false);
+  it('a barra "Quero ser piloto" do celular: depois do hero, fora do piloto e do apito final', () => {
+    // celular, hero até 900, tela de 800, piloto de 5000 a 5600, apito final de 7000 a 7500
+    const blockers = [
+      { top: 5000, bottom: 5600 },
+      { top: 7000, bottom: 7500 },
+    ];
+    expect(showMobileCta(true, 100, 800, 900, blockers)).toBe(false);
+    expect(showMobileCta(true, 1200, 800, 900, blockers)).toBe(true);
+    // o piloto entra na tela: some
+    expect(showMobileCta(true, 4300, 800, 900, blockers)).toBe(false);
+    // o piloto saiu (no FAQ): volta
+    expect(showMobileCta(true, 5700, 800, 900, blockers)).toBe(true);
+    // no apito final: some
+    expect(showMobileCta(true, 6800, 800, 900, blockers)).toBe(false);
     // computador: nunca
-    expect(showMobileCta(false, 1200, 800, 900, 5000)).toBe(false);
+    expect(showMobileCta(false, 1200, 800, 900, blockers)).toBe(false);
   });
 
   it('o menu marca a seção em que a pessoa está', () => {
