@@ -1,11 +1,13 @@
 import { Check } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Card, Text } from '../components';
+import { Text } from '../components';
 import { focusRing, useFocusVisible, useReducedMotion, useTheme, webTransition } from '../theme';
 import { AUDIENCE, type AudienceKey } from './content';
 import { Eyebrow, Heading, SectionTitle, Wrap, sectionSpace, useLandingLayout } from './layout';
 import { RevealGroup } from './motion';
+import { DEVICE } from './AttendanceDemo';
+import { CallScreen, DashboardScreen, DemoPhone, ParentsScreen, SwapScreen } from './DemoScreens';
 
 /** Próxima aba pelas setas (com volta nas pontas), Home e End, como pede o padrão de abas. */
 export function nextTab(current: number, key: string, count: number): number | null {
@@ -30,6 +32,7 @@ export function AudienceTabs() {
   const { wide, narrow } = useLandingLayout();
   const reducedMotion = useReducedMotion();
   const [selected, setSelected] = useState<AudienceKey>('dono');
+  const [minHeight, setMinHeight] = useState(0);
   const tabRefs = useRef<(ComponentRef<typeof View> | null)[]>([]);
   const [enter] = useState(() => new Animated.Value(1));
   const current = AUDIENCE.tabs[selected];
@@ -62,94 +65,105 @@ export function AudienceTabs() {
         gap: theme.space[10] + theme.space[2],
       }}
     >
-      <RevealGroup style={{ flex: wide ? 0.9 : undefined, gap: theme.space[5] }}>
-        <Eyebrow>{AUDIENCE.eyebrow}</Eyebrow>
-        <SectionTitle>{AUDIENCE.title}</SectionTitle>
-        <View
-          role="tablist"
-          aria-label={AUDIENCE.tabsLabel}
-          style={[styles.wrapRow, { gap: theme.space[2] + theme.space[1] / 2 }]}
-        >
-          {AUDIENCE.order.map((key, index) => (
-            <AudienceTab
-              key={key}
-              tabKey={key}
-              label={AUDIENCE.tabs[key].label}
-              selected={key === selected}
-              refCallback={(node) => {
-                tabRefs.current[index] = node;
-              }}
-              onPress={() => setSelected(key)}
-              onKey={(keyName) => {
-                const next = nextTab(index, keyName, AUDIENCE.order.length);
-                if (next === null) return false;
-                select(next);
-                return true;
-              }}
-            />
-          ))}
-        </View>
-      </RevealGroup>
-      <Card
-        hoverable={false}
-        style={{
-          flex: wide ? 1.1 : undefined,
-          borderRadius: theme.radius.xl,
-          padding: narrow ? theme.space[6] : theme.space[8],
-          gap: theme.space[4] + theme.space[1] / 2,
+      <View
+        // Trava a altura na maior já vista: trocar de aba não empurra o resto da página.
+        onLayout={(event) => {
+          const height = event.nativeEvent.layout.height;
+          setMinHeight((current) => Math.max(current, height));
         }}
+        style={{ flex: wide ? 1 : undefined, gap: theme.space[8], minHeight }}
       >
-        <Animated.View
-          nativeID={`painel-${selected}`}
-          role="tabpanel"
-          aria-labelledby={`aba-${selected}`}
-          testID="audience-panel"
-          style={{
-            gap: theme.space[4] + theme.space[1] / 2,
-            opacity: enter,
-            transform: [
-              {
-                translateY: enter.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [theme.space[2], 0],
-                }),
-              },
-            ],
-          }}
-        >
-          <Heading level={3} variant="landingTitleLg">
-            {current.title}
-          </Heading>
-          <View role="list" style={{ gap: theme.space[3] + theme.space[1] / 2 }}>
-            {current.items.map((item) => (
-              <View key={item} role="listitem" style={[styles.item, { gap: theme.space[3] }]}>
-                <View
-                  style={[
-                    styles.center,
-                    {
-                      marginTop: theme.space[1] - 1,
-                      width: theme.space[5] + theme.space[1] / 2,
-                      height: theme.space[5] + theme.space[1] / 2,
-                      borderRadius: theme.radius.pill,
-                      backgroundColor: theme.colors.brandTint,
-                    },
-                  ]}
-                >
-                  <Check
-                    aria-hidden
-                    color={theme.colors.brand}
-                    size={theme.space[3] + 1}
-                    strokeWidth={theme.line.icon + 1}
-                  />
-                </View>
-                <Text variant={narrow ? 'body' : 'landingLead'} style={styles.shrink}>
-                  {item}
-                </Text>
-              </View>
+        <RevealGroup style={{ gap: theme.space[5] }}>
+          <Eyebrow>{AUDIENCE.eyebrow}</Eyebrow>
+          <SectionTitle>{AUDIENCE.title}</SectionTitle>
+          <View
+            role="tablist"
+            aria-label={AUDIENCE.tabsLabel}
+            style={[styles.wrapRow, { gap: theme.space[2] + theme.space[1] / 2 }]}
+          >
+            {AUDIENCE.order.map((key, index) => (
+              <AudienceTab
+                key={key}
+                tabKey={key}
+                label={AUDIENCE.tabs[key].label}
+                selected={key === selected}
+                refCallback={(node) => {
+                  tabRefs.current[index] = node;
+                }}
+                onPress={() => setSelected(key)}
+                onKey={(keyName) => {
+                  const next = nextTab(index, keyName, AUDIENCE.order.length);
+                  if (next === null) return false;
+                  select(next);
+                  return true;
+                }}
+              />
             ))}
           </View>
-        </Animated.View>
-      </Card>
+        </RevealGroup>
+        <View>
+          <Animated.View
+            nativeID={`painel-${selected}`}
+            role="tabpanel"
+            aria-labelledby={`aba-${selected}`}
+            testID="audience-panel"
+            style={{
+              gap: theme.space[4] + theme.space[1] / 2,
+              opacity: enter,
+              transform: [
+                {
+                  translateY: enter.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [theme.space[2], 0],
+                  }),
+                },
+              ],
+            }}
+          >
+            <Heading level={3} variant="landingTitleLg">
+              {current.title}
+            </Heading>
+            <View role="list" style={{ gap: theme.space[3] + theme.space[1] / 2 }}>
+              {current.items.map((item) => (
+                <View key={item} role="listitem" style={[styles.item, { gap: theme.space[3] }]}>
+                  <View
+                    style={[
+                      styles.center,
+                      {
+                        marginTop: theme.space[1] / 2,
+                        width: theme.space[5] + theme.space[1] / 2,
+                        height: theme.space[5] + theme.space[1] / 2,
+                        borderRadius: theme.radius.pill,
+                        backgroundColor: theme.colors.brandTint,
+                      },
+                    ]}
+                  >
+                    <Check
+                      aria-hidden
+                      color={theme.colors.brand}
+                      size={theme.space[3]}
+                      strokeWidth={theme.line.icon + 1}
+                    />
+                  </View>
+                  <Text variant="body" style={styles.shrink}>
+                    {item}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </Animated.View>
+        </View>
+      </View>
+      {/* O celular mostra o que cada um vê: a tela muda com a aba. */}
+      <View style={[styles.center, { flex: wide ? 0.85 : undefined }]}>
+        <DemoPhone screenHeight={DEVICE.width * 1.6}>
+          <SwapScreen swapKey={selected} testID={`audience-screen-${selected}`}>
+            {selected === 'dono' ? <DashboardScreen /> : null}
+            {selected === 'professor' ? <CallScreen /> : null}
+            {selected === 'pais' ? <ParentsScreen /> : null}
+          </SwapScreen>
+        </DemoPhone>
+      </View>
     </Wrap>
   );
 }

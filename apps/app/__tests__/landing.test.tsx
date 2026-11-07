@@ -9,6 +9,7 @@ import { showMobileCta } from '../src/landing/MobileCta';
 import { countAt } from '../src/landing/Scoreboard';
 import { PilotCta } from '../src/landing/Sections';
 import { clearPendingHref } from '../src/lib/pendingHref';
+import { landingClubColors } from '../src/theme/devSamples';
 import { motionPrefs } from '../test/motionPrefs';
 import { renderApp } from '../test/renderApp';
 import { renderWithTheme } from '../test/renderWithTheme';
@@ -134,6 +135,30 @@ describe('abas e perguntas', () => {
     expect(screen.getByText('Para o professor: a chamada em 30 segundos')).toBeOnTheScreen();
     expect(screen.getByTestId('audience-tab-professor')).toBeSelected();
     expect(screen.getByTestId('audience-tab-dono')).not.toBeSelected();
+  });
+
+  it('cada aba troca a tela do celular ao lado', async () => {
+    onWeb();
+    await renderApp('/');
+    const hidden = { includeHiddenElements: true };
+    expect(await screen.findByTestId('audience-screen-dono', hidden)).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('audience-tab-professor'));
+    expect(screen.getByTestId('audience-screen-professor', hidden)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('audience-tab-pais'));
+    expect(screen.getByTestId('audience-screen-pais', hidden)).toBeOnTheScreen();
+  });
+
+  it('a cor de clube escolhida vale também na tela dos pais', async () => {
+    onWeb();
+    await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cor verde' }));
+    await fireEvent.press(screen.getByTestId('audience-tab-pais'));
+
+    const green = landingClubColors.find((club) => club.name === 'verde')?.color;
+    expect(
+      screen.getByTestId('parents-screen-header', { includeHiddenElements: true }),
+    ).toHaveStyle({ backgroundColor: green });
   });
 
   it('setas, Home e End andam entre as abas, com volta nas pontas', () => {

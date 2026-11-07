@@ -13,6 +13,7 @@ import { readContact } from '../lib/env';
 import { useReducedMotion, useTheme } from '../theme';
 import { AudienceTabs } from './AudienceTabs';
 import { contactAction } from './contact';
+import { DemoStateProvider } from './demoState';
 import { NAV_LINKS, SEO, type SectionId } from './content';
 import { Faq } from './Faq';
 import { FeaturesBento } from './Features';
@@ -121,41 +122,43 @@ export function Landing() {
           onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: !reducedMotion })}
           onSkip={() => mainRef.current?.focus()}
         />
-        <SectionRegistryProvider value={register}>
-          {/* tabIndex -1: recebe o foco do "Pular para o conteúdo" sem entrar no Tab. */}
-          <View
-            ref={mainRef}
-            role="main"
-            nativeID="conteudo"
-            tabIndex={-1}
-            style={styles.noOutline}
-          >
-            <View onLayout={(event) => (heroEnd.current = event.nativeEvent.layout.height)}>
-              <Hero onPrimary={() => scrollTo('piloto')} onSecondary={() => scrollTo('como')} />
+        <DemoStateProvider>
+          <SectionRegistryProvider value={register}>
+            {/* tabIndex -1: recebe o foco do "Pular para o conteúdo" sem entrar no Tab. */}
+            <View
+              ref={mainRef}
+              role="main"
+              nativeID="conteudo"
+              tabIndex={-1}
+              style={styles.noOutline}
+            >
+              <View onLayout={(event) => (heroEnd.current = event.nativeEvent.layout.height)}>
+                <Hero onPrimary={() => scrollTo('piloto')} onSecondary={() => scrollTo('como')} />
+              </View>
+              <SportsMarquee />
+              <ProblemSection />
+              <Section id="como">
+                <HowItWorks />
+              </Section>
+              <Section id="recursos">
+                <FeaturesBento />
+              </Section>
+              <Section id="pais">
+                <AudienceTabs />
+              </Section>
+              <TrustSection />
+              <Section id="piloto">
+                <PilotCta contact={contact} />
+              </Section>
+              <Section id="perguntas">
+                <Faq />
+              </Section>
+              <Section id="fechamento">
+                <ClosingCta contact={contact} />
+              </Section>
             </View>
-            <SportsMarquee />
-            <ProblemSection />
-            <Section id="como">
-              <HowItWorks />
-            </Section>
-            <Section id="recursos">
-              <FeaturesBento />
-            </Section>
-            <Section id="pais">
-              <AudienceTabs />
-            </Section>
-            <TrustSection />
-            <Section id="piloto">
-              <PilotCta contact={contact} />
-            </Section>
-            <Section id="perguntas">
-              <Faq />
-            </Section>
-            <Section id="fechamento">
-              <ClosingCta contact={contact} />
-            </Section>
-          </View>
-        </SectionRegistryProvider>
+          </SectionRegistryProvider>
+        </DemoStateProvider>
         <LandingFooter />
       </ScrollView>
       <MobileCta visible={ctaVisible} onPress={() => scrollTo('piloto')} />
