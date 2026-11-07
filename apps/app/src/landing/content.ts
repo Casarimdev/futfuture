@@ -261,6 +261,15 @@ export const AUDIENCE = {
   eyebrow: 'PARA TODO MUNDO DA ESCOLINHA',
   title: 'Cada um vê só o que precisa.',
   tabsLabel: 'Para quem',
+  /** Telas do celular de cada aba (dados fictícios, os mesmos do resto da página). */
+  screens: {
+    dashboardLabel: 'INÍCIO',
+    attendanceLabel: 'Presença da semana',
+    todayLabel: 'Treinos de hoje',
+    missingLabel: 'Sumiram dos treinos',
+    parentsLabel: 'PÁGINA DO RESPONSÁVEL',
+    child: 'Arthur Lima',
+  },
   order: ['dono', 'professor', 'pais'] as AudienceKey[],
   tabs: {
     dono: {

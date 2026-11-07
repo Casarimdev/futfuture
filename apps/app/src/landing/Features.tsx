@@ -30,6 +30,7 @@ import {
 } from '../theme';
 import { landingClubColors } from '../theme/devSamples';
 import { DEMO_SCHOOL, FEATURES } from './content';
+import { useDemoState } from './demoState';
 import { DEVICE } from './AttendanceDemo';
 import {
   Eyebrow,
@@ -579,7 +580,8 @@ function LitFlame() {
 function ParentsCard() {
   const theme = useTheme();
   const { parents } = FEATURES;
-  const [color, setColor] = useState<string>(DEMO_SCHOOL.color);
+  // A cor escolhida vale também na aba "Pais" (estado da demonstração).
+  const { clubColor: color, setClubColor: setColor } = useDemoState();
   return (
     <BentoCard row order={5}>
       <View style={[styles.fill, { gap: theme.space[3] }]}>
