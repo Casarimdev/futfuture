@@ -541,3 +541,23 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - `og:image` com endereço completo: falta o domínio (TODO no `index.html`).
 - Controle visível para pausar as animações em loop: hoje a faixa para com o mouse em cima e tudo para com "reduzir movimento". Um botão "Pausar animações" não está no desenho.
 - Abas e perguntas não ficam no endereço (não é preciso na landing).
+
+**Redesign premium (07/11/2026, pedido do Lucas, sobre a versão fiel no commit `4d41658`):**
+- **Correções:**
+  - Cabeçalho sólido em `frame` (o translúcido ficava cinza sobre o fundo claro).
+  - Fundo do hero com um campo inteiro em perspectiva (vista de arquibancada): as linhas se desenham ao abrir e uma luz lenta varre o gramado, só na web larga.
+- **Hero:**
+  - Tipografia com mais contraste (hero 68 px, seções 56 px).
+  - O celular inclina com o mouse e os cartões andam ao contrário (paralaxe), com sombra e brilho fino.
+  - Selo "AO VIVO" e o placar que dá um pulo ao mudar.
+  - Botão "Pausar animações".
+- **"Como funciona":** contado com a rolagem; o celular fica fixo e a tela muda a cada passo (criar escolinha, importar planilha, chamada). No celular, cada passo mostra a sua tela.
+- **Placar de estádio:** os números (30 s, 3 min, 0) contam ao aparecer.
+- **Mosaico:**
+  - No hover, as barras crescem, a planilha importa e o foguinho acende.
+  - Brilho que segue o cursor.
+  - 5 cores de clube que trocam a página dos pais em miniatura.
+- **Revelação escalonada:** seções e cartões aparecem em sequência.
+- **Barra no celular:** "Quero ser piloto" fixa embaixo, entre o hero e a seção do piloto.
+- **Regras de movimento:** nada em loop no celular nem em tela de toque; tudo parado com "reduzir movimento".
+- **Conferência:** Chrome (o Edge usa o mesmo motor). O Safari não foi testado (desenvolvimento no Windows); se o celular fixo falhar lá, a versão sem fixar já existe e serve de volta.
