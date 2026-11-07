@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from 'expo-router/testing-library';
 import { Animated, Linking, Platform } from 'react-native';
 import { nextTab } from '../src/landing/AudienceTabs';
-import { demoScore, studentLabel } from '../src/landing/AttendanceDemo';
+import { demoScore, savedSummary, studentLabel } from '../src/landing/AttendanceDemo';
 import { DEMO_ATTENDANCE } from '../src/landing/content';
 import { activeSection } from '../src/landing/Landing';
 import { packRows } from '../src/landing/layout';
@@ -90,6 +90,29 @@ describe('chamada do hero', () => {
     // Isaac começa faltando; um toque marca presente.
     await fireEvent.press(screen.getByTestId('demo-student-is'));
     expect(screen.getByTestId('demo-score')).toHaveAccessibleName('5 de 6 presentes');
+  });
+
+  it('salvar mostra o resumo das faltas; refazer volta ao começo', async () => {
+    onWeb();
+    await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Salvar chamada' }));
+
+    expect(screen.getByTestId('demo-saved-summary')).toHaveTextContent(
+      'Isaac Costa faltou · mensagem pronta para os pais',
+    );
+    expect(screen.getByTestId('demo-student-al')).toBeDisabled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Refazer chamada' }));
+    expect(screen.queryByTestId('demo-saved-summary')).toBeNull();
+    expect(screen.getByTestId('demo-student-al')).toBeEnabled();
+    expect(screen.getByTestId('demo-score')).toHaveAccessibleName('5 de 6 presentes');
+  });
+
+  it('resumo ao salvar: um, dois ou nenhum faltando', () => {
+    expect(savedSummary(new Set())).toBe('Todos presentes · sequências atualizadas');
+    expect(savedSummary(new Set(['is', 'tb']))).toBe(
+      'Isaac Costa e Theo Barbosa faltaram · mensagem pronta para os pais',
+    );
   });
 
   it('placar e rótulos (regra pura)', () => {
