@@ -561,3 +561,25 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - **Barra no celular:** "Quero ser piloto" fixa embaixo, entre o hero e a seção do piloto.
 - **Regras de movimento:** nada em loop no celular nem em tela de toque; tudo parado com "reduzir movimento".
 - **Conferência:** Chrome (o Edge usa o mesmo motor). O Safari não foi testado (desenvolvimento no Windows); se o celular fixo falhar lá, a versão sem fixar já existe e serve de volta.
+
+**Segunda rodada (07/11/2026), depois da crítica da Impeccable** (nota 23/32; arquivo local em `.impeccable/critique/`):
+- **Conversão:**
+  - `pnpm build:web` falha se a landing ficar sem contato (decisão do Lucas).
+  - "Salvar chamada" de verdade no hero, com resumo das faltas e "Refazer chamada".
+  - Faixa "Apito final" depois do FAQ.
+  - A barra do celular volta depois do piloto.
+  - Passos esmaecidos a 60%, por contraste.
+  - A abertura sai pelo relógio se a aba não desenhar quadros.
+- **Interações:**
+  - Cartões do problema que viram (problema e solução).
+  - Barras da presença tocáveis e prévia da mensagem real aos pais.
+  - Mosaico sem buraco.
+  - Abas que trocam a tela de um celular (painel do dono, chamada, página do pai).
+  - A cor de clube atravessa a página.
+  - Confiança com ficha de aluno ("ver como professor", "sem sinal").
+  - Arquibancada em volta do campo do hero, que faz a ola quando o visitante marca ou salva a chamada e acende no Pix (só web larga com mouse).
+- **Ficou de fora:**
+  - Termos e Privacidade continuam texto, como o Lucas decidiu.
+  - Vagas restantes do piloto, que dependem de número real vindo de configuração.
+  - No celular a página tem cerca de 14 mil px; vale avaliar depois um índice ou telas mais curtas no "Como funciona".
+  - Um teste da abertura estourou o tempo uma vez com a suíte inteira em paralelo e passou ao repetir; se voltar a acontecer, dividir o avanço do relógio em passos.
