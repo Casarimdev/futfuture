@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, Flame } from 'lucide-react-native';
-import { pickOnColor } from '@futfuture/shared';
+import { firstName, missingMessage, pickOnColor } from '@futfuture/shared';
 import {
   createContext,
   useContext,
@@ -19,7 +19,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 import { cardStyle } from '../components/Card';
-import { Money, Text } from '../components';
+import { Button, Money, Text } from '../components';
 import {
   SchoolThemeProvider,
   focusRing,
@@ -77,7 +77,8 @@ export function FeaturesBento() {
           { key: 'streak', node: <StreakCard /> },
           { key: 'missing', node: <MissingCard /> },
           { key: 'pix', node: <PixCard /> },
-          { key: 'parents', span: 2, node: <ParentsCard /> },
+          // Na linha toda (3 colunas no computador): sem buraco no fim do mosaico.
+          { key: 'parents', span: columns, node: <ParentsCard /> },
         ]}
       />
     </Wrap>
@@ -188,6 +189,11 @@ function SoonTag() {
 function DashboardCard() {
   const theme = useTheme();
   const { dashboard } = FEATURES;
+  // Dia escolhido nas barras (null = a semana toda).
+  const [day, setDay] = useState<number | null>(null);
+  const value =
+    day === null ? dashboard.chartValue : `${Math.round((dashboard.bars[day] ?? 0) * 100)}%`;
+  const label = day === null ? dashboard.weekLabel : dashboard.days[day];
   return (
     <BentoCard row order={0}>
       <View style={[styles.fill, { gap: theme.space[3] }]}>
@@ -197,9 +203,6 @@ function DashboardCard() {
         <Text color="inkMuted">{dashboard.text}</Text>
       </View>
       <View
-        accessible
-        role="img"
-        accessibilityLabel={dashboard.chartA11y}
         style={[
           styles.fill,
           {
@@ -213,18 +216,39 @@ function DashboardCard() {
         <Text variant="caption" bold color="inkMuted">
           {dashboard.chartLabel}
         </Text>
-        <Text variant="displayXl">{dashboard.chartValue}</Text>
-        <WeekBars />
+        <View style={[styles.row, { alignItems: 'baseline', gap: theme.space[2] }]}>
+          <Text
+            variant="displayXl"
+            testID="week-value"
+            accessibilityLiveRegion="polite"
+            aria-live="polite"
+          >
+            {value}
+          </Text>
+          <Text variant="label" color="inkMuted">
+            {label}
+          </Text>
+        </View>
+        <WeekBars
+          selected={day}
+          onSelect={(index) => setDay((d) => (d === index ? null : index))}
+        />
       </View>
     </BentoCard>
   );
 }
 
-function WeekBars() {
+function WeekBars({
+  selected,
+  onSelect,
+}: {
+  selected: number | null;
+  onSelect: (index: number) => void;
+}) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const revealed = useRevealed();
-  const { bars, today } = FEATURES.dashboard;
+  const { bars, today, days } = FEATURES.dashboard;
   const replay = useContext(CardReplay);
   const [grow] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
 
@@ -248,20 +272,35 @@ function WeekBars() {
 
   return (
     <View style={[styles.bars, { height: CHART_HEIGHT, gap: theme.space[2] }]}>
-      {bars.map((value, index) => (
-        <Animated.View
-          key={index}
-          style={{
-            flex: 1,
-            height: `${Math.round(value * 100)}%`,
-            // Cresce de baixo para cima só com transform (sem mexer no layout).
-            transformOrigin: 'bottom',
-            transform: [{ scaleY: grow }],
-            borderRadius: theme.radius.sm - theme.space[1] / 2,
-            backgroundColor: index === today ? theme.colors.brand : theme.colors.frameAccent,
-          }}
-        />
-      ))}
+      {bars.map((value, index) => {
+        const lit = selected === null ? index === today : index === selected;
+        const pct = Math.round(value * 100);
+        // `aria-pressed` é lido pelo react-native-web; não está nos tipos do RN.
+        const pressed = { 'aria-pressed': selected === index } as object;
+        return (
+          <Pressable
+            key={days[index]}
+            accessibilityRole="button"
+            accessibilityLabel={`${days[index]}: ${pct}% de presença`}
+            {...pressed}
+            onPress={() => onSelect(index)}
+            testID={`week-bar-${index}`}
+            style={styles.barSlot}
+          >
+            <Animated.View
+              style={{
+                height: `${pct}%`,
+                // Cresce de baixo para cima só com transform (sem mexer no layout).
+                transformOrigin: 'bottom',
+                transform: [{ scaleY: grow }],
+                borderRadius: theme.radius.sm - theme.space[1] / 2,
+                backgroundColor: lit ? theme.colors.brand : theme.colors.frameAccent,
+                ...webTransition('background-color', theme.motion.hover),
+              }}
+            />
+          </Pressable>
+        );
+      })}
       {/* Sábado: sem treino ainda. */}
       <View
         style={{
@@ -420,6 +459,8 @@ function StreakCard() {
 function MissingCard() {
   const theme = useTheme();
   const { missing } = FEATURES;
+  // Prévia da mensagem que o produto manda aos pais (missingMessage, a mesma do app).
+  const [open, setOpen] = useState(false);
   return (
     <BentoCard order={3}>
       <Heading level={3} variant="title">
@@ -433,23 +474,39 @@ function MissingCard() {
             <Text color="inkMuted">{student.classGroup}</Text>
           </View>
         ))}
-        {/* Ilustração do botão do painel: aqui não manda nada, então não é um botão. */}
-        <View
-          style={[
-            styles.center,
-            {
-              marginTop: theme.space[1] + theme.space[1] / 2,
-              minHeight: theme.size.touch,
-              borderRadius: theme.radius.md,
-              borderWidth: theme.line.border,
-              borderColor: theme.colors.borderStrong,
-            },
-          ]}
-        >
-          <Text variant="label" bold>
-            {missing.action}
-          </Text>
+        <View style={{ marginTop: theme.space[1] + theme.space[1] / 2 }}>
+          <Button
+            label={open ? missing.hide : missing.action}
+            variant="secondary"
+            onPress={() => setOpen((o) => !o)}
+            testID="missing-message-toggle"
+          />
         </View>
+        {open ? (
+          <View
+            testID="missing-message"
+            accessibilityLiveRegion="polite"
+            aria-live="polite"
+            style={{
+              padding: theme.space[3],
+              borderRadius: theme.radius.lg,
+              borderTopLeftRadius: theme.space[1],
+              backgroundColor: theme.colors.successTint,
+              gap: theme.space[1],
+            }}
+          >
+            <Text variant="micro" color="success">
+              {`Para ${firstName(missing.guardian)}, responsável pelo ${firstName(missing.students[0]?.name ?? '')}`}
+            </Text>
+            <Text variant="caption">
+              {missingMessage({
+                guardianName: missing.guardian,
+                schoolName: DEMO_SCHOOL.name,
+                studentName: missing.students[0]?.name ?? '',
+              })}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </BentoCard>
   );
@@ -722,6 +779,7 @@ const styles = StyleSheet.create({
   between: { justifyContent: 'space-between' },
   center: { alignItems: 'center', justifyContent: 'center' },
   bars: { flexDirection: 'row', alignItems: 'flex-end' },
+  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   shrink: { flexShrink: 1 },
   wrap: { flexWrap: 'wrap' },
   upper: { textTransform: 'uppercase' },

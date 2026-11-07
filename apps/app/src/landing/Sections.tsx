@@ -10,10 +10,11 @@ import {
 } from 'lucide-react-native';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Button, Card, Text } from '../components';
+import { Button, Text } from '../components';
 import { Logo } from '../frame/Logo';
 import { useTheme, type ColorName } from '../theme';
 import type { ContactAction } from './contact';
+import { FlipCard } from './FlipCard';
 import { CLOSING, FOOTER, PILOT, PROBLEM, TRUST } from './content';
 import {
   Eyebrow,
@@ -21,7 +22,6 @@ import {
   Heading,
   SectionTitle,
   Wrap,
-  cardPadding,
   sectionGap,
   sectionSpace,
   useLandingLayout,
@@ -96,22 +96,10 @@ export function ProblemSection() {
             key: item.title,
             node: (
               <Reveal delay={STAGGER * (index + 2)} style={styles.fill}>
-                <Card
-                  style={[
-                    styles.fill,
-                    {
-                      borderRadius: theme.radius.xl,
-                      padding: cardPadding(theme),
-                      gap: theme.space[3] + theme.space[1] / 2,
-                    },
-                  ]}
-                >
-                  <IconTile {...tone} size={theme.size.touch + theme.space[1]} />
-                  <Heading level={3} variant="title">
-                    {item.title}
-                  </Heading>
-                  <Text color="inkMuted">{item.text}</Text>
-                </Card>
+                <FlipCard
+                  problem={item}
+                  icon={<IconTile {...tone} size={theme.size.touch + theme.space[1]} />}
+                />
               </Reveal>
             ),
           };

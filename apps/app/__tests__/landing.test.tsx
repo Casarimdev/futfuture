@@ -164,6 +164,49 @@ describe('abas e perguntas', () => {
   });
 });
 
+describe('cartões interativos', () => {
+  it('o cartão do problema vira para a solução (e volta)', async () => {
+    onWeb();
+    await renderApp('/');
+    const card = await screen.findByRole('button', { name: 'Horas cobrando pai. Ver a solução' });
+
+    await fireEvent.press(card);
+    expect(
+      screen.getByRole('button', { name: 'Horas cobrando pai. Mostrando a solução' }),
+    ).toHaveProp('aria-pressed', true);
+    expect(screen.getByText('Cobrança no automático')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: /Horas cobrando pai/ }));
+    expect(screen.getByRole('button', { name: 'Horas cobrando pai. Ver a solução' })).toHaveProp(
+      'aria-pressed',
+      false,
+    );
+  });
+
+  it('tocar numa barra mostra a presença do dia; tocar de novo volta à semana', async () => {
+    onWeb();
+    await renderApp('/');
+    const tuesday = await screen.findByRole('button', { name: 'Terça: 95% de presença' });
+
+    await fireEvent.press(tuesday);
+    expect(screen.getByTestId('week-value')).toHaveTextContent('95%');
+    await fireEvent.press(tuesday);
+    expect(screen.getByTestId('week-value')).toHaveTextContent('91%');
+  });
+
+  it('"Mandar mensagem aos pais" mostra a mensagem que o produto manda', async () => {
+    onWeb();
+    await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mandar mensagem aos pais' }));
+
+    expect(screen.getByTestId('missing-message')).toHaveTextContent(
+      /Oi, Marina! Aqui é da Escolinha Craque. Sentimos falta de Gael/,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar mensagem' }));
+    expect(screen.queryByTestId('missing-message')).toBeNull();
+  });
+});
+
 describe('página dos pais', () => {
   it('as cores de clube são botões com nome e trocam a selecionada', async () => {
     onWeb();
