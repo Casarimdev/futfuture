@@ -11,6 +11,7 @@
     "lint": "node scripts/check-migrations.mjs && eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck && tsc -p supabase/tests",
+    "build:web": "node scripts/check-landing-contact.mjs && pnpm --filter @futfuture/app exec expo export --platform web",
     "db:migrate": "supabase db push --remote",
     "db:test": "dotenv -e .env -- vitest run --root supabase/tests --passWithNoTests",
     "supabase": "supabase"

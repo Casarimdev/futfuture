@@ -104,6 +104,7 @@ pnpm test             # todos os testes (Vitest em api e shared, jest-expo no ap
 pnpm lint             # ESLint + checagem do Prettier
 pnpm format           # aplica o Prettier (docs .md, design/tokens.json e as referências em docs/design/landing ficam de fora)
 pnpm typecheck        # checagem de tipos em todos os pacotes e em supabase/tests
+pnpm build:web        # publica a web (expo export); falha se a landing ficar sem contato (EXPO_PUBLIC_CONTACT_WHATSAPP ou _EMAIL)
 pnpm db:migrate       # aplica supabase/migrations no projeto de dev linkado (supabase db push --remote; sem Docker, não usamos o Supabase local). Pede a senha do banco: quem roda é o usuário
 pnpm supabase db push --remote --include-seed   # carrega o supabase/seed.sql (dados fictícios) no projeto de dev
 pnpm db:test          # testes de RLS em supabase/tests contra o projeto de dev (lê o .env; fora do CI)
