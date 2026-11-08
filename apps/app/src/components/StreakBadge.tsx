@@ -21,6 +21,7 @@ export function StreakBadge({ count }: { count: number }) {
       style={[styles.row, { gap: theme.space[1] }]}
     >
       <Flame
+        aria-hidden
         testID="streak-icon"
         color={theme.colors.streak}
         fill={theme.colors.streak}

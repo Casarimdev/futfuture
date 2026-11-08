@@ -6,7 +6,13 @@ export type TypographyVariant = keyof typeof typeScale;
 // Nome da fonte carregada pelo expo-font para cada família e peso de design/tokens.json.
 // O peso vai no nome da fonte, não em fontWeight: no Android, fontWeight com fonte própria cai na fonte do sistema.
 const fontFamilies = {
-  sans: { 400: 'Inter_400Regular', 600: 'Inter_600SemiBold', 700: 'Inter_700Bold' },
+  sans: {
+    400: 'Inter_400Regular',
+    500: 'Inter_500Medium',
+    600: 'Inter_600SemiBold',
+    700: 'Inter_700Bold',
+    800: 'Inter_800ExtraBold',
+  },
   display: { 700: 'BarlowCondensed_700Bold' },
 } as const;
 
@@ -26,7 +32,7 @@ export function fontFamilyFor(family: 'sans' | 'display', weight: number): strin
 export const DISPLAY_MAX_FONT_SCALE = 1.3;
 
 export interface TypographyStyle {
-  style: Pick<TextStyle, 'fontFamily' | 'fontSize' | 'lineHeight'>;
+  style: Pick<TextStyle, 'fontFamily' | 'fontSize' | 'lineHeight' | 'letterSpacing'>;
   maxFontSizeMultiplier?: number;
 }
 
@@ -38,6 +44,7 @@ export const typography = Object.fromEntries(
         fontFamily: fontFamilyFor(t.family, t.fontWeight),
         fontSize: t.fontSize,
         lineHeight: t.lineHeight,
+        ...('letterSpacing' in t ? { letterSpacing: t.letterSpacing } : {}),
       },
       ...(t.family === 'display' ? { maxFontSizeMultiplier: DISPLAY_MAX_FONT_SCALE } : {}),
     },

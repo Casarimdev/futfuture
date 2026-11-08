@@ -15,6 +15,12 @@ const px = (value) => {
   if (!match) throw new Error(`Valor sem px em design/tokens.json: ${value}`);
   return Number(match[1]);
 };
+// "-1.5px" → -1.5 (espaçamento entre letras pode ser negativo)
+const signedPx = (value) => {
+  const match = /^(-?\d+(?:\.\d+)?)px$/.exec(value);
+  if (!match) throw new Error(`Valor sem px em design/tokens.json: ${value}`);
+  return Number(match[1]);
+};
 // "space-4" → 4, "radius-md" → "md", "size-touch" → "touch"
 const suffix = (name, prefix) => {
   const rest = name.slice(prefix.length + 1);
@@ -48,6 +54,7 @@ const typeScale = Object.fromEntries(
         fontSize: px(s.fontSize),
         lineHeight: px(s.lineHeight),
         fontWeight: s.fontWeight,
+        ...(s.letterSpacing ? { letterSpacing: signedPx(s.letterSpacing) } : {}),
       },
     ]),
   ),

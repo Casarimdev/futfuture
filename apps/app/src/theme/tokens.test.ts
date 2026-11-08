@@ -49,6 +49,9 @@ describe('tema x design/tokens.json', () => {
             fontSize: px(s.fontSize),
             lineHeight: px(s.lineHeight),
             fontWeight: s.fontWeight,
+            ...('letterSpacing' in s && s.letterSpacing
+              ? { letterSpacing: Number(s.letterSpacing.replace(/px$/, '')) }
+              : {}),
           },
         ]),
       ),
@@ -64,6 +67,11 @@ describe('contraste da moldura (direção A)', () => {
     ['onFrameMuted', 'frame'],
     ['frameAccent', 'frame'],
     ['onBrand', 'brandBright'],
+    ['onFrameSubtle', 'frame'],
+    ['frameStreak', 'frame'],
+    ['streakDeep', 'streakTint'],
+    ['streakText', 'streakTint'],
+    ['onFrame', 'deviceBezel'],
   ] as const)('%s sobre %s tem 4,5:1 ou mais', (fg, bg) => {
     expect(contrastRatio(colors.light[fg], colors.light[bg])).toBeGreaterThanOrEqual(4.5);
   });

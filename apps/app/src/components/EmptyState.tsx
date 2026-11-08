@@ -21,6 +21,7 @@ export function EmptyState({ Icon, message, children, testID = 'empty-state' }: 
       <View
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
+        aria-hidden
         style={[
           styles.icon,
           {

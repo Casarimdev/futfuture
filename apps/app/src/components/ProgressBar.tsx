@@ -53,6 +53,7 @@ export function ProgressBar({ value, tone = 'brand', testID }: ProgressBarProps)
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      aria-hidden
       style={{
         height: theme.space[2],
         borderRadius: theme.radius.pill,

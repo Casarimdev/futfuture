@@ -514,3 +514,72 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - **Ferramentas obrigatórias:** seguir `docs/ferramentas-design.md` (Taste Skill, Web Design Guidelines, Awesome Design, Image to Code), conferindo antes se estão disponíveis.
 
 **Pronto quando:** sem login, a web abre na landing; com login, no início; no app instalado, direto no "Entrar". A página bate com as imagens de referência em 1440 e 390 px, sem rolagem horizontal; a chamada do hero, as abas e as perguntas funcionam com mouse, toque e teclado; "reduzir movimento" desliga as animações; a revisão da Web Design Guidelines foi feita e registrada no PR.
+
+**Feita (06/11/2026), conferida em 1440 e 390 px no navegador:**
+- **Landing (`src/landing/`):** em `/`, só na web e sem login; logado, a regra continua a de antes; no app instalado, vai direto para "Entrar". Segue as seções e os textos de `landing.dc.html`.
+- **Comportamentos da landing:**
+  - Chamada do hero: um toque muda o placar, o selo e o rótulo lido.
+  - Abas: setas, Home e End.
+  - Perguntas frequentes: uma aberta de cada vez.
+  - Menu: marca a seção atual; os links são `<a href>` de verdade e rolam até a seção, descontando o cabeçalho.
+  - "Pular para o conteúdo" é o primeiro item do Tab.
+- **Abertura (`src/frame/Opening.tsx`):** camada no layout raiz que roda junto com o carregamento. Completa (~3 s) na primeira abertura da sessão (`sessionStorage` na web; no app, toda abertura a frio). Curta (~1,2 s) nas seguintes. Parada com "reduzir movimento". Toque, clique ou tecla pulam.
+- **Tokens novos:** grupo Landing em `design/tokens.json`, registrado em `docs/design-direcao-a.md`. Inter 500 e 800 vêm do pacote já instalado.
+- **`Button`:** ganhou `size="large"`, `IconEnd`, a variante `onBrand`, `accessibilityRole="link"` e `href`/`hrefAttrs`. O `Logo` ganhou `heading={false}`.
+- **Contato:** `EXPO_PUBLIC_CONTACT_WHATSAPP` e `EXPO_PUBLIC_CONTACT_EMAIL`. Com WhatsApp, "Chamar no WhatsApp"; sem ele, "Quero ser piloto" por e-mail (decisão do Lucas); sem os dois, o botão some.
+- **SEO:** `apps/app/public/index.html` (molde do output single) com título, descrição, Open Graph e o fundo do frame. `public/og-image.png` tem 1200 × 630.
+- **Revisão da Web Design Guidelines, o que mudou:**
+  - Links falsos (`div`) viraram `<a href>`.
+  - Skip link.
+  - `aria-hidden` na web onde o app já escondia do leitor de tela: o `accessibilityElementsHidden` não chega ao react-native-web 0.21, e isso valia para o app inteiro (campo, selos, barras, avatares).
+  - Ícones decorativos com `aria-hidden`.
+  - Barras do painel animadas com `transform`.
+- **Conferência de fidelidade:** posições das seções contra `landing-estatica.html`. Hero a 8 px da referência; página 2,5% mais alta, porque os cartões usam o `body` de 16 px e o desenho usa 15 px.
+
+**Ficou de fora:**
+- Páginas de Termos e Privacidade (no rodapé, sem link, decisão do Lucas).
+- `og:image` com endereço completo: falta o domínio (TODO no `index.html`).
+- Controle visível para pausar as animações em loop: hoje a faixa para com o mouse em cima e tudo para com "reduzir movimento". Um botão "Pausar animações" não está no desenho.
+- Abas e perguntas não ficam no endereço (não é preciso na landing).
+
+**Redesign premium (07/11/2026, pedido do Lucas, sobre a versão fiel no commit `4d41658`):**
+- **Correções:**
+  - Cabeçalho sólido em `frame` (o translúcido ficava cinza sobre o fundo claro).
+  - Fundo do hero com um campo inteiro em perspectiva (vista de arquibancada): as linhas se desenham ao abrir e uma luz lenta varre o gramado, só na web larga.
+- **Hero:**
+  - Tipografia com mais contraste (hero 68 px, seções 56 px).
+  - O celular inclina com o mouse e os cartões andam ao contrário (paralaxe), com sombra e brilho fino.
+  - Selo "AO VIVO" e o placar que dá um pulo ao mudar.
+  - Botão "Pausar animações".
+- **"Como funciona":** contado com a rolagem; o celular fica fixo e a tela muda a cada passo (criar escolinha, importar planilha, chamada). No celular, cada passo mostra a sua tela.
+- **Placar de estádio:** os números (30 s, 3 min, 0) contam ao aparecer.
+- **Mosaico:**
+  - No hover, as barras crescem, a planilha importa e o foguinho acende.
+  - Brilho que segue o cursor.
+  - 5 cores de clube que trocam a página dos pais em miniatura.
+- **Revelação escalonada:** seções e cartões aparecem em sequência.
+- **Barra no celular:** "Quero ser piloto" fixa embaixo, entre o hero e a seção do piloto.
+- **Regras de movimento:** nada em loop no celular nem em tela de toque; tudo parado com "reduzir movimento".
+- **Conferência:** Chrome (o Edge usa o mesmo motor). O Safari não foi testado (desenvolvimento no Windows); se o celular fixo falhar lá, a versão sem fixar já existe e serve de volta.
+
+**Segunda rodada (07/11/2026), depois da crítica da Impeccable** (nota 23/32; arquivo local em `.impeccable/critique/`):
+- **Conversão:**
+  - `pnpm build:web` falha se a landing ficar sem contato (decisão do Lucas).
+  - "Salvar chamada" de verdade no hero, com resumo das faltas e "Refazer chamada".
+  - Faixa "Apito final" depois do FAQ.
+  - A barra do celular volta depois do piloto.
+  - Passos esmaecidos a 60%, por contraste.
+  - A abertura sai pelo relógio se a aba não desenhar quadros.
+- **Interações:**
+  - Cartões do problema que viram (problema e solução).
+  - Barras da presença tocáveis e prévia da mensagem real aos pais.
+  - Mosaico sem buraco.
+  - Abas que trocam a tela de um celular (painel do dono, chamada, página do pai).
+  - A cor de clube atravessa a página.
+  - Confiança com ficha de aluno ("ver como professor", "sem sinal").
+  - Arquibancada em volta do campo do hero, que faz a ola quando o visitante marca ou salva a chamada e acende no Pix (só web larga com mouse).
+- **Ficou de fora:**
+  - Termos e Privacidade continuam texto, como o Lucas decidiu.
+  - Vagas restantes do piloto, que dependem de número real vindo de configuração.
+  - No celular a página tem cerca de 14 mil px; vale avaliar depois um índice ou telas mais curtas no "Como funciona".
+  - Um teste da abertura estourou o tempo uma vez com a suíte inteira em paralelo e passou ao repetir; se voltar a acontecer, dividir o avanço do relógio em passos.

@@ -34,6 +34,19 @@ export const colors = {
     framePattern: 'rgba(96,165,250,.14)',
     brandBright: '#2563EB',
     brandRing: 'rgba(96,165,250,.35)',
+    streakTint: '#FFF7ED',
+    streakDeep: '#9A3412',
+    frameStreak: '#FDBA74',
+    onFrameSubtle: '#94A3B8',
+    frameDivider: 'rgba(255,255,255,.08)',
+    frameAccentTint: 'rgba(147,197,253,.14)',
+    frameAccentLine: 'rgba(147,197,253,.28)',
+    frameGlow: 'rgba(37,99,235,.22)',
+    deviceBezel: '#1E293B',
+    pitchLine: 'rgba(96,165,250,.22)',
+    pitchStripe: 'rgba(255,255,255,.02)',
+    frameSweep: 'rgba(147,197,253,.12)',
+    cardSpotlight: 'rgba(37,99,235,.08)',
   },
   dark: {
     brand: '#60A5FA',
@@ -67,6 +80,19 @@ export const colors = {
     framePattern: 'rgba(96,165,250,.14)',
     brandBright: '#2563EB',
     brandRing: 'rgba(96,165,250,.35)',
+    streakTint: '#431407',
+    streakDeep: '#FDBA74',
+    frameStreak: '#FDBA74',
+    onFrameSubtle: '#94A3B8',
+    frameDivider: 'rgba(255,255,255,.08)',
+    frameAccentTint: 'rgba(147,197,253,.14)',
+    frameAccentLine: 'rgba(147,197,253,.28)',
+    frameGlow: 'rgba(37,99,235,.22)',
+    deviceBezel: '#1E293B',
+    pitchLine: 'rgba(96,165,250,.22)',
+    pitchStripe: 'rgba(255,255,255,.02)',
+    frameSweep: 'rgba(147,197,253,.12)',
+    cardSpotlight: 'rgba(96,165,250,.10)',
   },
 } as const;
 
@@ -82,7 +108,7 @@ export const space = {
   '16': 64,
 } as const;
 
-export const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
+export const radius = { sm: 8, md: 12, lg: 16, pill: 999, xl: 20, xxl: 28 } as const;
 
 export const size = {
   touch: 44,
@@ -94,6 +120,9 @@ export const size = {
   popover: 320,
   sidebar: 248,
   wideMin: 768,
+  landingMax: 1200,
+  landingWide: 960,
+  landingNarrow: 640,
 } as const;
 
 export const shadow = {
@@ -102,6 +131,11 @@ export const shadow = {
   buttonBrand: '0 8px 24px rgba(37,99,235,.45)',
   sheet: '0 -8px 24px rgba(15,23,42,.08)',
   popover: '0 2px 6px rgba(15,23,42,.10), 0 24px 48px rgba(15,23,42,.24)',
+  device: '0 30px 80px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.08)',
+  brandBlock: '0 30px 60px rgba(29,78,216,.35)',
+  badgeGlow: '0 18px 50px rgba(37,99,235,.55)',
+  float:
+    'inset 0 1px 0 rgba(255,255,255,.9), 0 2px 6px rgba(15,23,42,.12), 0 28px 56px rgba(2,6,23,.45)',
 } as const;
 
 /** Durações em milissegundos. */
@@ -113,6 +147,14 @@ export const motion = {
   progress: 1000,
   pulse: 1600,
   fieldLines: 40000,
+  marquee: 28000,
+  float: 6000,
+  toast: 9000,
+  reveal: 1000,
+  opening: 3000,
+  openingShort: 1200,
+  pitchDraw: 1600,
+  sweep: 14000,
 } as const;
 
 export const typeScale = {
@@ -127,4 +169,76 @@ export const typeScale = {
   label: { family: 'sans', fontSize: 14, lineHeight: 20, fontWeight: 600 },
   caption: { family: 'sans', fontSize: 13, lineHeight: 18, fontWeight: 400 },
   micro: { family: 'sans', fontSize: 12, lineHeight: 16, fontWeight: 600 },
+  landingHero: {
+    family: 'sans',
+    fontSize: 68,
+    lineHeight: 68,
+    fontWeight: 800,
+    letterSpacing: -2.5,
+  },
+  landingHeroSm: {
+    family: 'sans',
+    fontSize: 44,
+    lineHeight: 46,
+    fontWeight: 800,
+    letterSpacing: -1.5,
+  },
+  landingSection: {
+    family: 'sans',
+    fontSize: 56,
+    lineHeight: 58,
+    fontWeight: 800,
+    letterSpacing: -2,
+  },
+  landingSectionMd: {
+    family: 'sans',
+    fontSize: 48,
+    lineHeight: 52,
+    fontWeight: 800,
+    letterSpacing: -1.5,
+  },
+  landingSectionSm: {
+    family: 'sans',
+    fontSize: 44,
+    lineHeight: 48,
+    fontWeight: 800,
+    letterSpacing: -1.5,
+  },
+  landingSectionXs: {
+    family: 'sans',
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: 800,
+    letterSpacing: -1,
+  },
+  landingTitleLg: { family: 'sans', fontSize: 26, lineHeight: 32, fontWeight: 800 },
+  landingLead: { family: 'sans', fontSize: 19, lineHeight: 30, fontWeight: 400 },
+  landingNav: { family: 'sans', fontSize: 15, lineHeight: 20, fontWeight: 500 },
+  landingEyebrow: {
+    family: 'sans',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: 700,
+    letterSpacing: 1.6,
+  },
+  openingTag: { family: 'sans', fontSize: 20, lineHeight: 28, fontWeight: 600 },
+  displayStep: { family: 'display', fontSize: 72, lineHeight: 64, fontWeight: 700 },
+  displayFact: { family: 'display', fontSize: 64, lineHeight: 60, fontWeight: 700 },
+  displayMarquee: {
+    family: 'display',
+    fontSize: 22,
+    lineHeight: 26,
+    fontWeight: 700,
+    letterSpacing: 1,
+  },
+  displayOpening: {
+    family: 'display',
+    fontSize: 54,
+    lineHeight: 54,
+    fontWeight: 700,
+    letterSpacing: 0.5,
+  },
+  displayOpeningBadge: { family: 'display', fontSize: 64, lineHeight: 64, fontWeight: 700 },
+  displayScoreboard: { family: 'display', fontSize: 120, lineHeight: 104, fontWeight: 700 },
+  displayScoreboardSm: { family: 'display', fontSize: 72, lineHeight: 66, fontWeight: 700 },
 } as const;

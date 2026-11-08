@@ -22,7 +22,7 @@ export { SelectableChip } from './SelectableChip';
 export { Skeleton } from './Skeleton';
 export { StatusChip, type InvoiceStatus } from './StatusChip';
 export { StreakBadge } from './StreakBadge';
-export { Tag, type TagTone } from './Tag';
+export { PulseDot, Tag, type TagTone } from './Tag';
 export { TabBar, TAB_BAR_MAX_ITEMS, type TabBarItem } from './TabBar';
 export { Text, type TextProps } from './Text';
 export { TextField } from './TextField';

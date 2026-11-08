@@ -1,10 +1,13 @@
 import { Redirect, type Href } from 'expo-router';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import { useAuth } from '../auth/AuthProvider';
+import { Landing } from '../landing/Landing';
 import { clearPendingHref, getPendingHref } from '../lib/pendingHref';
 
 /**
  * Porta de entrada ("/"): manda cada um para a sua tela. Fora dos guardas de propósito.
+ * Sem sessão: na web, a landing pública (tarefa 29); no app instalado, direto no "Entrar".
  * Se a pessoa pediu uma tela (link direto, recarregar), volta para ela quando tiver acesso.
  */
 export default function EntryRoute() {
@@ -23,7 +26,7 @@ export default function EntryRoute() {
     return null;
   }
   if (!session) {
-    return <Redirect href="/entrar" />;
+    return Platform.OS === 'web' ? <Landing /> : <Redirect href="/entrar" />;
   }
   if (!hasSchool) {
     return <Redirect href="/onboarding" />;
