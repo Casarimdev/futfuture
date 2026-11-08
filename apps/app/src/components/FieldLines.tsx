@@ -58,6 +58,7 @@ export function FieldLines({ animate = false }: FieldLinesProps) {
       pointerEvents="none"
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      aria-hidden
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[StyleSheet.absoluteFill, styles.clip]}
     >

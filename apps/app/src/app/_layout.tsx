@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useEffect } from 'react';
 import { AuthProvider, useAuth } from '../auth/AuthProvider';
 import { SchoolCheckError } from '../auth/SchoolCheckError';
+import { Opening } from '../frame/Opening';
 import { ThemeProvider, useTheme } from '../theme';
 import { fontAssets } from '../theme/fontAssets';
 import { clearPendingHref, setPendingHref } from '../lib/pendingHref';
@@ -20,9 +21,16 @@ export default function RootLayout() {
     <ThemeProvider>
       <AuthProvider>
         <RootNavigator />
+        <OpeningGate />
       </AuthProvider>
     </ThemeProvider>
   );
+}
+
+/** Abertura animada por cima de tudo, enquanto o app carrega a sessão e a escola (tarefa 29). */
+function OpeningGate() {
+  const { initializing, session, schoolPending } = useAuth();
+  return <Opening loading={initializing || (session !== null && schoolPending)} />;
 }
 
 /**

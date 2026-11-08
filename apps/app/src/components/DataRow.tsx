@@ -139,6 +139,7 @@ export function DataHeader({ columns }: { columns: readonly DataColumn[] }) {
       // As linhas já dizem tudo no rótulo delas; o cabeçalho é visual.
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      aria-hidden
       style={[
         styles.row,
         {

@@ -18,6 +18,7 @@ export function Avatar({ name, tone = 'tint' }: AvatarProps) {
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      aria-hidden
       style={[
         styles.avatar,
         {

@@ -59,13 +59,14 @@ export function Tag({ label, tone = 'neutral', Icon, testID }: TagProps) {
 }
 
 /** Ponto laranja de "acontecendo agora": pulsa em 1,6 s; com "reduzir movimento", fica parado. */
-function PulseDot() {
+/** `still`: ponto parado (ex.: landing no celular, para não ter loop num Android simples). */
+export function PulseDot({ still = false }: { still?: boolean } = {}) {
   const theme = useTheme();
   const reducedMotion = useReducedMotion();
   const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
-    if (reducedMotion) {
+    if (reducedMotion || still) {
       opacity.setValue(1);
       return;
     }
@@ -79,7 +80,7 @@ function PulseDot() {
     );
     loop.start();
     return () => loop.stop();
-  }, [opacity, reducedMotion, theme.motion.pulse]);
+  }, [opacity, reducedMotion, still, theme.motion.pulse]);
 
   const size = theme.space[2];
   return (
@@ -87,6 +88,7 @@ function PulseDot() {
       testID="pulse-dot"
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
+      aria-hidden
       style={{
         width: size,
         height: size,

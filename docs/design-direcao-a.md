@@ -64,6 +64,46 @@ No React Native, sombra no Android vira `elevation`; usar `boxShadow` (suportado
 
 Com "reduzir movimento" ligado no sistema: sem loops, sem deslocamento no hover; só troca de cor.
 
+## Tokens da landing e da abertura (tarefa 29)
+
+Acrescentados em 06/11/2026 para a landing pública (`docs/design/landing/`), com o OK do Lucas. Valem para a landing e a abertura. Antes de usar em outra tela, pergunte.
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `streak-tint` | `#FFF7ED` | Fundo do destaque da sequência (foguinho e número) |
+| `streak-deep` | `#9A3412` | Legenda dentro do destaque da sequência |
+| `frame-streak` | `#FDBA74` | Ícone do cone na abertura, sobre `frame` |
+| `on-frame-subtle` | `#94A3B8` | Legenda curta e o "/6" do placar sobre `frame` (13 px ou mais) |
+| `pitch-line` / `pitch-stripe` | `rgba(96,165,250,.22)` / `rgba(255,255,255,.02)` | Linhas e faixas do gramado do campo do hero |
+| `frame-sweep` | `rgba(147,197,253,.12)` | Centro da luz que varre o gramado do hero |
+| `card-spotlight` | `rgba(37,99,235,.08)` | Brilho que segue o cursor nos cartões do mosaico (só web com mouse) |
+| `frame-divider` | `rgba(255,255,255,.08)` | Linha fina entre cabeçalho, hero e faixa |
+| `frame-accent-tint` / `frame-accent-line` | `rgba(147,197,253,.14)` / `.28` | Fundo e borda dos ícones sobre `frame` |
+| `frame-glow` | `rgba(37,99,235,.22)` | Brilho em volta do selo na abertura |
+| `device-bezel` | `#1E293B` | Moldura do celular de demonstração |
+| `landing-hero` / `landing-hero-sm` | Inter 800, 68/68 (letras −2,5 px) e 44/46 (−1,5 px) | Título do hero (computador / celular) |
+| `landing-section`, `-md`, `-sm`, `-xs` | Inter 800, 56/58 (−2 px), 48/52, 44/48 (−1,5 px), 34/38 (−1 px) | Títulos de seção; `-xs` em todas no celular |
+| `landing-title-lg` | Inter 800, 26/32 | Título do painel das abas e dos cartões largos |
+| `landing-lead` | Inter 400, 19/30 | Texto de apoio do hero |
+| `landing-nav` | Inter 500, 15/20 | Links do cabeçalho e do rodapé |
+| `landing-eyebrow` | Inter 700, 13/18, letras 1,6 px | Rótulo em maiúsculas acima do título da seção (contraste com o título apertado) |
+| `display-scoreboard` / `-sm` | Barlow 700, 120/104 e 72/66 | Números do placar de estádio (computador / celular) |
+| `opening-tag` | Inter 600, 20/28 | "Sua escolinha em boas mãos." na abertura |
+| `display-step` / `display-fact` | Barlow 700, 72/64 e 64/60 | Números dos passos e dos fatos |
+| `display-marquee` | Barlow 700, 22/26, letras 1 px | Faixa de modalidades |
+| `display-opening` / `display-opening-badge` | Barlow 700, 54 e 64 | Nome e selo "10" na abertura |
+| `radius-xl` / `radius-xxl` | 20 / 28 | Cartões da landing / blocos grandes |
+| `shadow-device`, `shadow-brand-block`, `shadow-badge-glow` | ver `design/tokens.json` | Celular do hero, bloco azul, selo da abertura |
+| `shadow-float` | brilho fino em cima + sombra em camadas | Cartões que flutuam sobre o hero (Pix, sequência) |
+| `motion-marquee`, `-float`, `-toast`, `-reveal` | 28 s, 6 s, 9 s, 1 s | Faixa, flutuação, aviso do Pix, entrada das seções |
+| `motion-opening` / `motion-opening-short` | 3 s / 1,2 s | Abertura completa / curta |
+| `motion-pitch-draw` / `motion-sweep` | 1,6 s / 14 s | Linhas do campo do hero se desenhando / luz no gramado (só web larga) |
+| `size-landing-max`, `-wide`, `-narrow` | 1200 / 960 / 640 | Largura máxima e cortes da landing |
+
+O cabeçalho da landing é sólido em `frame` em qualquer ponto da rolagem (o translúcido virava cinza sobre o conteúdo claro).
+
+Fontes: a landing carrega também Inter 500 e 800 (mesmo pacote `@expo-google-fonts/inter`).
+
 ## Layout
 
 **Web (tela larga):**

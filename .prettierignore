@@ -13,3 +13,6 @@ design/tokens.json
 
 # referências do desenho (exportadas do canvas): guardar como vieram
 docs/design/landing/
+
+# artefatos locais da skill Impeccable (crítica, cache do detector): fora do Git e do Prettier
+.impeccable/
