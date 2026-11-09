@@ -7,6 +7,7 @@ import {
   adminGetClassGroup,
   adminGetEnrollments,
   adminGetGuardian,
+  adminGetPersonalData,
   adminGetStudent,
   adminOpenClassGroupIds,
   anonClient,
@@ -21,6 +22,7 @@ import {
   type School,
   type Student,
   type TestUser,
+  addMember,
 } from './helpers';
 
 // A: owner da escola A. B: owner da escola B. C: sem escola.
@@ -58,11 +60,8 @@ beforeAll(async () => {
   schoolB = await createSchool(userB, 'Escola B alunos (teste)');
   schoolIds.push(schoolB.id);
 
-  const { error } = await userA.client.from('school_members').insert([
-    { school_id: schoolA.id, user_id: userD.id, role: 'coach' },
-    { school_id: schoolA.id, user_id: userE.id, role: 'admin' },
-  ]);
-  if (error) throw error;
+  await addMember(userA, schoolA.id, userD, 'coach');
+  await addMember(userA, schoolA.id, userE, 'admin');
 
   groupA1 = await createClassGroup(userA, schoolA.id, { name: 'Sub-9 A (teste)' });
   groupA2 = await createClassGroup(userA, schoolA.id, { name: 'Sub-11 A (teste)' });
@@ -81,10 +80,10 @@ describe('cadastro de aluno', () => {
     expect(studentA).toMatchObject({
       school_id: schoolA.id,
       name: 'Aluno A (teste)',
-      birth_date: null,
-      document: null,
       active: true,
     });
+    // Sem dado pessoal: o aluno não ganha linha em student_personal_data.
+    expect(await adminGetPersonalData(studentA.id)).toBeNull();
     const enrollments = await adminGetEnrollments(studentA.id);
     expect(enrollments).toEqual([
       expect.objectContaining({
@@ -103,7 +102,15 @@ describe('cadastro de aluno', () => {
       p_guardian_email: 'resp@example.test',
       p_guardian_document: '11144477735',
     });
-    expect(student).toMatchObject({ birth_date: '2016-05-10', document: '52998224725' });
+    // O retorno (row de students) não traz mais os dados pessoais; eles ficam na tabela restrita.
+    expect(student).not.toHaveProperty('birth_date');
+    expect(student).not.toHaveProperty('document');
+    expect(await adminGetPersonalData(student.id)).toMatchObject({
+      school_id: schoolA.id,
+      birth_date: '2016-05-10',
+      document: '52998224725',
+      notes: null,
+    });
     expect(await adminGetGuardian(student.guardian_id)).toMatchObject({
       email: 'resp@example.test',
       document: '11144477735',
@@ -174,6 +181,156 @@ describe('cadastro de aluno', () => {
     expect(error?.hint).toBe('class_group_archived');
     const { data } = await admin.from('students').select('id').eq('name', 'Não entra (teste)');
     expect(data).toEqual([]);
+  });
+});
+
+describe('dados pessoais do aluno (student_personal_data)', () => {
+  let withData: Student;
+
+  beforeAll(async () => {
+    withData = await createStudent(userA, schoolA.id, groupA1.id, {
+      p_name: 'Com dados pessoais (teste)',
+      p_birth_date: '2016-02-29',
+      p_document: '52998224725',
+    });
+  });
+
+  it('as colunas saíram de students: ninguém as lê ali', async () => {
+    for (const user of [userA, userD]) {
+      const { error } = await user.client.from('students').select('id, birth_date').limit(1);
+      expect(error?.code).toBe('42703');
+    }
+    const { error } = await admin.from('students').select('document').limit(1);
+    expect(error?.code).toBe('42703');
+  });
+
+  it('owner e admin leem, também embutido no aluno', async () => {
+    for (const user of [userA, userE]) {
+      const { data, error } = await user.client
+        .from('students')
+        .select('id, personal:student_personal_data(birth_date, document)')
+        .eq('id', withData.id)
+        .single();
+      expect(error).toBeNull();
+      expect(data).toEqual({
+        id: withData.id,
+        personal: { birth_date: '2016-02-29', document: '52998224725' },
+      });
+    }
+  });
+
+  it('o coach não lê CPF nem data de nascimento, nem embutidos no aluno', async () => {
+    const direct = await userD.client
+      .from('student_personal_data')
+      .select('student_id, birth_date, document, notes');
+    expect(direct.error).toBeNull();
+    expect(direct.data).toEqual([]);
+
+    const embedded = await userD.client
+      .from('students')
+      .select('id, personal:student_personal_data(birth_date, document)')
+      .eq('id', withData.id);
+    expect(embedded.error).toBeNull();
+    expect(embedded.data).toEqual([{ id: withData.id, personal: null }]);
+  });
+
+  it('o coach não insere nem altera dados pessoais', async () => {
+    const plain = await createStudent(userA, schoolA.id, groupA1.id);
+    const inserted = await userD.client
+      .from('student_personal_data')
+      .insert({ student_id: plain.id, school_id: schoolA.id, birth_date: '2010-01-01' });
+    expect(inserted.error?.code).toBe(PERMISSION_DENIED);
+    expect(await adminGetPersonalData(plain.id)).toBeNull();
+
+    const updated = await userD.client
+      .from('student_personal_data')
+      .update({ document: '11144477735' })
+      .eq('student_id', withData.id)
+      .select('student_id');
+    expect(updated.data).toEqual([]);
+    expect((await adminGetPersonalData(withData.id))?.document).toBe('52998224725');
+  });
+
+  it('admin grava direto (insert e update), mas ninguém apaga', async () => {
+    const plain = await createStudent(userA, schoolA.id, groupA1.id);
+    const inserted = await userE.client
+      .from('student_personal_data')
+      .insert({ student_id: plain.id, school_id: schoolA.id, notes: 'Observação (teste)' });
+    expect(inserted.error).toBeNull();
+
+    const updated = await userE.client
+      .from('student_personal_data')
+      .update({ birth_date: '2014-07-01' })
+      .eq('student_id', plain.id)
+      .select('birth_date');
+    expect(updated.data).toEqual([{ birth_date: '2014-07-01' }]);
+
+    const deleted = await userA.client
+      .from('student_personal_data')
+      .delete()
+      .eq('student_id', plain.id);
+    expect(deleted.error?.code).toBe(PERMISSION_DENIED);
+    expect(await adminGetPersonalData(plain.id)).not.toBeNull();
+  });
+
+  it('ninguém muda o aluno ou a escola de uma linha', async () => {
+    const { error } = await userA.client
+      .from('student_personal_data')
+      .update({ school_id: schoolB.id })
+      .eq('student_id', withData.id);
+    expect(error?.code).toBe(PERMISSION_DENIED);
+  });
+
+  it('A não lê, não insere e não altera os dados pessoais da escola B', async () => {
+    const studentWithB = await createStudent(userB, schoolB.id, groupB.id, {
+      p_birth_date: '2015-03-03',
+    });
+
+    const read = await userA.client
+      .from('student_personal_data')
+      .select('student_id')
+      .eq('student_id', studentWithB.id);
+    expect(read.error).toBeNull();
+    expect(read.data).toEqual([]);
+
+    // Na escola B, com o aluno de B: o RLS recusa.
+    const intoB = await userA.client
+      .from('student_personal_data')
+      .insert({ student_id: studentB.id, school_id: schoolB.id, birth_date: '2010-01-01' });
+    expect(intoB.error?.code).toBe(PERMISSION_DENIED);
+
+    // Na escola A, apontando para o aluno de B: a FK composta recusa.
+    const mixed = await userA.client
+      .from('student_personal_data')
+      .insert({ student_id: studentB.id, school_id: schoolA.id, birth_date: '2010-01-01' });
+    expect(mixed.error?.code).toBe(FOREIGN_KEY_VIOLATION);
+    expect(await adminGetPersonalData(studentB.id)).toBeNull();
+
+    const updated = await userA.client
+      .from('student_personal_data')
+      .update({ birth_date: '2000-01-01' })
+      .eq('student_id', studentWithB.id)
+      .select('student_id');
+    expect(updated.data).toEqual([]);
+    expect((await adminGetPersonalData(studentWithB.id))?.birth_date).toBe('2015-03-03');
+  });
+
+  it('os alunos do seed com data de nascimento continuam com ela (com o seed no dev)', async (ctx) => {
+    const seeded: Record<string, string> = {
+      '00000000-0000-4000-8000-0000000000e1': '2017-03-12',
+      '00000000-0000-4000-8000-0000000000e3': '2013-08-01',
+      '00000000-0000-4000-8000-0000000000f1': '2015-11-20',
+    };
+    const { data, error } = await admin.from('students').select('id').in('id', Object.keys(seeded));
+    if (error) throw error;
+    // Sem o seed carregado não há o que conferir (ver supabase/tests/sql/personal-data-counts.sql).
+    if (data.length === 0) {
+      ctx.skip();
+      return;
+    }
+    for (const [id, birthDate] of Object.entries(seeded)) {
+      expect((await adminGetPersonalData(id))?.birth_date).toBe(birthDate);
+    }
   });
 });
 
@@ -695,7 +852,12 @@ describe('update_student', () => {
       p_guardian_email: 'novo@example.test',
     });
     expect(error).toBeNull();
-    expect(data).toMatchObject({ name: 'Editado (teste)', birth_date: '2015-01-31' });
+    expect(data).toMatchObject({ name: 'Editado (teste)' });
+    // Aluno sem linha de dados pessoais ganha a linha na edição (upsert).
+    expect(await adminGetPersonalData(first.id)).toMatchObject({
+      birth_date: '2015-01-31',
+      document: null,
+    });
     expect(await adminGetGuardian(sibling.guardian_id)).toMatchObject({
       name: 'Responsável editado (teste)',
       phone: newPhone,

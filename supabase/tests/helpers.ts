@@ -113,6 +113,52 @@ export async function adminGetMembers(schoolId: string): Promise<Member[]> {
   return data as Member[];
 }
 
+export type InviteRole = 'admin' | 'coach';
+
+export interface CreatedInvite {
+  invite_id: string;
+  token: string;
+  expires_at: string;
+}
+
+/** Chama o create_school_invite com o token do usuário. */
+export function callCreateInvite(user: TestUser, schoolId: string, role: string) {
+  return user.client.rpc('create_school_invite', { p_school_id: schoolId, p_role: role });
+}
+
+/** Cria um convite e devolve o token; falha o teste se a função der erro. */
+export async function createInvite(
+  owner: TestUser,
+  schoolId: string,
+  role: InviteRole,
+): Promise<CreatedInvite> {
+  const { data, error } = await callCreateInvite(owner, schoolId, role);
+  if (error) throw error;
+  const rows = data as CreatedInvite[];
+  if (rows.length !== 1) throw new Error('create_school_invite não devolveu uma linha');
+  return rows[0]!;
+}
+
+/** Chama o accept_school_invite com o token do usuário. */
+export function callAcceptInvite(user: TestUser, token: string) {
+  return user.client.rpc('accept_school_invite', { p_token: token });
+}
+
+/**
+ * Põe `user` na escola com o papel, pelo caminho do app: o owner convida e a pessoa aceita.
+ * (Insert direto em school_members não existe mais para o usuário.)
+ */
+export async function addMember(
+  owner: TestUser,
+  schoolId: string,
+  user: TestUser,
+  role: InviteRole,
+): Promise<void> {
+  const invite = await createInvite(owner, schoolId, role);
+  const { error } = await callAcceptInvite(user, invite.token);
+  if (error) throw error;
+}
+
 /** Código do Postgres para "permission denied" / violação de RLS. */
 export const PERMISSION_DENIED = '42501';
 
@@ -187,10 +233,17 @@ export interface Student {
   id: string;
   school_id: string;
   name: string;
-  birth_date: string | null;
   guardian_id: string;
-  document: string | null;
   active: boolean;
+}
+
+/** Dados pessoais do aluno (só owner e admin leem). */
+export interface StudentPersonalData {
+  student_id: string;
+  school_id: string;
+  birth_date: string | null;
+  document: string | null;
+  notes: string | null;
 }
 
 export interface Enrollment {
@@ -238,6 +291,17 @@ export async function adminGetStudent(id: string): Promise<Student | null> {
   const { data, error } = await admin.from('students').select('*').eq('id', id).maybeSingle();
   if (error) throw error;
   return data as Student | null;
+}
+
+/** Lê os dados pessoais de um aluno sem RLS (`null`: o aluno não tem linha). */
+export async function adminGetPersonalData(studentId: string): Promise<StudentPersonalData | null> {
+  const { data, error } = await admin
+    .from('student_personal_data')
+    .select('*')
+    .eq('student_id', studentId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as StudentPersonalData | null;
 }
 
 /** Lê um responsável sem RLS. */

@@ -21,10 +21,15 @@ Toda tabela com `school_id` ganha aqui um teste com duas escolas e usuários dif
 
 Arquivos:
 
-- `helpers.ts`: clientes (admin, anon, usuário logado), criação e limpeza de usuários, escolas, turmas e alunos.
-- `schools-and-members.test.ts`: `schools`, `school_members`, `create_school` e a proteção do último owner.
+- `helpers.ts`: clientes (admin, anon, usuário logado), criação e limpeza de usuários, escolas, turmas e alunos. Membros entram pelo caminho do app (`addMember`: convite e aceite).
+- `schools-and-members.test.ts`: `schools`, `school_members` (sem insert direto; o owner troca só admin e coach), `create_school` e a proteção do último owner.
+- `school-invites.test.ts`: `school_invites` e as funções de convite (só o hash no banco, validade de 7 dias, limite de 20 pendentes, usado, vencido, cancelado, inexistente, de outra escola, aceite simultâneo, coach convidado faz a chamada) e `list_school_members`.
 - `create-school.test.ts`: regras do `create_school` (uma escola por owner, chamadas simultâneas).
 - `class-groups.test.ts`: `class_groups` (quem cria e edita, sem delete, isolamento entre escolas e as regras de dias e horário).
-- `students.test.ts`: `guardians`, `students`, `enrollments` e as funções de alunos (irmãos no mesmo responsável, coach sem acesso aos responsáveis, FK composta entre escolas, matrícula aberta só para aluno ativo em turma ativa, `archive_class_group`, apagar a escola em cascata).
+- `students.test.ts`: `guardians`, `students`, `enrollments` e as funções de alunos (irmãos no mesmo responsável, coach sem acesso aos responsáveis nem a `student_personal_data` (CPF, nascimento e observações, só owner e admin), FK composta entre escolas, matrícula aberta só para aluno ativo em turma ativa, `archive_class_group`, apagar a escola em cascata).
 - `imports.test.ts`: `imports` e `import_students` (isolamento entre escolas, coach sem acesso, ponto de salvamento por linha, importar duas vezes não duplica, irmãos no mesmo responsável, `errors` sem dado pessoal, limite e tempo de 500 linhas) e o `create_student` sem turma.
 - `attendance-history.test.ts`: `attendance_history` e `student_attendance_history` (corte na última falta, faltas seguidas nas duas turmas, `recent` com `null` para quem entrou depois, `p_before_*`, inativo fora do modo escola, 1001 presenças seguidas sem corte de 1000 linhas, coach só com ids, datas e status, isolamento entre escolas).
+
+## Conferências manuais
+
+- `sql/personal-data-counts.sql`: contagens (sem valores) dos alunos com data de nascimento, CPF e observações, para comparar antes e depois da migração da tarefa 24 no SQL Editor.
