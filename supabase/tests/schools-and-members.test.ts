@@ -12,6 +12,7 @@ import {
   type Member,
   type School,
   type TestUser,
+  addMember,
 } from './helpers';
 
 // A: owner da escola A. B: owner da escola B. C: sem escola.
@@ -45,11 +46,8 @@ beforeAll(async () => {
   schoolB = await createSchool(userB, 'Escola B (teste)');
   schoolIds.push(schoolB.id);
 
-  const { error } = await userA.client.from('school_members').insert([
-    { school_id: schoolA.id, user_id: userD.id, role: 'coach' },
-    { school_id: schoolA.id, user_id: userE.id, role: 'admin' },
-  ]);
-  if (error) throw error;
+  await addMember(userA, schoolA.id, userD, 'coach');
+  await addMember(userA, schoolA.id, userE, 'admin');
 });
 
 afterAll(async () => {
@@ -256,14 +254,17 @@ describe('só o owner gerencia membros', () => {
     expect(await adminGetMembers(schoolA.id)).toHaveLength(3);
   });
 
-  it('owner adiciona, muda o papel e remove membros', async () => {
-    const inserted = await userA.client
+  it('ninguém adiciona membro com insert direto, nem o owner', async () => {
+    const { error } = await userA.client
       .from('school_members')
-      .insert({ school_id: schoolA.id, user_id: userC.id, role: 'coach' })
-      .select('id')
-      .single();
-    expect(inserted.error).toBeNull();
-    const id = (inserted.data as { id: string }).id;
+      .insert({ school_id: schoolA.id, user_id: userC.id, role: 'coach' });
+    expect(error?.code).toBe(PERMISSION_DENIED);
+    expect(await adminGetMembers(schoolA.id)).toHaveLength(3);
+  });
+
+  it('owner troca o papel entre treinador e administrador e remove membros', async () => {
+    await addMember(userA, schoolA.id, userC, 'coach');
+    const id = ownRow(await adminGetMembers(schoolA.id), userC.id).id;
 
     const updated = await userA.client
       .from('school_members')
@@ -273,9 +274,27 @@ describe('só o owner gerencia membros', () => {
     expect(updated.error).toBeNull();
     expect(updated.data).toEqual([{ role: 'admin' }]);
 
+    const back = await userA.client
+      .from('school_members')
+      .update({ role: 'coach' })
+      .eq('id', id)
+      .select('role');
+    expect(back.error).toBeNull();
+    expect(back.data).toEqual([{ role: 'coach' }]);
+
     const deleted = await userA.client.from('school_members').delete().eq('id', id).select('id');
     expect(deleted.error).toBeNull();
     expect(deleted.data).toEqual([{ id }]);
+  });
+
+  it('owner não promove ninguém a owner', async () => {
+    const adminE = ownRow(await adminGetMembers(schoolA.id), userE.id);
+    const { error } = await userA.client
+      .from('school_members')
+      .update({ role: 'owner' })
+      .eq('id', adminE.id);
+    expect(error?.code).toBe(PERMISSION_DENIED);
+    expect(ownRow(await adminGetMembers(schoolA.id), userE.id).role).toBe('admin');
   });
 });
 
@@ -283,11 +302,14 @@ describe('a escola sempre tem pelo menos um owner', () => {
   it('o último owner não se remove nem se rebaixa', async () => {
     const ownerA = ownRow(await adminGetMembers(schoolA.id), userA.id);
 
+    // Linha de owner não muda pelo app (a política só deixa trocar admin e coach).
     const demoted = await userA.client
       .from('school_members')
       .update({ role: 'admin' })
-      .eq('id', ownerA.id);
-    expect(demoted.error?.message).toContain('pelo menos um dono');
+      .eq('id', ownerA.id)
+      .select('id');
+    expect(demoted.error).toBeNull();
+    expect(demoted.data).toEqual([]);
 
     const removed = await userA.client.from('school_members').delete().eq('id', ownerA.id);
     expect(removed.error?.message).toContain('pelo menos um dono');
@@ -295,34 +317,33 @@ describe('a escola sempre tem pelo menos um owner', () => {
     expect(ownRow(await adminGetMembers(schoolA.id), userA.id).role).toBe('owner');
   });
 
-  it('com outro owner, dá para rebaixar', async () => {
-    const members = await adminGetMembers(schoolA.id);
-    const adminE = ownRow(members, userE.id);
-    const ownerA = ownRow(members, userA.id);
-
-    const promoted = await userA.client
+  it('com outro owner (posto pela service role), um owner sai e o outro continua', async () => {
+    const adminE = ownRow(await adminGetMembers(schoolA.id), userE.id);
+    const promote = await admin
       .from('school_members')
       .update({ role: 'owner' })
       .eq('id', adminE.id);
-    expect(promoted.error).toBeNull();
+    expect(promote.error).toBeNull();
 
+    // A não rebaixa o outro owner, mas pode removê-lo: A continua dono.
     const demoted = await userA.client
       .from('school_members')
       .update({ role: 'admin' })
-      .eq('id', ownerA.id);
-    expect(demoted.error).toBeNull();
+      .eq('id', adminE.id)
+      .select('id');
+    expect(demoted.data).toEqual([]);
+
+    const removed = await userA.client
+      .from('school_members')
+      .delete()
+      .eq('id', adminE.id)
+      .select('id');
+    expect(removed.error).toBeNull();
+    expect(removed.data).toEqual([{ id: adminE.id }]);
 
     // volta ao estado inicial: A owner, E admin
-    const restored = await userE.client
-      .from('school_members')
-      .update({ role: 'owner' })
-      .eq('id', ownerA.id);
-    expect(restored.error).toBeNull();
-    const back = await userA.client
-      .from('school_members')
-      .update({ role: 'admin' })
-      .eq('id', adminE.id);
-    expect(back.error).toBeNull();
+    await addMember(userA, schoolA.id, userE, 'admin');
+    expect(ownRow(await adminGetMembers(schoolA.id), userE.id).role).toBe('admin');
   });
 
   it('apagar a escola pela service role remove o último owner em cascata', async () => {

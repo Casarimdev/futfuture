@@ -12,6 +12,7 @@ import {
   type ClassGroup,
   type School,
   type TestUser,
+  addMember,
 } from './helpers';
 
 // A: owner da escola A. B: owner da escola B. C: sem escola.
@@ -41,11 +42,8 @@ beforeAll(async () => {
   schoolB = await createSchool(userB, 'Escola B turmas (teste)');
   schoolIds.push(schoolB.id);
 
-  const { error } = await userA.client.from('school_members').insert([
-    { school_id: schoolA.id, user_id: userD.id, role: 'coach' },
-    { school_id: schoolA.id, user_id: userE.id, role: 'admin' },
-  ]);
-  if (error) throw error;
+  await addMember(userA, schoolA.id, userD, 'coach');
+  await addMember(userA, schoolA.id, userE, 'admin');
 
   groupA = await createClassGroup(userA, schoolA.id, { name: 'Sub-9 A (teste)' });
   groupB = await createClassGroup(userB, schoolB.id, { name: 'Sub-9 B (teste)' });
