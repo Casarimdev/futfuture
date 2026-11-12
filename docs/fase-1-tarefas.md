@@ -67,7 +67,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
 | 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | feita |
 | 23 | Sequência de presença e "sumidos dos treinos" | 15 | feita |
-| 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | a fazer |
+| 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | feita |
 | 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 | 27 | Typecheck local que não depende de arquivo gerado | 1 | feita |
@@ -238,6 +238,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - "Marcar como pago por fora" (dinheiro, Pix direto): vira `paid_manual`, sem taxa.
 - Cancelar cobrança.
 - **Exportar dados:** um botão que baixa planilhas (CSV) com alunos, responsáveis, turmas e cobranças da escola. Os dados são da escola e ela leva quando quiser.
+- **O coach não vê o financeiro (tarefa 24):** a rota do painel usa `RequirePermission` com `viewFinance` (link direto mostra o aviso, sem ler cobranças) e o item Financeiro do menu ganha o `href` mantendo o `requires: 'viewFinance'` de `navItems.ts`; teste com o coach.
+- **Barra inferior do celular (decisão do Lucas na tarefa 24):** quando o Financeiro entrar na barra, a Equipe sai dela e vai para um "Mais" ou para o menu da escola. A barra fica com os itens de uso semanal que já existem (incluindo a Chamada), sem a Equipe e com o Financeiro. Se passar de 5 itens, a decisão de qual vai para o "Mais" é desta tarefa.
 
 **Pronto quando:**
 - Os números do painel batem com a soma das cobranças, provado por teste.
@@ -431,6 +433,10 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Esconder do coach os botões de ações que ele não pode fazer (hoje aparecem para todos e a API ou o banco recusam): "Novo aluno", "Importar planilha", editar aluno e turma, arquivar.
 - **Treinador não lê dados pessoais da criança.** Desde a tarefa 7 o coach já não lê `guardians`, mas lê a tabela `students` inteira pela API, inclusive CPF (`document`) e data de nascimento (a tela não mostra, mas uma chamada direta mostra). Antes do primeiro treinador entrar: tirar essas colunas do alcance do coach (por exemplo, uma view só com o necessário para a chamada ou uma tabela separada com acesso de owner e admin), com teste.
 
+- **Texto do convite** em `shared`, aprovado pelo Lucas: "Oi! A {escola} convidou você para a equipe no FUTFuture, na função de {treinador|administrador}. Para entrar, abra o link: {link} (vale até {dd/mm})." Papel em minúsculas; a data é a validade real do convite, no fuso `America/Sao_Paulo`.
+- Depois de aceitar, a tela do convite troca o endereço com `router.replace`: o token sai do endereço e do histórico.
+- **Limitação conhecida:** o endereço do convite fica só na memória do app (nunca em storage). Quem cria a conta e confirma o e-mail em outra aba perde o convite; a tela "confirme seu e-mail" avisa (texto aprovado pelo Lucas): "Se fechar esta tela antes de confirmar, abra o link do convite de novo."
+
 **Pronto quando:** um treinador convidado entra pelo link e faz a chamada; convite usado, vencido ou de outra escola é recusado (teste); treinador não lê cobranças, nem CPF ou data de nascimento de aluno (teste).
 
 ## 25. Ambiente de produção: publicar app, site e API
@@ -443,6 +449,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Domínio próprio: site, API e e-mails (Resend verificado; confirmação de e-mail ligada).
 - Builds do app: Android (teste interno no Google Play) e iPhone (TestFlight), com EAS.
 - Variáveis de produção fora do Git; CI publicando a partir da `main`.
+- **Testes do app instáveis com a suíte inteira (visto na tarefa 24):** passam sozinhos e às vezes falham rodando todos juntos (`pnpm test`). Já falharam: `opening.test.tsx` › "abertura na tela › a primeira abertura da sessão é a completa (~3 s)" e `chamada.test.tsx` › "Conexão ruim › sair da conta limpa a fila e as listas guardadas". Suspeita: relógio falso (fake timers) ou timer que não é limpo entre testes. Antes de produção, achar a causa e deixar o `pnpm test` verde sempre (rodar a suíte algumas vezes seguidas no Windows e no CI).
+- **Link do convite da equipe no celular (tarefa 24):** hoje, no app nativo, o link usa o endereço de desenvolvimento do Expo (`Linking.createURL`). Antes de produção, ele precisa usar o domínio definitivo do site (que abre a tela `/convite/{token}` na web ou no app instalado).
 - Monitoramento de erros no app e na API (ex.: Sentry), sem enviar dados pessoais.
 - Página de status simples ou alerta para o Lucas quando a API cair.
 - **Modo demonstração desligado:** o build de produção falha se `EXPO_PUBLIC_DEMO_MODE` estiver ligado (teste); nenhuma rota `/dev` (catálogo de componentes, `/dev/telas`) existe no build de produção (teste); os scripts de `supabase/demo/` nunca rodam em produção.

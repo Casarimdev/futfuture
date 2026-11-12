@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useAuth } from '../auth/AuthProvider';
 import { Landing } from '../landing/Landing';
-import { clearPendingHref, getPendingHref } from '../lib/pendingHref';
+import { clearPendingHref, getPendingHref, hasPendingInvite } from '../lib/pendingHref';
 
 /**
  * Porta de entrada ("/"): manda cada um para a sua tela. Fora dos guardas de propósito.
@@ -27,6 +27,11 @@ export default function EntryRoute() {
   }
   if (!session) {
     return Platform.OS === 'web' ? <Landing /> : <Redirect href="/entrar" />;
+  }
+  // Quem entrou pelo link do convite volta para ele, mesmo sem escola (é o convite que dá a
+  // escola). Com escola, a tela do convite explica por que não dá.
+  if (hasPendingInvite()) {
+    return <Redirect href={getPendingHref() as Href} />;
   }
   if (!hasSchool) {
     return <Redirect href="/onboarding" />;

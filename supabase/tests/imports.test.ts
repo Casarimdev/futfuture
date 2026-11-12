@@ -24,6 +24,8 @@ import {
   type School,
   type Student,
   type TestUser,
+  addMember,
+  adminGetPersonalData,
 } from './helpers';
 
 // A: owner da escola A. B: owner da escola B. D: coach da escola A. E: admin da escola A.
@@ -52,11 +54,8 @@ beforeAll(async () => {
   schoolB = await createSchool(userB, 'Escola B importação (teste)');
   schoolIds.push(schoolB.id);
 
-  const { error } = await userA.client.from('school_members').insert([
-    { school_id: schoolA.id, user_id: userD.id, role: 'coach' },
-    { school_id: schoolA.id, user_id: userE.id, role: 'admin' },
-  ]);
-  if (error) throw error;
+  await addMember(userA, schoolA.id, userD, 'coach');
+  await addMember(userA, schoolA.id, userE, 'admin');
 
   groupA = await createClassGroup(userA, schoolA.id, { name: 'Sub-9 A importação (teste)' });
   archivedA = await createClassGroup(userA, schoolA.id, { name: 'Arquivada A (teste)' });
@@ -143,7 +142,7 @@ describe('import_students', () => {
     const [noGroup] = await adminStudentsNamed(schoolA.id, 'Sem turma importado (teste)');
     expect(await adminGetEnrollments(noGroup!.id)).toEqual([]);
     const [withBirth] = await adminStudentsNamed(schoolA.id, 'Com nascimento (teste)');
-    expect(withBirth?.birth_date).toBe('2016-05-10');
+    expect((await adminGetPersonalData(withBirth!.id))?.birth_date).toBe('2016-05-10');
 
     expect(await adminGetImport(result.import_id)).toMatchObject({
       school_id: schoolA.id,

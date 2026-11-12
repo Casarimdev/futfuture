@@ -20,6 +20,7 @@ import {
   type School,
   type Student,
   type TestUser,
+  addMember,
 } from './helpers';
 
 // Tarefa 23: attendance_history (modo lista) e student_attendance_history (modo aluno).
@@ -95,10 +96,7 @@ beforeAll(async () => {
   schoolM = await createSchool(userM, 'Escola M sequência (teste)');
   schoolIds.push(schoolM.id);
 
-  const { error } = await userA.client
-    .from('school_members')
-    .insert({ school_id: schoolA.id, user_id: userD.id, role: 'coach' });
-  if (error) throw error;
+  await addMember(userA, schoolA.id, userD, 'coach');
 
   g1 = await createClassGroup(userA, schoolA.id, {
     name: 'Manhã (teste)',

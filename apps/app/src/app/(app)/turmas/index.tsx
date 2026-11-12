@@ -16,6 +16,7 @@ import {
   visibleColumns,
 } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
+import { usePermissions } from '../../../auth/usePermissions';
 import { FormMessage } from '../../../auth/FormMessage';
 import { listClassGroups, type ClassGroup } from '../../../classGroups/api';
 import { listStudents } from '../../../students/api';
@@ -82,6 +83,7 @@ export default function ClassGroupsScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { school } = useAuth();
+  const { manageClassGroups } = usePermissions();
   const schoolId = school?.id;
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [archivedOpen, setArchivedOpen] = useState(false);
@@ -146,7 +148,11 @@ export default function ClassGroupsScreen() {
         ) : (
           <EmptyState
             Icon={Layers}
-            message="Nenhuma turma ainda. Crie a primeira com o botão Nova turma."
+            message={
+              manageClassGroups
+                ? 'Nenhuma turma ainda. Crie a primeira com o botão Nova turma.'
+                : 'Nenhuma turma ainda. O dono ou um administrador cria as turmas.'
+            }
           />
         )}
         {archived.length > 0 ? (
@@ -182,12 +188,14 @@ export default function ClassGroupsScreen() {
           back={false}
           title="Turmas"
           actions={
-            <Button
-              label="Nova turma"
-              Icon={Plus}
-              variant="primaryOnFrame"
-              onPress={() => router.push('/turmas/nova')}
-            />
+            manageClassGroups ? (
+              <Button
+                label="Nova turma"
+                Icon={Plus}
+                variant="primaryOnFrame"
+                onPress={() => router.push('/turmas/nova')}
+              />
+            ) : undefined
           }
         />
       }

@@ -73,7 +73,12 @@ export default function SignUpScreen() {
       />
       <FormMessage message={formError} tone="error" />
       <Button label="Criar conta" onPress={handleSubmit} loading={loading} />
-      <Button label="Já tenho conta" variant="secondary" onPress={() => router.back()} />
+      <Button
+        label="Já tenho conta"
+        variant="secondary"
+        // Aberta por link direto ou pelo convite (sem tela antes): vai para Entrar.
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/entrar'))}
+      />
     </AuthFrame>
   );
 }

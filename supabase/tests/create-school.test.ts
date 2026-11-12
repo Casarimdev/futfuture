@@ -8,6 +8,7 @@ import {
   createTestUser,
   type School,
   type TestUser,
+  addMember,
 } from './helpers';
 
 const schoolIds: string[] = [];
@@ -101,10 +102,7 @@ describe('create_school', () => {
   it('quem é coach de outra escola consegue criar a sua', async () => {
     const coach = await createTestUser('create-coach');
     const [ownSchoolId] = await adminOwnedSchoolIds(owner.id);
-    const { error: insertError } = await owner.client
-      .from('school_members')
-      .insert({ school_id: ownSchoolId, user_id: coach.id, role: 'coach' });
-    expect(insertError).toBeNull();
+    await addMember(owner, ownSchoolId!, coach, 'coach');
 
     const school = remember(await createSchool(coach, 'Escola do treinador (teste)'));
     expect(await adminOwnedSchoolIds(coach.id)).toEqual([school.id]);

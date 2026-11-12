@@ -91,12 +91,13 @@ describe('web larga: menu lateral', () => {
 });
 
 describe('celular: barra inferior', () => {
-  it.each(['/inicio', '/chamada', '/turmas', '/alunos'])(
+  it.each(['/inicio', '/chamada', '/turmas', '/alunos', '/equipe'])(
     'aparece na tela raiz %s',
     async (path) => {
       await openAt(path);
       const nav = await screen.findByTestId('bottom-nav');
-      expect(within(nav).getAllByRole('tab')).toHaveLength(4);
+      // O dono também tem a Equipe (admin e coach, 4 itens).
+      expect(within(nav).getAllByRole('tab')).toHaveLength(5);
       expect(screen.queryByTestId('sidebar')).not.toBeOnTheScreen();
     },
   );
