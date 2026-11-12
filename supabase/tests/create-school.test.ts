@@ -45,6 +45,7 @@ describe('create_school', () => {
     const { data, error } = await owner.client.rpc('create_school', {
       p_name: 'Escolinha Teste Criação',
       p_phone: '+5512991234567',
+      p_full_name: 'Dona Fictícia',
       p_city: 'Taubaté',
       p_state: 'SP',
     });
@@ -56,7 +57,14 @@ describe('create_school', () => {
       city: 'Taubaté',
     });
     const members = await adminGetMembers(school.id);
-    expect(members).toEqual([expect.objectContaining({ user_id: owner.id, role: 'owner' })]);
+    expect(members).toEqual([
+      expect.objectContaining({
+        user_id: owner.id,
+        role: 'owner',
+        full_name: 'Dona Fictícia',
+        nickname: null,
+      }),
+    ]);
   });
 
   it('recusa telefone fora do formato E.164', async () => {
@@ -64,6 +72,7 @@ describe('create_school', () => {
     const { error } = await user.client.rpc('create_school', {
       p_name: 'Escola telefone errado',
       p_phone: '(12) 99123-4567',
+      p_full_name: 'Dona Fictícia',
     });
     expect(error?.code).toBe(CHECK_VIOLATION);
     expect(await adminOwnedSchoolIds(user.id)).toEqual([]);
@@ -76,6 +85,7 @@ describe('create_school', () => {
     const { data, error } = await owner.client.rpc('create_school', {
       p_name: 'Segunda escola',
       p_phone: '+5512991234567',
+      p_full_name: 'Dona Fictícia',
     });
     if (data) remember(data);
     expect(error?.hint).toBe('already_owner');
@@ -89,6 +99,7 @@ describe('create_school', () => {
         user.client.rpc('create_school', {
           p_name: `Escola corrida ${n}`,
           p_phone: '+5512991234567',
+          p_full_name: 'Dona Fictícia',
         }),
       ),
     );
