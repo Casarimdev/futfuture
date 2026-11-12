@@ -86,9 +86,27 @@ Nas primeiras 4 a 6 semanas, conversar com 25 a 30 donos de escolinha da região
 | Fase | Conteúdo | Portão para a próxima |
 | --- | --- | --- |
 | 1 · Essencial | Escola, turmas, alunos com importação, chamada com sequência de presença e sumidos, equipe (treinadores), Pix Automático e Pix comum, avisos por WhatsApp, painel financeiro com exportação, comunicados, tela do pai sem instalar nada e com a cor da escola, app publicado nas lojas | 3 escolinhas piloto recebendo pelo sistema por 2 meses seguidos |
-| 2 · Rotina completa | Cobrança avulsa, matrícula por link, aulas experimentais, contratos, convocações, carteirinhas, site da escola, metas e ranking da sequência, "já mandei mensagem" nos sumidos, ficha do aluno com foto, missões da semana do dono | 20 escolinhas pagando, maioria das mensalidades no Pix Automático |
+| 2 · Rotina completa | Cobrança avulsa, matrícula por link, aulas experimentais, contratos, convocações, carteirinhas, site da escola, metas e ranking da sequência, "já mandei mensagem" nos sumidos, ficha do aluno com foto, missões da semana do dono, gestão e aluguel de quadras (se validado; ver abaixo) | 20 escolinhas pagando, maioria das mensalidades no Pix Automático |
 | 3 · Rede | Campeonatos com importação e validação de idade, parcerias, eventos, loja, mapa, várias unidades | Organizadores de campeonato parceiros |
 | 4 · Inteligência e outros esportes | Ações prontas com IA, IA do treinador, planos por frequência (vôlei, beach tennis, natação) | |
+
+## Ideia em avaliação: gestão de quadras (12/11/2026)
+
+Pedido do Lucas: aba "Quadras" para o dono gerenciar as quadras da escolinha e alugar horários vagos para racha. Em Taubaté, várias escolinhas têm mais de uma quadra e já alugam. **Não entra na Fase 1**: é outro cliente (o jogador do racha, não o pai do aluno) e outro fluxo de dinheiro. Entra na Fase 2 se as conversas confirmarem.
+
+**Validar nas conversas com os donos (perguntas para `docs/entrevistas.md`):**
+- Quantas quadras você tem e quantas horas por semana ficam vagas?
+- Hoje você aluga? Como marca (caderno, WhatsApp, app tipo Playtomic ou similar)? Quanto isso rende por mês perto das mensalidades?
+- O que dá mais trabalho: marcar, cobrar ou o mensalista que some?
+- Pagaria a mais por isso, ou só usaria se viesse junto?
+
+**Esboço de arquitetura, se aprovado:**
+- `court` (quadra: nome, tipo de piso, modalidades, ativa), por escola, com RLS.
+- Disponibilidade calculada: horário de funcionamento da quadra menos as turmas (`class_group` passa a ter `court_id` opcional) menos as reservas.
+- `court_booking` (reserva: quadra, dia, início, fim, nome e telefone de quem alugou, valor em `amount_cents`, status, avulsa ou mensal). Constraint de exclusão no Postgres para impedir duas reservas no mesmo horário da mesma quadra.
+- Grade de ocupação reaproveitando a grade da semana (tarefa 30), com turmas e reservas por quadra.
+- Cobrança da reserva pelo mesmo provedor de Pix das mensalidades (tarefas 11 e 12).
+- Depois: página pública da quadra com os horários livres e reserva pelo WhatsApp (mesmas regras de mensagem e custo da API oficial).
 
 ## Fora do escopo da Fase 1
 
