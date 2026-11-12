@@ -93,19 +93,29 @@ function toListItem(row: ListRow): StudentListItem {
   };
 }
 
-const DETAIL_COLUMNS =
-  'id, school_id, name, birth_date, document, active, ' +
+const DETAIL_COLUMNS = 'id, school_id, name, active, enrollments(class_group_id, end_date)';
+
+// Só owner e admin pedem: o responsável e os dados pessoais do aluno (data de nascimento e CPF,
+// em student_personal_data). A FK dos dados pessoais é composta (aluno, escola): o PostgREST
+// embute como lista, com no máximo uma linha.
+const PRIVATE_COLUMNS =
   'guardian:guardians(id, name, phone, email, document, students(id, name)), ' +
-  'enrollments(class_group_id, end_date)';
+  'personal:student_personal_data(birth_date, document)';
+
+interface PersonalEmbed {
+  birth_date: string | null;
+  document: string | null;
+}
 
 interface DetailRow {
   id: string;
   school_id: string;
   name: string;
-  birth_date: string | null;
-  document: string | null;
+  /** Ausente quando não foi pedido (coach). */
+  personal?: PersonalEmbed[] | null;
   active: boolean;
-  guardian:
+  /** Ausente quando não foi pedido (coach). */
+  guardian?:
     | (Omit<StudentGuardian, 'siblings'> & { students: { id: string; name: string }[] | null })
     | null;
   enrollments: EnrollmentEmbed[] | null;
@@ -113,12 +123,13 @@ interface DetailRow {
 
 function toDetail(row: DetailRow): StudentDetail {
   const { guardian } = row;
+  const personal = row.personal?.[0];
   return {
     id: row.id,
     school_id: row.school_id,
     name: row.name,
-    birth_date: row.birth_date,
-    document: row.document,
+    birth_date: personal?.birth_date ?? null,
+    document: personal?.document ?? null,
     active: row.active,
     guardian: guardian
       ? {
@@ -191,11 +202,18 @@ export async function countSchoolActiveStudents(schoolId: string): Promise<Resul
   return { data: count ?? 0, error: null };
 }
 
-export async function getStudent(id: string): Promise<Result<StudentDetail>> {
+/**
+ * Aluno com as turmas. `withPrivateData` (só owner e admin) traz também o responsável, a data de
+ * nascimento e o CPF: o coach nem pede (e o RLS devolveria vazio).
+ */
+export async function getStudent(
+  id: string,
+  withPrivateData: boolean,
+): Promise<Result<StudentDetail>> {
   return toResult<StudentDetail, DetailRow>(
     await supabase
       .from('students')
-      .select(DETAIL_COLUMNS)
+      .select(withPrivateData ? `${DETAIL_COLUMNS}, ${PRIVATE_COLUMNS}` : DETAIL_COLUMNS)
       .eq('id', id)
       .is('enrollments.end_date', null)
       .maybeSingle(),

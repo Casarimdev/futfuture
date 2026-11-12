@@ -43,32 +43,34 @@ export default function StudentClassGroupScreen() {
   useEffect(() => {
     if (!schoolId) return;
     let active = true;
-    void Promise.all([getStudent(id), listClassGroups(schoolId)]).then(([student, groups]) => {
-      if (!active) return;
-      if (student.error !== null) {
-        setLoad({ status: 'error', message: student.error });
-        return;
-      }
-      if (groups.error !== null) {
-        setLoad({ status: 'error', message: groups.error });
-        return;
-      }
-      const current = new Set(student.data.classGroupIds);
-      const options = sortByName(
-        groups.data.filter((group) => group.active && !current.has(group.id)),
-      ).map((group) => ({
-        value: group.id,
-        title: group.name,
-        detail: formatSchedule(group.weekdays, group.start_time, group.end_time),
-      }));
-      const from = groups.data.find((group) => group.id === trocar);
-      setLoad({
-        status: 'ready',
-        studentName: student.data.name,
-        options,
-        fromName: from?.name ?? null,
-      });
-    });
+    void Promise.all([getStudent(id, false), listClassGroups(schoolId)]).then(
+      ([student, groups]) => {
+        if (!active) return;
+        if (student.error !== null) {
+          setLoad({ status: 'error', message: student.error });
+          return;
+        }
+        if (groups.error !== null) {
+          setLoad({ status: 'error', message: groups.error });
+          return;
+        }
+        const current = new Set(student.data.classGroupIds);
+        const options = sortByName(
+          groups.data.filter((group) => group.active && !current.has(group.id)),
+        ).map((group) => ({
+          value: group.id,
+          title: group.name,
+          detail: formatSchedule(group.weekdays, group.start_time, group.end_time),
+        }));
+        const from = groups.data.find((group) => group.id === trocar);
+        setLoad({
+          status: 'ready',
+          studentName: student.data.name,
+          options,
+          fromName: from?.name ?? null,
+        });
+      },
+    );
     return () => {
       active = false;
     };
