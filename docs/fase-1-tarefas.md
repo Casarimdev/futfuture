@@ -67,7 +67,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
 | 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | feita |
 | 23 | Sequência de presença e "sumidos dos treinos" | 15 | feita |
-| 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | a fazer |
+| 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | em revisão |
 | 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 | 27 | Typecheck local que não depende de arquivo gerado | 1 | feita |
@@ -239,6 +239,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Cancelar cobrança.
 - **Exportar dados:** um botão que baixa planilhas (CSV) com alunos, responsáveis, turmas e cobranças da escola. Os dados são da escola e ela leva quando quiser.
 - **O coach não vê o financeiro (tarefa 24):** a rota do painel usa `RequirePermission` com `viewFinance` (link direto mostra o aviso, sem ler cobranças) e o item Financeiro do menu ganha o `href` mantendo o `requires: 'viewFinance'` de `navItems.ts`; teste com o coach.
+- **Barra inferior do celular (decisão do Lucas na tarefa 24):** quando o Financeiro entrar na barra, a Equipe sai dela e vai para um "Mais" ou para o menu da escola. A barra fica com o uso semanal: Início, Turmas, Alunos, Financeiro.
 
 **Pronto quando:**
 - Os números do painel batem com a soma das cobranças, provado por teste.
@@ -448,6 +449,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Domínio próprio: site, API e e-mails (Resend verificado; confirmação de e-mail ligada).
 - Builds do app: Android (teste interno no Google Play) e iPhone (TestFlight), com EAS.
 - Variáveis de produção fora do Git; CI publicando a partir da `main`.
+- **Testes do app instáveis com a suíte inteira (visto na tarefa 24):** passam sozinhos e às vezes falham rodando todos juntos (`pnpm test`). Já falharam: `opening.test.tsx` › "abertura na tela › a primeira abertura da sessão é a completa (~3 s)" e `chamada.test.tsx` › "Conexão ruim › sair da conta limpa a fila e as listas guardadas". Suspeita: relógio falso (fake timers) ou timer que não é limpo entre testes. Antes de produção, achar a causa e deixar o `pnpm test` verde sempre (rodar a suíte algumas vezes seguidas no Windows e no CI).
 - **Link do convite da equipe no celular (tarefa 24):** hoje, no app nativo, o link usa o endereço de desenvolvimento do Expo (`Linking.createURL`). Antes de produção, ele precisa usar o domínio definitivo do site (que abre a tela `/convite/{token}` na web ou no app instalado).
 - Monitoramento de erros no app e na API (ex.: Sentry), sem enviar dados pessoais.
 - Página de status simples ou alerta para o Lucas quando a API cair.

@@ -336,6 +336,16 @@ describe('Equipe: convite', () => {
         name: /^Cancelar o convite de treinador que vale até/,
       }),
     );
+    // Pede confirmação; "Manter convite" não cancela.
+    expect(screen.getByText('Cancelar este convite?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Manter convite' }));
+    expect(mockGetInvites()[0]?.revoked_at).toBeNull();
+    await fireEvent.press(
+      within(pending).getByRole('button', {
+        name: /^Cancelar o convite de treinador que vale até/,
+      }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar convite' }));
     await waitFor(() => expect(screen.queryByTestId('team-invites')).toBeNull());
     expect(mockGetInvites()[0]?.revoked_at).not.toBeNull();
   });

@@ -324,7 +324,14 @@ export function mockGetAttendance(): AttendanceRow[] {
   return attendanceMock.getAttendance();
 }
 
-const teamMock = createTeamMock(() => memberRows[0]?.role ?? null);
+const teamMock = createTeamMock({
+  getRole: () => memberRows[0]?.role ?? null,
+  getSchoolId: () => memberRows[0]?.school_id ?? null,
+  signedIn: () => currentSession !== null,
+  onAccept: (school, role) => {
+    memberRows = [{ school_id: school.id, role, schools: school }];
+  },
+});
 
 /** Membros que o list_school_members devolve (só para o owner). */
 export function mockSetTeamMembers(rows: TeamMemberRow[]) {
