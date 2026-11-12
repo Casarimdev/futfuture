@@ -22,7 +22,7 @@ Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é
 **Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
 
 **Bloco 3 · Dinheiro e pais**
-**24 → 9 → 10 → 11 → 14 → 16 → 17 → 12 → 13**: equipe (convidar treinador), mensalidades, painel financeiro com exportação, provedor fake e webhook, notificações, comunicados, página do responsável, provedor real e Pix Automático.
+**24 → 31 → 30 → 9 → 10 → 11 → 14 → 16 → 17 → 12 → 13**: equipe (convidar treinador), correções do painel dos sumidos e do horário da turma, grade semanal das turmas, mensalidades, painel financeiro com exportação, provedor fake e webhook, notificações, comunicados, página do responsável, provedor real e Pix Automático.
 
 **Bloco 4 · Antes do primeiro piloto**
 **18 → 21 → 26 → 25 → 19**: onboarding completo, link direto, termos e privacidade no cadastro do dono, ambiente de produção (publicar app e site) e testes E2E.
@@ -63,8 +63,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
-| 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | em revisão |
-| 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
+| 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | feita |
+| 21 | Link direto e recarregar a página mantêm a tela | 5 | feita |
 | 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | feita |
 | 23 | Sequência de presença e "sumidos dos treinos" | 15 | feita |
 | 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | feita |
@@ -72,7 +72,9 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 | 27 | Typecheck local que não depende de arquivo gerado | 1 | feita |
 | 28 | Dados de demonstração: um mês de chamadas (só desenvolvimento) | 20 | feita |
-| 29 | Landing page pública (web) | 21, 22 | a fazer |
+| 29 | Landing page pública (web) | 21, 22 | feita |
+| 30 | Grade semanal das turmas (calendário) | 6, 24 | a fazer |
+| 31 | Correções: painel dos sumidos e horário no cadastro da turma | 6, 23 | a fazer |
 
 ---
 
@@ -591,3 +593,26 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
   - Vagas restantes do piloto, que dependem de número real vindo de configuração.
   - No celular a página tem cerca de 14 mil px; vale avaliar depois um índice ou telas mais curtas no "Como funciona".
   - Um teste da abertura estourou o tempo uma vez com a suíte inteira em paralelo e passou ao repetir; se voltar a acontecer, dividir o avanço do relógio em passos.
+
+## 30. Grade semanal das turmas (calendário)
+
+**Objetivo:** o dono, o administrador e o treinador veem a semana de treinos num relance, como uma agenda (estilo Google Calendar), em vez de só a lista de turmas. Pedido do Lucas em 12/11/2026, para ocupar o espaço vazio do painel de turmas.
+
+**Escopo:**
+- **Onde:** na tela Turmas, acima ou ao lado da lista (o lugar exato sai do desenho; o Lucas manda print do espaço vazio que quer preencher).
+- **Computador (1440 px):** grade com 7 colunas (segunda a domingo) e linhas de horário. A faixa de horas vai do início da turma mais cedo ao fim da mais tarde da escola, arredondada para a hora cheia. Cada turma é um bloco no dia e no horário dela, com nome, horário e número de alunos. Turmas no mesmo horário ficam lado a lado, sem se cobrir. O dia de hoje fica destacado, com uma linha da hora atual.
+- **Celular (390 px):** 7 colunas não cabem. Seletor de dia (Seg a Dom, hoje marcado) e, embaixo, os blocos daquele dia na linha do tempo.
+- **Toque no bloco:** abre a tela da turma. No bloco de hoje, também um atalho para a chamada.
+- **Dados:** os que a turma já tem (dias, horário de início e fim). Sem migração e sem tabela nova. Turma arquivada não aparece. Turma criada ou editada aparece na grade assim que a pessoa volta para a tela (leitura de novo ao focar).
+- **Quem vê:** dono, administrador e treinador, todas as turmas da escola. Hoje não existe ligação "treinador ↔ turmas dele"; filtrar "minhas turmas" fica para a fase 2.
+- **Semana atual só.** A grade é igual toda semana enquanto não houver cancelamento ou feriado; navegar entre semanas fica para quando isso existir.
+- **Visual:** cores das turmas dentro da paleta do FUTFuture (azul e variações, nunca laranja, que é só da sequência). A cor não é a única forma de diferenciar: o nome da turma está sempre no bloco. Componente novo de grade: antes de codar, mostrar o desenho ao Lucas (o design system não tem esse componente). Sem biblioteca de calendário; feito com os componentes-base.
+- Estados de carregando, erro e vazio ("Nenhuma turma ainda", com "Nova turma" para quem pode criar). Entra em `/dev/telas`.
+
+**Pronto quando:** uma turma criada aparece na grade no dia e no horário certos sem recarregar a página; duas turmas no mesmo horário aparecem lado a lado; a grade funciona em 390 e 1440 px sem rolagem horizontal da página; o treinador vê a grade, mas não o botão "Nova turma"; testes cobrem o cálculo da faixa de horas e o encaixe das turmas que se sobrepõem (funções puras em `shared`).
+
+## 31. Correções: painel dos sumidos e horário no cadastro da turma
+
+**1. Painel "Sumidos dos treinos" com defeito (bug).** Ao tocar em "Mandar mensagem" no cartão dos sumidos do início, o painel (`WhatsAppPanel`) abre com os alunos difíceis de ver. O Lucas manda print e em que largura acontece (celular ou computador). Escopo: achar a causa, corrigir e conferir o mesmo painel nas mensalidades atrasadas (ele é compartilhado). Pronto quando: a lista aparece inteira e legível em 390 e 1440 px, com rolagem dentro do painel quando há muitos alunos, e há teste ou conferência em `/dev/telas` do caso que quebrava.
+
+**2. Horário da turma como seletor.** Hoje "Começa" e "Termina" são campos de texto com máscara (digita 1800 e vira 18:00). Trocar por um seletor de horário: a pessoa toca e escolhe de uma lista de horários de 15 em 15 minutos (das 06:00 às 23:00), sem digitar. Ao escolher o início, o fim vem preenchido com uma hora depois, e pode ser trocado. Feito com os componentes-base (sem biblioteca nova; um seletor nativo de horário do celular exigiria pedir OK de biblioteca). Turmas já salvas em horário fora dos 15 minutos (ex.: 18:10) continuam aparecendo certas no campo. Pronto quando: dá para criar uma turma sem abrir o teclado nos horários, o fim antes do início continua sendo recusado com a frase de erro atual, e funciona em 390 e 1440 px.
