@@ -16,6 +16,7 @@ const {
   mockReset,
   mockSession,
   mockSetClassGroups,
+  mockGetSelects,
   mockSetSchool,
   mockSetSession,
   mockSetStudents,
@@ -599,6 +600,34 @@ describe('Tela do aluno', () => {
       await screen.findByText('Não encontramos esse aluno. Volte para a lista e tente de novo.'),
     ).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeOnTheScreen();
+  });
+
+  it('owner: data de nascimento e CPF vêm de student_personal_data', async () => {
+    mockSetStudents([
+      { id: 'pedro', name: 'Pedro Souza', document: '52998224725', classGroupIds: ['sub9'] },
+    ]);
+    await openStudent('Pedro Souza');
+    expect(screen.getByLabelText('CPF do aluno (opcional)').props.value).toBe('529.982.247-25');
+    const studentSelects = mockGetSelects().filter(([table]) => table === 'students');
+    expect(studentSelects.some(([, columns]) => columns.includes('student_personal_data'))).toBe(
+      true,
+    );
+  });
+
+  it('coach: a tela do aluno nem pede data de nascimento e CPF', async () => {
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' }, 'coach');
+    mockSetStudents([{ id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9'] }]);
+    mockHideGuardians();
+    await openList();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Pedro Souza/ }));
+    await screen.findByText(
+      'Os dados do responsável aparecem só para o dono e os administradores.',
+    );
+    const columns = mockGetSelects()
+      .filter(([table]) => table === 'students')
+      .map(([, selected]) => selected)
+      .join(' ');
+    expect(columns).not.toMatch(/student_personal_data|birth_date|document/);
   });
 
   it('quem não vê o responsável (coach): nome e turmas, sem formulário', async () => {

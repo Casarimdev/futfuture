@@ -4,6 +4,7 @@ import { FileSpreadsheet, Plus, Users } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Button, Card, EmptyState, FrameHeader, Screen, Skeleton } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
+import { usePermissions } from '../../../auth/usePermissions';
 import { FormMessage } from '../../../auth/FormMessage';
 import { listClassGroups, type ClassGroup } from '../../../classGroups/api';
 import { listStudents, type StudentListItem } from '../../../students/api';
@@ -19,7 +20,7 @@ export default function StudentsScreen() {
   const { school } = useAuth();
   const schoolId = school?.id;
   // O coach não lê responsáveis (RLS): a coluna nem aparece para ele.
-  const showGuardian = school?.role !== 'coach';
+  const { manageStudents, viewGuardians: showGuardian } = usePermissions();
   // "Ver os alunos da turma" abre a lista já filtrada (?turma=<id>).
   const params = useLocalSearchParams<{ turma?: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -76,7 +77,11 @@ export default function StudentsScreen() {
     content = (
       <EmptyState
         Icon={Users}
-        message="Nenhum aluno ainda. Cadastre o primeiro com o botão Novo aluno."
+        message={
+          manageStudents
+            ? 'Nenhum aluno ainda. Cadastre o primeiro com o botão Novo aluno.'
+            : 'Nenhum aluno ainda. O dono ou um administrador cadastra os alunos.'
+        }
       />
     );
   } else {
@@ -100,26 +105,28 @@ export default function StudentsScreen() {
           back={false}
           title="Alunos"
           actions={
-            <>
-              <Button
-                label="Importar planilha"
-                Icon={FileSpreadsheet}
-                variant="ghostOnFrame"
-                onPress={() => router.push('/alunos/importar')}
-              />
-              <Button
-                label="Novo aluno"
-                Icon={Plus}
-                variant="primaryOnFrame"
-                onPress={() =>
-                  router.push(
-                    newStudentTurma
-                      ? { pathname: '/alunos/novo', params: { turma: newStudentTurma } }
-                      : '/alunos/novo',
-                  )
-                }
-              />
-            </>
+            manageStudents ? (
+              <>
+                <Button
+                  label="Importar planilha"
+                  Icon={FileSpreadsheet}
+                  variant="ghostOnFrame"
+                  onPress={() => router.push('/alunos/importar')}
+                />
+                <Button
+                  label="Novo aluno"
+                  Icon={Plus}
+                  variant="primaryOnFrame"
+                  onPress={() =>
+                    router.push(
+                      newStudentTurma
+                        ? { pathname: '/alunos/novo', params: { turma: newStudentTurma } }
+                        : '/alunos/novo',
+                    )
+                  }
+                />
+              </>
+            ) : undefined
           }
         />
       }

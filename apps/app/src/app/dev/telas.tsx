@@ -2,9 +2,11 @@ import {
   addDays,
   schoolToday,
   sortByName,
+  sortTeamMembers,
   weekStart,
   type AttendanceEntry,
   type AttendanceStatus,
+  type TeamMember,
 } from '@futfuture/shared';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FileSpreadsheet, Pencil, Plus } from 'lucide-react-native';
@@ -23,6 +25,8 @@ import { now } from '../../lib/clock';
 import { SearchContext } from '../../search/searchContext';
 import type { ActiveStudent, StudentContact, StudentListItem } from '../../students/api';
 import { StudentsList } from '../../students/StudentsList';
+import type { PendingInvite } from '../../team/api';
+import { TeamView, type TeamApi } from '../../team/TeamView';
 import { useTheme } from '../../theme';
 import SearchScreen from '../(app)/busca';
 
@@ -165,8 +169,79 @@ const SCREENS = {
   alunos: 'Alunos',
   turma: 'Tela da turma',
   busca: 'Busca (celular: tela cheia; computador: digite no topo)',
+  equipe: 'Equipe (toque em Convidar pessoa para ver o link)',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Equipe fictícia em memória: convidar, trocar e remover funcionam só nesta tela. */
+function devTeamApi(): TeamApi {
+  let members: TeamMember[] = [
+    {
+      member_id: 'm1',
+      role: 'owner' as const,
+      email: 'dono.exemplo@escolinha.test',
+      created_at: '2026-10-01T12:00:00Z',
+      is_me: true,
+    },
+    {
+      member_id: 'm2',
+      role: 'admin' as const,
+      email: 'secretaria@escolinha.test',
+      created_at: '2026-10-05T12:00:00Z',
+      is_me: false,
+    },
+    {
+      member_id: 'm3',
+      role: 'coach' as const,
+      email: 'professor.com.um.email.bem.comprido.exemplo@escolinha-bola-de-ouro.test',
+      created_at: '2026-10-08T12:00:00Z',
+      is_me: false,
+    },
+    {
+      member_id: 'm4',
+      role: 'coach' as const,
+      email: 'treino.manha@escolinha.test',
+      created_at: '2026-10-09T12:00:00Z',
+      is_me: false,
+    },
+  ];
+  let invites: PendingInvite[] = [
+    {
+      id: 'c1',
+      role: 'coach',
+      createdAt: new Date(Date.now() - 2 * DAY).toISOString(),
+      expiresAt: new Date(Date.now() + 5 * DAY).toISOString(),
+    },
+  ];
+  let next = 1;
+  return {
+    listTeamMembers: async () => ({ data: sortTeamMembers(members), error: null }),
+    listPendingInvites: async () => ({ data: invites, error: null }),
+    createInvite: async (_schoolId, role) => {
+      const expiresAt = new Date(Date.now() + 7 * DAY).toISOString();
+      const id = `novo-${next++}`;
+      invites = [{ id, role, createdAt: new Date().toISOString(), expiresAt }, ...invites];
+      return {
+        data: { inviteId: id, token: 'TokenFicticioSoParaDesenvolvimento_0123456', expiresAt },
+        error: null,
+      };
+    },
+    revokeInvite: async (id) => {
+      invites = invites.filter((invite) => invite.id !== id);
+      return { data: true, error: null };
+    },
+    changeMemberRole: async (id, role) => {
+      members = members.map((member) => (member.member_id === id ? { ...member, role } : member));
+      return { data: true, error: null };
+    },
+    removeMember: async (id) => {
+      members = members.filter((member) => member.member_id !== id);
+      return { data: true, error: null };
+    },
+  };
+}
 
 const SIZES = {
   '390': { width: 390, height: 844, mode: 'narrow' },
@@ -191,6 +266,7 @@ function DevScreens() {
   const today = schoolToday(SCHOOL.timezone, at);
   const data = useMemo(() => homeData(today), [today]);
   const [filter, setFilter] = useState('all');
+  const teamApi = useMemo(() => devTeamApi(), []);
 
   const auth = {
     initializing: false,
@@ -310,6 +386,8 @@ function DevScreens() {
         />
       </Screen>
     );
+  } else if (screen === 'equipe') {
+    content = <TeamView school={SCHOOL} api={teamApi} />;
   } else {
     content =
       size.mode === 'narrow' ? (

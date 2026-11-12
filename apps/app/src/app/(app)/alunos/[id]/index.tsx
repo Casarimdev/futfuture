@@ -5,6 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { Button, Card, ConfirmCard, Screen, Text, FrameHeader } from '../../../../components';
 import { StudentStreakCard } from '../../../../attendance/StudentStreakCard';
 import { useAuth } from '../../../../auth/AuthProvider';
+import { usePermissions } from '../../../../auth/usePermissions';
 import { useStudentCount } from '../../../../frame/StudentCountProvider';
 import { FormMessage } from '../../../../auth/FormMessage';
 import { listClassGroups, type ClassGroup } from '../../../../classGroups/api';
@@ -32,6 +33,7 @@ export default function StudentScreen() {
   const theme = useTheme();
   const { school } = useAuth();
   const schoolId = school?.id;
+  const { manageStudents } = usePermissions();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,10 @@ export default function StudentScreen() {
 
   const fetchAll = useCallback(async () => {
     if (!schoolId) return;
-    const [student, groups] = await Promise.all([getStudent(id), listClassGroups(schoolId)]);
+    const [student, groups] = await Promise.all([
+      getStudent(id, manageStudents),
+      listClassGroups(schoolId),
+    ]);
     if (student.error !== null) {
       setLoad({ status: 'error', message: student.error });
     } else if (groups.error !== null) {
@@ -48,7 +53,7 @@ export default function StudentScreen() {
     } else {
       setLoad({ status: 'ready', student: student.data, groups: groups.data });
     }
-  }, [id, schoolId]);
+  }, [id, manageStudents, schoolId]);
 
   // Recarrega quando a tela volta a aparecer (depois de adicionar ou trocar de turma).
   useFocusEffect(
@@ -205,7 +210,7 @@ export default function StudentScreen() {
           </Text>
         )}
         <StudentStreakCard studentId={student.id} />
-        {guardian ? (
+        {manageStudents && guardian ? (
           <StudentForm
             key={student.id}
             mode="edit"
@@ -222,7 +227,7 @@ export default function StudentScreen() {
             {activeActions}
           </StudentForm>
         ) : (
-          // Sem acesso ao responsável (coach): só o nome e as turmas, sem edição.
+          // Coach (não edita aluno nem lê o responsável): só o nome e as turmas.
           <>
             <Text variant="title">{student.name}</Text>
             <Text color="inkMuted">

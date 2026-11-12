@@ -16,6 +16,7 @@ import { listClassGroups } from '../../../../classGroups/api';
 import { backTo } from '../../../../lib/backTo';
 import { changeStudentClassGroup, enrollStudent, getStudent } from '../../../../students/api';
 import { useTheme } from '../../../../theme';
+import { RequirePermission } from '../../../../auth/RequirePermission';
 
 type Load =
   | { status: 'loading' }
@@ -26,7 +27,7 @@ type Load =
  * Adicionar o aluno a mais uma turma, ou trocar uma turma dele por outra (`?trocar=<id>`).
  * Mostra só as turmas ativas em que ele ainda não está, em ordem alfabética.
  */
-export default function StudentClassGroupScreen() {
+function StudentClassGroupScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { school } = useAuth();
@@ -43,32 +44,34 @@ export default function StudentClassGroupScreen() {
   useEffect(() => {
     if (!schoolId) return;
     let active = true;
-    void Promise.all([getStudent(id), listClassGroups(schoolId)]).then(([student, groups]) => {
-      if (!active) return;
-      if (student.error !== null) {
-        setLoad({ status: 'error', message: student.error });
-        return;
-      }
-      if (groups.error !== null) {
-        setLoad({ status: 'error', message: groups.error });
-        return;
-      }
-      const current = new Set(student.data.classGroupIds);
-      const options = sortByName(
-        groups.data.filter((group) => group.active && !current.has(group.id)),
-      ).map((group) => ({
-        value: group.id,
-        title: group.name,
-        detail: formatSchedule(group.weekdays, group.start_time, group.end_time),
-      }));
-      const from = groups.data.find((group) => group.id === trocar);
-      setLoad({
-        status: 'ready',
-        studentName: student.data.name,
-        options,
-        fromName: from?.name ?? null,
-      });
-    });
+    void Promise.all([getStudent(id, false), listClassGroups(schoolId)]).then(
+      ([student, groups]) => {
+        if (!active) return;
+        if (student.error !== null) {
+          setLoad({ status: 'error', message: student.error });
+          return;
+        }
+        if (groups.error !== null) {
+          setLoad({ status: 'error', message: groups.error });
+          return;
+        }
+        const current = new Set(student.data.classGroupIds);
+        const options = sortByName(
+          groups.data.filter((group) => group.active && !current.has(group.id)),
+        ).map((group) => ({
+          value: group.id,
+          title: group.name,
+          detail: formatSchedule(group.weekdays, group.start_time, group.end_time),
+        }));
+        const from = groups.data.find((group) => group.id === trocar);
+        setLoad({
+          status: 'ready',
+          studentName: student.data.name,
+          options,
+          fromName: from?.name ?? null,
+        });
+      },
+    );
     return () => {
       active = false;
     };
@@ -156,5 +159,21 @@ export default function StudentClassGroupScreen() {
     >
       {content}
     </Screen>
+  );
+}
+
+/** O coach não chega aqui pelo app; por link direto, vê o aviso no lugar do formulário. */
+export default function StudentClassGroupScreenRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RequirePermission
+      permission="manageStudents"
+      title="Turma do aluno"
+      action="mudar a turma de um aluno"
+      fallbackHref={{ pathname: '/alunos/[id]', params: { id } }}
+      fallbackLabel="o aluno"
+    >
+      <StudentClassGroupScreen />
+    </RequirePermission>
   );
 }

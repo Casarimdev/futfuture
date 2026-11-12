@@ -5,6 +5,7 @@ import {
   type AttendanceRow,
   type SessionRow,
 } from './attendanceMock';
+import { createTeamMock, type InviteRow, type TeamMemberRow } from './teamMock';
 
 // Mock manual do cliente (jest.mock('../src/lib/supabase')): nada sai para a rede nos testes.
 type AuthListener = (event: string, session: Session | null) => void;
@@ -242,7 +243,10 @@ export function mockOpenClassGroupIds(studentId: string): string[] {
     .sort();
 }
 
-/** `true`: o usuário não vê os responsáveis (como o coach pelo RLS): embutidos vêm `null`. */
+/**
+ * `true`: o usuário não vê os responsáveis nem os dados pessoais dos alunos (como o coach pelo
+ * RLS): o responsável embutido vem `null` e os dados pessoais, lista vazia.
+ */
 export function mockHideGuardians(hidden = true) {
   guardiansHidden = hidden;
 }
@@ -320,8 +324,41 @@ export function mockGetAttendance(): AttendanceRow[] {
   return attendanceMock.getAttendance();
 }
 
+const teamMock = createTeamMock({
+  getRole: () => memberRows[0]?.role ?? null,
+  getSchoolId: () => memberRows[0]?.school_id ?? null,
+  signedIn: () => currentSession !== null,
+  onAccept: (school, role) => {
+    memberRows = [{ school_id: school.id, role, schools: school }];
+  },
+});
+
+/** Membros que o list_school_members devolve (só para o owner). */
+export function mockSetTeamMembers(rows: TeamMemberRow[]) {
+  teamMock.setMembers(rows);
+}
+
+export function mockGetTeamMembers(): TeamMemberRow[] {
+  return teamMock.getMembers();
+}
+
+/** Convites da escola (com o token, só no mock). */
+export function mockSetInvites(rows: InviteRow[]) {
+  teamMock.setInvites(rows);
+}
+
+export function mockGetInvites(): InviteRow[] {
+  return teamMock.getInvites();
+}
+
+/** `true`: toda leitura e gravação da equipe falha como sem internet (status 0). */
+export function mockFailTeam(fails = true) {
+  teamMock.fail(fails);
+}
+
 export function mockReset() {
   attendanceMock.reset();
+  teamMock.reset();
   listeners = [];
   currentSession = null;
   memberRows = [];
@@ -356,8 +393,13 @@ interface QueryResult {
 
 function studentWithEmbeds(student: StudentRow) {
   const guardian = guardians.find((row) => row.id === student.guardian_id);
+  // No banco, data de nascimento e CPF ficam em student_personal_data (só owner e admin leem).
+  // FK composta: o PostgREST embute como lista, vazia quando não há linha ou o RLS esconde.
+  const { birth_date, document, ...ownColumns } = student;
+  const hasPersonal = birth_date !== null || document !== null;
   return {
-    ...student,
+    ...ownColumns,
+    personal: guardiansHidden || !hasPersonal ? [] : [{ birth_date, document }],
     guardian:
       guardiansHidden || !guardian
         ? null
@@ -445,22 +487,35 @@ function normalize(row: Record<string, unknown>): Partial<ClassGroupRow> {
  * limit, single, maybeSingle e await direto.
  */
 function query(table: string) {
-  let op: 'select' | 'insert' | 'update' = 'select';
+  let op: 'select' | 'insert' | 'update' | 'delete' = 'select';
   let payload: Record<string, unknown> = {};
   const filters: [string, unknown][] = [];
-  const ranges: [string, 'gte' | 'lte', string][] = [];
+  const ranges: [string, 'gte' | 'lte' | 'gt', string][] = [];
   let head = false;
 
   function run(mode: 'many' | 'single' | 'maybe'): Promise<QueryResult> {
     if (table === 'sessions') {
-      const result = attendanceMock.select(filters, ranges) as QueryResult;
+      // Os treinos só usam gte e lte.
+      const dateRanges = ranges.filter(
+        (range): range is [string, 'gte' | 'lte', string] => range[1] !== 'gt',
+      );
+      const result = attendanceMock.select(filters, dateRanges) as QueryResult;
       if (mode === 'many' || !Array.isArray(result.data)) return Promise.resolve(result);
       return Promise.resolve({ ...result, data: result.data[0] ?? null });
     }
-    if (table === 'students' || table === 'guardians' || table === 'enrollments') {
+    if (
+      (table === 'students' || table === 'guardians' || table === 'enrollments') &&
+      op !== 'delete'
+    ) {
       const result = runStudentTables(table, op, payload, filters, head);
       if (mode === 'many' || !Array.isArray(result.data)) return Promise.resolve(result);
       return Promise.resolve({ ...result, data: result.data[0] ?? null });
+    }
+    if (table === 'school_invites') {
+      return Promise.resolve(teamMock.selectInvites(filters, ranges) as QueryResult);
+    }
+    if (table === 'school_members' && (op === 'update' || op === 'delete')) {
+      return Promise.resolve(teamMock.writeMember(op, payload, filters) as QueryResult);
     }
     if (table === 'school_members') {
       return Promise.resolve(
@@ -506,6 +561,10 @@ function query(table: string) {
       payload = patch;
       return builder;
     },
+    delete: () => {
+      op = 'delete';
+      return builder;
+    },
     eq: (column: string, value: unknown) => {
       filters.push([column, value]);
       return builder;
@@ -524,6 +583,10 @@ function query(table: string) {
     },
     lte: (column: string, value: string) => {
       ranges.push([column, 'lte', value]);
+      return builder;
+    },
+    gt: (column: string, value: string) => {
+      ranges.push([column, 'gt', value]);
       return builder;
     },
     order: () => builder,
@@ -690,6 +753,8 @@ async function rpcImplementation(fn: string, args: Record<string, unknown>): Pro
   if (studentsFail && STUDENT_FUNCTIONS.includes(fn)) {
     return { data: null, error: networkError, status: 0 };
   }
+  const teamResult = teamMock.rpc(fn, args);
+  if (teamResult) return teamResult;
   const attendanceResult = attendanceMock.rpc(fn, args);
   if (attendanceResult) return attendanceResult;
   if (fn === 'attendance_history' || fn === 'student_attendance_history') {

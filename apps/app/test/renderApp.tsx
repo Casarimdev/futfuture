@@ -19,10 +19,12 @@ import NewStudentScreen from '../src/app/(app)/alunos/novo';
 import ImportStudentsScreen from '../src/app/(app)/alunos/importar';
 import StudentScreen from '../src/app/(app)/alunos/[id]/index';
 import StudentClassGroupScreen from '../src/app/(app)/alunos/[id]/turma';
+import TeamScreen from '../src/app/(app)/equipe';
 import AttendanceHomeScreen from '../src/app/(app)/chamada/index';
 import AttendanceScreen from '../src/app/(app)/chamada/[classGroupId]/[date]';
 import EntryRoute from '../src/app/index';
 import NotFoundRoute from '../src/app/+not-found';
+import InviteRoute from '../src/app/convite/[token]';
 import ComponentCatalogRoute from '../src/app/dev/componentes';
 import DevScreensRoute from '../src/app/dev/telas';
 import { ThemeProvider } from '../src/theme';
@@ -51,6 +53,7 @@ export function renderApp(initialUrl = '/') {
       '(auth)/confirmar-email': VerifyEmailScreen,
       '(auth)/esqueci-a-senha': ForgotPasswordScreen,
       onboarding: OnboardingScreen,
+      'convite/[token]': InviteRoute,
       '(app)/_layout': SignedInLayout,
       '(app)/inicio': HomeScreen,
       '(app)/busca': SearchScreen,
@@ -63,6 +66,7 @@ export function renderApp(initialUrl = '/') {
       '(app)/alunos/importar': ImportStudentsScreen,
       '(app)/alunos/[id]/index': StudentScreen,
       '(app)/alunos/[id]/turma': StudentClassGroupScreen,
+      '(app)/equipe': TeamScreen,
       '(app)/chamada/index': AttendanceHomeScreen,
       '(app)/chamada/[classGroupId]/[date]': AttendanceScreen,
       'dev/componentes': ComponentCatalogRoute,
