@@ -5,6 +5,7 @@ import {
   House,
   Layers,
   Megaphone,
+  UserCog,
   Users,
   Wallet,
   type LucideIcon,
@@ -27,6 +28,7 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
   { label: 'Alunos', Icon: Users, href: '/alunos' },
   { label: 'Financeiro', Icon: Wallet, requires: 'viewFinance' },
   { label: 'Comunicados', Icon: Megaphone },
+  { label: 'Equipe', Icon: UserCog, href: '/equipe', requires: 'manageTeam' },
 ];
 
 /** Itens do menu lateral que o papel do usuário vê. */

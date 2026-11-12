@@ -39,7 +39,7 @@ export function RequirePermission({
       <EmptyState
         Icon={Lock}
         testID="not-allowed"
-        message={`Só o dono ou um administrador da escola pode ${action}. Se precisar, fale com o dono.`}
+        message={`${permission === 'manageTeam' ? 'Só o dono da escola' : 'Só o dono ou um administrador da escola'} pode ${action}. Se precisar, fale com o dono.`}
       >
         <Button
           label={`Voltar para ${fallbackLabel}`}

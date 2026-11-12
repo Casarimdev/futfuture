@@ -19,6 +19,7 @@ import NewStudentScreen from '../src/app/(app)/alunos/novo';
 import ImportStudentsScreen from '../src/app/(app)/alunos/importar';
 import StudentScreen from '../src/app/(app)/alunos/[id]/index';
 import StudentClassGroupScreen from '../src/app/(app)/alunos/[id]/turma';
+import TeamScreen from '../src/app/(app)/equipe';
 import AttendanceHomeScreen from '../src/app/(app)/chamada/index';
 import AttendanceScreen from '../src/app/(app)/chamada/[classGroupId]/[date]';
 import EntryRoute from '../src/app/index';
@@ -63,6 +64,7 @@ export function renderApp(initialUrl = '/') {
       '(app)/alunos/importar': ImportStudentsScreen,
       '(app)/alunos/[id]/index': StudentScreen,
       '(app)/alunos/[id]/turma': StudentClassGroupScreen,
+      '(app)/equipe': TeamScreen,
       '(app)/chamada/index': AttendanceHomeScreen,
       '(app)/chamada/[classGroupId]/[date]': AttendanceScreen,
       'dev/componentes': ComponentCatalogRoute,
