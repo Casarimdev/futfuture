@@ -84,8 +84,7 @@ export function HomeView({
   const [contentWidth, setContentWidth] = useState<number | null>(null);
   const columnGap = theme.space[6];
   const twoColumns =
-    wide &&
-    (contentWidth === null || ((contentWidth - columnGap) * 2) / 5 >= theme.size.columnMin);
+    wide && (contentWidth === null || ((contentWidth - columnGap) * 2) / 5 >= theme.size.columnMin);
   const timezone = school?.timezone ?? DEFAULT_SCHOOL_TIMEZONE;
   const today = schoolToday(timezone, at);
   // O coach não cadastra aluno (o banco recusa); o botão nem aparece para ele.
@@ -311,7 +310,9 @@ export function HomeView({
             />
             <WeekScheduleCard
               ref={weekRef}
-              state={coreData ? { status: 'ready', groups: coreData.groups } : { status: 'loading' }}
+              state={
+                coreData ? { status: 'ready', groups: coreData.groups } : { status: 'loading' }
+              }
               timezone={timezone}
               at={at}
               studentCounts={studentCounts}

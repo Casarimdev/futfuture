@@ -5,10 +5,8 @@ import {
   formatStudentCount,
   gapLabel,
   hourRange,
-  layoutDay,
   schoolTime,
   schoolToday,
-  timelineHeight,
   timelineOffset,
   timelineSegments,
   timeToMinutes,
@@ -49,13 +47,13 @@ const MINUTE = 60_000;
 
 /** O relógio do cartão: começa em `at` e anda a cada minuto (linha da hora atual). */
 function useMinuteClock(at: Date): Date {
-  const [clock, setClock] = useState(at);
+  // O tique vale só para o `at` em que nasceu: se o início manda outro `at`, volta a ele.
+  const [tick, setTick] = useState<{ base: Date; value: Date } | null>(null);
   useEffect(() => {
-    setClock(at);
-    const id = setInterval(() => setClock(now()), MINUTE);
+    const id = setInterval(() => setTick({ base: at, value: now() }), MINUTE);
     return () => clearInterval(id);
   }, [at]);
-  return clock;
+  return tick && tick.base === at ? tick.value : at;
 }
 
 /**
@@ -127,10 +125,7 @@ export const WeekScheduleCard = forwardRef<ComponentRef<typeof View>, WeekSchedu
             </Text>
           ) : null}
         </View>
-        <View
-          testID="week-body"
-          onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        >
+        <View testID="week-body" onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
           {body}
         </View>
       </Card>
@@ -587,8 +582,19 @@ function ScheduleBlock({
   // Semana inteira (faixa estreita): o nome vem primeiro e quebra por palavra; o horário (que já
   // está no eixo) entra a partir de 90 min e os alunos a partir de 2 h. Um dia só (faixa larga):
   // horário e alunos numa linha a partir de 45 min.
-  const detailLines = compact ? (minutes >= 120 ? 2 : minutes >= 90 ? 1 : 0) : minutes >= 45 ? 1 : 0;
-  const nameLines = Math.max(1, Math.floor((height - 2 * pad - detailLines * detailLine) / nameLine));
+  const detailLines = compact
+    ? minutes >= 120
+      ? 2
+      : minutes >= 90
+        ? 1
+        : 0
+    : minutes >= 45
+      ? 1
+      : 0;
+  const nameLines = Math.max(
+    1,
+    Math.floor((height - 2 * pad - detailLines * detailLine) / nameLine),
+  );
   const slop = Math.max(0, (theme.size.touch - height) / 2);
   const gutter = theme.line.focus;
 
@@ -640,7 +646,9 @@ function ScheduleBlock({
           </Text>
           {detailLines > 0 ? (
             <Text variant="caption" color="inkMuted" numberOfLines={1} style={WORD_WRAP}>
-              {compact ? `${formatHour(group.start_time)}–${formatHour(group.end_time)}` : `${hours} · ${students}`}
+              {compact
+                ? `${formatHour(group.start_time)}–${formatHour(group.end_time)}`
+                : `${hours} · ${students}`}
             </Text>
           ) : null}
           {compact && detailLines > 1 ? (

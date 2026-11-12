@@ -154,7 +154,10 @@ export function FrameHeader({
             // menu lateral), as ações descem para baixo dele, em vez de espremer o texto.
             <View style={[styles.row, styles.bottom, styles.wrapRow, { gap: theme.space[6] }]}>
               <View
-                style={[styles.titleColumn, { flexBasis: theme.size.columnMin, gap: theme.space[1] }]}
+                style={[
+                  styles.titleColumn,
+                  { flexBasis: theme.size.columnMin, gap: theme.space[1] },
+                ]}
               >
                 {eyebrowRow}
                 <Text variant="titleXl" color="onFrame" accessibilityRole="header">
