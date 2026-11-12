@@ -22,4 +22,24 @@ describe('/dev/telas (só desenvolvimento, sem login)', () => {
     expect(await within(frame).findByTestId('students-list-header')).toBeOnTheScreen();
     expect(within(frame).getByText('Maria Eduarda Figueiredo Albuquerque')).toBeOnTheScreen();
   });
+
+  it.each(['390', '768', '1440'])(
+    'em %s px, o painel dos sumidos abre com a lista inteira (o caso da tarefa 31)',
+    async (largura) => {
+      await renderApp(`/dev/telas?tela=inicio&largura=${largura}`);
+      const frame = await screen.findByTestId('dev-screen-frame');
+      await fireEvent.press(
+        await within(frame).findByRole('button', { name: 'Mandar mensagem aos pais' }),
+      );
+      const panel = await screen.findByTestId('whatsapp-panel');
+      expect(
+        await within(panel).findByRole('button', {
+          name: 'Mandar mensagem para o responsável de Maria Eduarda Figueiredo Albuquerque',
+        }),
+      ).toBeOnTheScreen();
+      expect(within(panel).getAllByRole('button', { name: /^Mandar mensagem para/ })).toHaveLength(
+        8,
+      );
+    },
+  );
 });

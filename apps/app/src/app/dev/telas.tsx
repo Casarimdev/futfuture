@@ -15,6 +15,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { StudentAttendance, SessionSummary } from '../../attendance/api';
 import { AuthContext, type AuthState, type SchoolSummary } from '../../auth/AuthProvider';
 import type { ClassGroup } from '../../classGroups/api';
+import { ClassGroupForm } from '../../classGroups/ClassGroupForm';
 import { ClassGroupStudents } from '../../classGroups/ClassGroupStudents';
 import { Button, FrameHeader, Screen, Text } from '../../components';
 import { demoFinanceSummary } from '../../finance/demoFinance';
@@ -102,7 +103,10 @@ const CONTACTS: StudentContact[] = PEOPLE.map(([name, guardianName, , active], i
   guardian: { name: guardianName, phone: `+5512990000${String(i).padStart(3, '0')}` },
 }));
 
-/** Monta o início fictício de hoje: semana com chamadas, sequências e três sumidos. */
+/**
+ * Monta o início fictício de hoje: semana com chamadas, sequências e oito sumidos (lista longa,
+ * com nome comprido: o caso do painel que quebrava na tarefa 31).
+ */
 function homeData(today: string) {
   const active = STUDENTS.filter((student) => student.active);
   const students: ActiveStudent[] = active.map((student, i) => ({
@@ -128,7 +132,16 @@ function homeData(today: string) {
       });
     }
   }
-  const missingIds = new Set(['aluno-4', 'aluno-5', 'aluno-6']);
+  const missingIds = new Set([
+    'aluno-2',
+    'aluno-3',
+    'aluno-4',
+    'aluno-5',
+    'aluno-6',
+    'aluno-7',
+    'aluno-8',
+    'aluno-10',
+  ]);
   const history: StudentAttendance[] = students.map((student, i) => {
     const status: AttendanceStatus = missingIds.has(student.id) ? 'absent' : 'present';
     const length = missingIds.has(student.id) ? 4 : 24 - i * 2;
@@ -170,6 +183,7 @@ const SCREENS = {
   turma: 'Tela da turma',
   busca: 'Busca (celular: tela cheia; computador: digite no topo)',
   equipe: 'Equipe (toque em Convidar pessoa para ver o link)',
+  editarTurma: 'Editar turma (horário 18:10 a 19:30: mude o início e veja o fim)',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
 
@@ -245,6 +259,8 @@ function devTeamApi(): TeamApi {
 
 const SIZES = {
   '390': { width: 390, height: 844, mode: 'narrow' },
+  // O ponto em que a tela troca para o modo largo (size-wide-min).
+  '768': { width: 768, height: 1024, mode: 'wide' },
   '1440': { width: 1440, height: 900, mode: 'wide' },
 } as const;
 type SizeKey = keyof typeof SIZES;
@@ -260,7 +276,8 @@ function DevScreens() {
   const params = useLocalSearchParams<{ tela?: string; largura?: string }>();
   const screen: ScreenKey =
     params.tela && params.tela in SCREENS ? (params.tela as ScreenKey) : 'inicio';
-  const sizeKey: SizeKey = params.largura === '1440' ? '1440' : '390';
+  const sizeKey: SizeKey =
+    params.largura && params.largura in SIZES ? (params.largura as SizeKey) : '390';
   const size = SIZES[sizeKey];
   const at = now();
   const today = schoolToday(SCHOOL.timezone, at);
@@ -388,6 +405,16 @@ function DevScreens() {
     );
   } else if (screen === 'equipe') {
     content = <TeamView school={SCHOOL} api={teamApi} />;
+  } else if (screen === 'editarTurma') {
+    content = (
+      <Screen width="form" top={<FrameHeader title="Editar turma" fallbackHref="/dev/telas" />}>
+        <ClassGroupForm
+          initial={{ ...sub9, start_time: '18:10:00', end_time: '19:30:00' }}
+          submitLabel="Salvar turma"
+          onSubmit={async () => null}
+        />
+      </Screen>
+    );
   } else {
     content =
       size.mode === 'narrow' ? (
@@ -455,7 +482,11 @@ function DevScreens() {
         <AuthContext.Provider value={auth}>
           <SearchContext.Provider value={search}>
             <LayoutModeOverride.Provider value={size.mode}>
-              <AppFrame bottomNav={screen !== 'turma' && screen !== 'busca'}>{content}</AppFrame>
+              <AppFrame
+                bottomNav={screen === 'inicio' || screen === 'alunos' || screen === 'equipe'}
+              >
+                {content}
+              </AppFrame>
             </LayoutModeOverride.Provider>
           </SearchContext.Provider>
         </AuthContext.Provider>

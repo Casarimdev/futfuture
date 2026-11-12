@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addMinutes,
   classGroupErrorMessage,
   classGroupSchema,
+  completeTime,
   fieldErrors,
   formatHour,
   formatSchedule,
   formatTimeInput,
   NETWORK_ERROR_MESSAGE,
+  nextEndTime,
   parseTime,
   sortClassGroups,
   toTimeInput,
@@ -66,6 +69,54 @@ describe('formatTimeInput', () => {
     ['ab', ''],
   ])('%s → %s', (input, expected) => {
     expect(formatTimeInput(input)).toBe(expected);
+  });
+});
+
+describe('completeTime', () => {
+  it.each([
+    ['18:30', '18:30'],
+    ['8:30', '08:30'],
+    ['', null],
+    ['18', null],
+    ['18:3', null],
+    ['25:00', null],
+  ])('%s → %s', (input, expected) => {
+    expect(completeTime(input)).toBe(expected);
+  });
+});
+
+describe('addMinutes', () => {
+  it.each([
+    ['18:00', 60, '19:00'],
+    ['18:45', 30, '19:15'],
+    ['23:00', 59, '23:59'],
+    ['23:00', 60, null],
+  ])('%s + %i → %s', (time, minutes, expected) => {
+    expect(addMinutes(time, minutes)).toBe(expected);
+  });
+});
+
+describe('nextEndTime', () => {
+  it('fim vazio: início + 1 hora', () => {
+    expect(nextEndTime('', '18:00', '')).toBe('19:00');
+    expect(nextEndTime('17:00', '8:15', '')).toBe('09:15');
+  });
+
+  it('fim preenchido: mantém a duração (18:00–19:30, início 18:15 → 19:45)', () => {
+    expect(nextEndTime('18:00', '18:15', '19:30')).toBe('19:45');
+    expect(nextEndTime('18:10', '17:00', '19:10')).toBe('18:00');
+  });
+
+  it('início ainda sendo digitado ("18", "18:3"): o fim não muda', () => {
+    expect(nextEndTime('18:00', '18', '19:30')).toBe('19:30');
+    expect(nextEndTime('18:00', '18:3', '')).toBe('');
+  });
+
+  it('passaria de 23:59, fim antes do início ou sem início anterior: o fim fica como está', () => {
+    expect(nextEndTime('18:00', '23:00', '19:30')).toBe('19:30');
+    expect(nextEndTime('', '23:00', '')).toBe('');
+    expect(nextEndTime('19:00', '18:00', '18:00')).toBe('18:00');
+    expect(nextEndTime('', '18:00', '19:30')).toBe('19:30');
   });
 });
 

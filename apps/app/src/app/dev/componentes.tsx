@@ -22,6 +22,7 @@ import {
   ChoiceList,
   ConfirmCard,
   DayPicker,
+  Dialog,
   EmptyState,
   FieldLines,
   FilterChips,
@@ -41,6 +42,7 @@ import {
   Text,
   TextField,
   TextLink,
+  TimeField,
   type InvoiceStatus,
   type TabBarItem,
 } from '../../components';
@@ -109,6 +111,8 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const [filter, setFilter] = useState('all');
   const [filterText, setFilterText] = useState('');
   const [attendance, setAttendance] = useState<AttendanceStatus>('present');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [startTime, setStartTime] = useState('18:10');
 
   return (
     <View
@@ -329,6 +333,19 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
         />
       </Section>
 
+      <Section title="Janela">
+        <Button label="Abrir janela" variant="secondary" onPress={() => setDialogOpen(true)} />
+        <Dialog
+          visible={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          title="Sumidos dos treinos"
+        >
+          {Array.from({ length: 12 }, (_, i) => (
+            <Text key={i}>Linha {i + 1}: só o corpo rola; título e Fechar ficam no alto.</Text>
+          ))}
+        </Dialog>
+      </Section>
+
       <Section title="Campos">
         <TextField
           label="Nome do aluno"
@@ -346,6 +363,13 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           defaultValue="1299"
           keyboardType="phone-pad"
           error="Esse telefone está incompleto. Confira o DDD e tente de novo."
+        />
+        <TimeField label="Começa" value={startTime} onChange={setStartTime} hint="Ex.: 18:00" />
+        <TimeField
+          label="Termina"
+          value="17:00"
+          onChange={() => undefined}
+          error="O fim precisa ser depois do início, ex.: 18:00 às 19:00."
         />
       </Section>
 

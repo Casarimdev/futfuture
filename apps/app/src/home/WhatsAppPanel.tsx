@@ -1,10 +1,9 @@
 import { whatsAppLink } from '@futfuture/shared';
-import { Check, X } from 'lucide-react-native';
-import { useEffect, useState, type ComponentRef, type RefObject } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
-import { Button, Popover, Tag, Text } from '../components';
-import { useLayoutMode } from '../frame/useLayoutMode';
+import { Button, Dialog, Tag, Text } from '../components';
 import { getStudentContacts, type StudentContact } from '../students/api';
 import type { Result } from '../classGroups/api';
 import { useTheme } from '../theme';
@@ -22,8 +21,6 @@ export interface WhatsAppItem {
 export interface WhatsAppPanelProps {
   visible: boolean;
   onClose: () => void;
-  /** O botão que abriu o painel (web larga: o balão aparece colado nele). */
-  anchorRef: RefObject<ComponentRef<typeof View> | null>;
   /** "Sumidos dos treinos", "Mensalidades atrasadas". */
   title: string;
   /** Verbo do botão de cada linha: "Mandar mensagem" ou "Cobrar". */
@@ -50,21 +47,23 @@ type Contacts =
 
 /**
  * Lista para mandar a mensagem pronta a cada responsável pelo WhatsApp do próprio dono (`wa.me`
- * abre uma conversa por vez). Web larga: balão ancorado no botão; celular: tela cheia. O telefone
+ * abre uma conversa por vez). Numa janela (`Dialog`): centralizada na web larga, tela cheia no
+ * celular. Quando nome e botão não cabem lado a lado, o botão vai para baixo do nome. O telefone
  * só é lido quando o painel abre (owner e admin). Depois de abrir, a linha mostra "Aberto no
  * WhatsApp" enquanto o painel estiver aberto; nada é gravado.
  */
 function OpenPanel({
   visible,
   onClose,
-  anchorRef,
   title,
   action,
   items,
   loadContacts = loadFromDatabase,
 }: WhatsAppPanelProps) {
   const theme = useTheme();
-  const wide = useLayoutMode() === 'wide';
+  // Largura da lista: abaixo de `size-content-max`, nome em cima e botão embaixo.
+  const [listWidth, setListWidth] = useState<number | null>(null);
+  const stacked = listWidth !== null && listWidth < theme.size.contentMax;
   const [contacts, setContacts] = useState<Contacts>({ status: 'loading' });
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [openError, setOpenError] = useState<string | null>(null);
@@ -104,7 +103,10 @@ function OpenPanel({
     body = <FormMessage message={contacts.message} tone="error" />;
   } else {
     body = (
-      <>
+      <View
+        testID="whatsapp-list"
+        onLayout={(event) => setListWidth(event.nativeEvent.layout.width)}
+      >
         <FormMessage message={openError} tone="error" />
         {items.map((item, index) => {
           const guardian = contacts.byId.get(item.id)?.guardian ?? null;
@@ -136,15 +138,15 @@ function OpenPanel({
               key={item.id}
               testID={`whatsapp-${item.id}`}
               style={[
-                styles.row,
-                { gap: theme.space[3], paddingVertical: theme.space[2] },
+                stacked ? styles.stacked : styles.row,
+                { gap: stacked ? theme.space[2] : theme.space[3], paddingVertical: theme.space[2] },
                 index < items.length - 1 && {
                   borderBottomWidth: theme.line.border,
                   borderBottomColor: theme.colors.border,
                 },
               ]}
             >
-              <View style={[styles.fill, { gap: theme.space[1] }]}>
+              <View style={[!stacked && styles.fill, { gap: theme.space[1] }]}>
                 <Text variant="bodyStrong">{item.name}</Text>
                 <Text variant="caption" color="inkMuted">
                   {item.detail}
@@ -155,68 +157,20 @@ function OpenPanel({
             </View>
           );
         })}
-      </>
-    );
-  }
-
-  const heading = (
-    <Text variant="heading" accessibilityRole="header">
-      {title}
-    </Text>
-  );
-
-  if (wide) {
-    return (
-      <Popover
-        visible={visible}
-        onClose={onClose}
-        anchorRef={anchorRef}
-        accessibilityLabel={title}
-        testID="whatsapp-panel"
-      >
-        {heading}
-        <ScrollView style={{ maxHeight: theme.size.popover * 1.5 }}>{body}</ScrollView>
-      </Popover>
-    );
-  }
-
-  // Celular: tela cheia na camada de cima, abaixo da barra de status (área segura).
-  return (
-    <Popover
-      visible={visible}
-      onClose={onClose}
-      fullScreen
-      accessibilityLabel={title}
-      testID="whatsapp-panel"
-    >
-      <View
-        testID="whatsapp-panel-header"
-        style={[
-          styles.header,
-          {
-            paddingHorizontal: theme.space[4],
-            paddingVertical: theme.space[2],
-            gap: theme.space[3],
-            borderBottomWidth: theme.line.border,
-            borderBottomColor: theme.colors.border,
-          },
-        ]}
-      >
-        <View style={styles.fill}>{heading}</View>
-        <Button label="Fechar" Icon={X} variant="secondary" onPress={onClose} />
       </View>
-      <ScrollView
-        style={styles.fill}
-        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2] }}
-      >
-        {body}
-      </ScrollView>
-    </Popover>
+    );
+  }
+
+  return (
+    <Dialog visible={visible} onClose={onClose} title={title} testID="whatsapp-panel">
+      {body}
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center' },
+  // Botão embaixo do nome, na largura da linha (alvo de toque grande no celular).
+  stacked: { flexDirection: 'column' },
 });

@@ -1,14 +1,15 @@
 import {
   classGroupSchema,
+  completeTime,
   fieldErrors,
-  formatTimeInput,
+  nextEndTime,
   toTimeInput,
   type ClassGroupData,
   type ClassGroupInput,
 } from '@futfuture/shared';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, DayPicker, TextField } from '../components';
+import { Button, DayPicker, TextField, TimeField } from '../components';
 import { FormMessage } from '../auth/FormMessage';
 import { useTheme } from '../theme';
 import type { ClassGroup } from './api';
@@ -33,11 +34,23 @@ export function ClassGroupForm({ initial, submitLabel, onSubmit, children }: Cla
   const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? []);
   const [startTime, setStartTime] = useState(initial ? toTimeInput(initial.start_time) : '');
   const [endTime, setEndTime] = useState(initial ? toTimeInput(initial.end_time) : '');
+  // Último início completo: é dele que sai a duração quando o início muda (no celular, o campo
+  // passa por "18" e "18:3" antes de "18:30", e esses passos não contam).
+  const lastStart = useRef(startTime);
   const [category, setCategory] = useState(initial?.category ?? '');
   const [capacity, setCapacity] = useState(initial?.capacity?.toString() ?? '');
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  /** Novo início: fim vazio vira início + 1h; fim preenchido mantém a duração. */
+  function changeStart(next: string) {
+    setStartTime(next);
+    if (!completeTime(next)) return;
+    const previous = lastStart.current;
+    setEndTime((end) => nextEndTime(previous, next, end));
+    lastStart.current = next;
+  }
 
   async function handleSubmit() {
     if (loading) return;
@@ -81,23 +94,25 @@ export function ClassGroupForm({ initial, submitLabel, onSubmit, children }: Cla
       />
       <View style={[styles.row, { gap: theme.space[3] }]}>
         <View style={styles.cell}>
-          <TextField
+          <TimeField
             label="Começa"
             value={startTime}
-            onChangeText={(next) => setStartTime(formatTimeInput(next))}
+            onChange={changeStart}
             error={errors.startTime}
             hint="Ex.: 18:00"
-            keyboardType="number-pad"
+            name="startTime"
+            testID="start-time"
           />
         </View>
         <View style={styles.cell}>
-          <TextField
+          <TimeField
             label="Termina"
             value={endTime}
-            onChangeText={(next) => setEndTime(formatTimeInput(next))}
+            onChange={setEndTime}
             error={errors.endTime}
             hint="Ex.: 19:00"
-            keyboardType="number-pad"
+            name="endTime"
+            testID="end-time"
           />
         </View>
       </View>
