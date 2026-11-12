@@ -22,7 +22,7 @@ Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é
 **Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
 
 **Bloco 3 · Dinheiro e pais**
-**24 → 31 → 30 → 9 → 10 → 11 → 14 → 16 → 17 → 12 → 13**: equipe (convidar treinador), correções do painel dos sumidos e do horário da turma, grade semanal das turmas, mensalidades, painel financeiro com exportação, provedor fake e webhook, notificações, comunicados, página do responsável, provedor real e Pix Automático.
+**24 → 31 → 30 → 32 → 9 → 10 → 11 → 14 → 16 → 17 → 12 → 13**: equipe (convidar treinador), correções do painel dos sumidos e do horário da turma, grade semanal das turmas, mensalidades, painel financeiro com exportação, provedor fake e webhook, notificações, comunicados, página do responsável, provedor real e Pix Automático.
 
 **Bloco 4 · Antes do primeiro piloto**
 **18 → 21 → 26 → 25 → 19**: onboarding completo, link direto, termos e privacidade no cadastro do dono, ambiente de produção (publicar app e site) e testes E2E.
@@ -75,6 +75,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 29 | Landing page pública (web) | 21, 22 | feita |
 | 30 | Grade semanal das turmas (calendário) | 6, 24 | a fazer |
 | 31 | Correções: painel dos sumidos e horário no cadastro da turma | 6, 23 | feita |
+| 32 | ⚠️ Nome do professor na equipe | 24 | a fazer |
 
 ---
 
@@ -622,3 +623,17 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **2. Horário da turma: campo nativo na web.** Hoje "Começa" e "Termina" são campos de texto com máscara (digita 1800 e vira 18:00). Decisão do Lucas em 12/11/2026, depois de ver um seletor em janela com a grade de 15 em 15 minutos (não gostou; a grade e o seletor saíram): **na web**, o campo nativo de hora do navegador (`input type="time"`, só quando `Platform.OS === 'web'`), com rótulo, borda, fonte e erro do tema, igual ao `TextField`; digitar e as setas continuam funcionando; sem `step`, para aceitar qualquer minuto (18:10 continua valendo). **No celular**, fica o `TextField` atual com a máscara (`formatTimeInput`) e o teclado numérico. **Duração:** ao mudar o início com o fim vazio, o fim vira início + 1h; com o fim preenchido, a duração é mantida (18:00–19:30 e início 18:15 → 18:15–19:45); no celular, só a hora completa conta ("18" e "18:3" no meio da digitação não mexem no fim). Sem biblioteca nova. Pronto quando: na web dá para escolher e digitar a hora no campo nativo, 18:10 aparece certo, o fim antes do início continua sendo recusado com a frase de erro atual, a regra da duração tem teste nos dois casos, e funciona em 390 e 1440 px.
 
 **Feito (12/11/2026):** componente novo `Dialog` (janela centralizada na web larga, até `size-dialog` de 560 px e 80% da altura, sobre o token novo `scrim`; tela cheia no celular, na área segura), com título e "Fechar" fixos e só o corpo rolando; fecha no "Fechar", no Esc, no voltar do Android e tocando fora; o foco vai para o título ao abrir, o Tab não sai dela (o resto do app fica `inert` na web, sem biblioteca, e escondido do leitor de tela no celular) e, ao fechar, o foco volta para quem abriu. O `WhatsAppPanel` (sumidos e mensalidades atrasadas) passou do balão ancorado para o `Dialog`, e abaixo de 480 px de lista o botão vai para baixo do nome; o `Popover` perdeu o modo tela cheia. Campo de hora `TimeField`: na web, `input type="time"` sem `step`; no celular, o `TextField` com máscara. Regra da duração em `shared` (`completeTime`, `addMinutes`, `nextEndTime`), com testes. `/dev/telas` com oito sumidos (nome longo), moldura de 768 px e a tela "Editar turma" (18:10–19:30). Conferido no Chrome em 390, 768 e 1440. Revisão com a Web Design Guidelines (na segunda tentativa; na primeira, o GitHub recusou a conexão) nos arquivos alterados: o rótulo do campo de hora virou `<label>` (clicar leva ao campo), o campo ganhou `name` e `autocomplete="off"`, e a lista da janela não arrasta a página de trás ao chegar no fim (`overscroll-behavior: contain`). **Ficou de fora:** o Início em 768 px (coluna dos sumidos e das sequências com uns 100 px) foi para a tarefa 30. Nas ferramentas de `/dev/telas`, os links de troca de tela ficam fora do app e continuam alcançáveis pelo Tab com a janela aberta (no app não há nada fora da moldura).
+
+## 32. ⚠️ Nome do professor na equipe
+
+**Objetivo:** hoje quem aceita o convite aparece na Equipe só pelo e-mail. Pedido do Lucas em 12/11/2026: cada pessoa da equipe tem nome e sobrenome e, se quiser, um apelido ("Prof. Léo"), mostrados no lugar do e-mail.
+
+**Escopo:**
+- **Dados:** nome completo (obrigatório ao aceitar o convite) e apelido (opcional), guardados por escola em `school_members` (ex.: `full_name`, `nickname`). Migração com RLS e teste de isolamento: ninguém lê nem muda o nome de membro de outra escola.
+- **Quem muda:** cada pessoa muda o próprio nome e apelido; o dono muda o de qualquer um da equipe. Admin e treinador não mudam o dos outros. Papel e escola continuam fora do alcance dessa edição (column grants só nas duas colunas).
+- **Ao aceitar o convite:** a tela pede o nome completo e o apelido (opcional) antes de "Entrar na equipe".
+- **Onde aparece:** na Equipe, o apelido (ou o nome, se não houver apelido) em destaque e o e-mail embaixo. O dono também tem nome: pedir no onboarding ou na primeira vez que abrir a Equipe. Membros antigos sem nome aparecem pelo e-mail até preencherem.
+- **Tela:** editar o próprio nome numa tela "Meus dados" (ou no menu da conta); o dono edita os outros pela Equipe.
+- Regras de texto (tamanho, espaços) em `shared`, com testes.
+
+**Pronto quando:** o treinador que aceita o convite já aparece na Equipe com o nome; ele muda o próprio apelido e o dono vê a mudança; um admin não consegue mudar o nome de outra pessoa (teste no banco); o SQL foi revisado pelo Lucas antes do `db:migrate`.
