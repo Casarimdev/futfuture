@@ -22,6 +22,7 @@ import {
   ChoiceList,
   ConfirmCard,
   DayPicker,
+  Dialog,
   EmptyState,
   FieldLines,
   FilterChips,
@@ -109,6 +110,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const [filter, setFilter] = useState('all');
   const [filterText, setFilterText] = useState('');
   const [attendance, setAttendance] = useState<AttendanceStatus>('present');
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
     <View
@@ -327,6 +329,19 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
             { label: 'Cancelar', onPress: () => undefined },
           ]}
         />
+      </Section>
+
+      <Section title="Janela">
+        <Button label="Abrir janela" variant="secondary" onPress={() => setDialogOpen(true)} />
+        <Dialog
+          visible={dialogOpen}
+          onClose={() => setDialogOpen(false)}
+          title="Sumidos dos treinos"
+        >
+          {Array.from({ length: 12 }, (_, i) => (
+            <Text key={i}>Linha {i + 1}: só o corpo rola; título e Fechar ficam no alto.</Text>
+          ))}
+        </Dialog>
       </Section>
 
       <Section title="Campos">

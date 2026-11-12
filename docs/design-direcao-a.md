@@ -26,6 +26,7 @@ Continuam valendo: azul do FUTFuture para ações; laranja só para a sequência
 | `frame-line` | `rgba(255,255,255,.18)` | Bordas de campos e botões fantasma sobre `frame` |
 | `brand-bright` | `#2563EB` | Botão principal sobre `frame` (contraste com branco 5,2:1) |
 | `frame-success` | `#22C55E` | Barra de progresso de presentes no topo da chamada, sobre `frame` (o `success` dos selos fica apagado sobre o frame). Não usar sobre `surface` |
+| `scrim` | claro `rgba(15,23,42,.48)`, escuro `rgba(0,0,0,.64)` | Fundo escurecido atrás das janelas (`Dialog`) na web larga (tarefa 31) |
 
 `surface` (`#F4F6FA`) continua como fundo do conteúdo e `surface-raised` (`#FFFFFF`) dos cartões.
 
@@ -111,6 +112,7 @@ Fontes: a landing carrega também Inter 500 e 800 (mesmo pacote `@expo-google-fo
 - Topo do conteúdo em `frame`, com as linhas de campo no fundo: busca "Buscar aluno ou turma" (atalho Ctrl K), sininho de avisos, data, saudação e as ações principais da tela.
 - Conteúdo em `surface`, largura máxima de 1120 a 1216 px. Os primeiros cartões sobem 64 px por cima do topo escuro.
 - Abaixo de 768 px, o menu lateral vira barra de navegação inferior (como no celular).
+- Janelas (`Dialog`, tarefa 31): centralizadas, até `size-dialog` (560 px) de largura e 80% da altura, sobre `scrim`; título e "Fechar" fixos no alto e só a lista rola. No celular e abaixo de 768 px, tela cheia.
 
 **Celular:**
 - Topo em `frame` com voltar (44 × 44), título e o placar da tela (ex.: "14/16" na chamada).
