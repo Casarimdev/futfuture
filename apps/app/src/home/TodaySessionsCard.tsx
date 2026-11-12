@@ -12,13 +12,20 @@ interface TodaySessionsCardProps {
   today: string;
   /** Alunos com matrícula aberta em cada turma. */
   studentCounts: ReadonlyMap<string, number>;
+  /** "Ver semana": leva até os treinos da semana, logo abaixo. */
+  onSeeWeek: () => void;
 }
 
 /**
  * Treinos de hoje: horário grande, turma e andamento da chamada. O que está acontecendo tem
  * "Agora" (ponto laranja pulsando) e o botão para a chamada.
  */
-export function TodaySessionsCard({ sessions, today, studentCounts }: TodaySessionsCardProps) {
+export function TodaySessionsCard({
+  sessions,
+  today,
+  studentCounts,
+  onSeeWeek,
+}: TodaySessionsCardProps) {
   const theme = useTheme();
   const router = useRouter();
   const wide = useLayoutMode() === 'wide';
@@ -36,7 +43,11 @@ export function TodaySessionsCard({ sessions, today, studentCounts }: TodaySessi
         <Text variant="heading" accessibilityRole="header" style={styles.fill}>
           Treinos de hoje
         </Text>
-        <TextLink label="Ver semana" onPress={() => router.navigate('/chamada')} />
+        <TextLink
+          label="Ver semana"
+          accessibilityLabel="Ver os treinos da semana"
+          onPress={onSeeWeek}
+        />
       </View>
       {sessions.length === 0 ? (
         <EmptyState

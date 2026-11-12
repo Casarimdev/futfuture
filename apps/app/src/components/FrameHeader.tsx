@@ -150,8 +150,12 @@ export function FrameHeader({
         >
           {wide || search ? searchRow : null}
           {wide ? (
-            <View style={[styles.row, styles.bottom, { gap: theme.space[6] }]}>
-              <View style={[styles.fill, { gap: theme.space[1] }]}>
+            // Título e ações dividem a linha; sem `size-column-min` para o título (ex.: 768 px com
+            // menu lateral), as ações descem para baixo dele, em vez de espremer o texto.
+            <View style={[styles.row, styles.bottom, styles.wrapRow, { gap: theme.space[6] }]}>
+              <View
+                style={[styles.titleColumn, { flexBasis: theme.size.columnMin, gap: theme.space[1] }]}
+              >
                 {eyebrowRow}
                 <Text variant="titleXl" color="onFrame" accessibilityRole="header">
                   {title}
@@ -243,6 +247,8 @@ const styles = StyleSheet.create({
   bottom: { alignItems: 'flex-end' },
   center: { alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1 },
+  wrapRow: { flexWrap: 'wrap' },
+  titleColumn: { flexGrow: 1, flexShrink: 1 },
   upper: { textTransform: 'uppercase' },
   score: { flexDirection: 'row', alignItems: 'baseline' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
