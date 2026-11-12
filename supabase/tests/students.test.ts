@@ -214,7 +214,8 @@ describe('dados pessoais do aluno (student_personal_data)', () => {
       expect(error).toBeNull();
       expect(data).toEqual({
         id: withData.id,
-        personal: { birth_date: '2016-02-29', document: '52998224725' },
+        // FK composta (aluno, escola): o PostgREST embute como lista, com no máximo uma linha.
+        personal: [{ birth_date: '2016-02-29', document: '52998224725' }],
       });
     }
   });
@@ -231,7 +232,7 @@ describe('dados pessoais do aluno (student_personal_data)', () => {
       .select('id, personal:student_personal_data(birth_date, document)')
       .eq('id', withData.id);
     expect(embedded.error).toBeNull();
-    expect(embedded.data).toEqual([{ id: withData.id, personal: null }]);
+    expect(embedded.data).toEqual([{ id: withData.id, personal: [] }]);
   });
 
   it('o coach não insere nem altera dados pessoais', async () => {
