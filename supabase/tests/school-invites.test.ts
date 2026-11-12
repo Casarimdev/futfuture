@@ -32,6 +32,7 @@ const schoolIds: string[] = [];
 
 interface InviteRow {
   id: string;
+  created_at: string;
   school_id: string;
   role: string;
   expires_at: string;
@@ -92,12 +93,14 @@ describe('create_school_invite', () => {
   });
 
   it('vale 7 dias', async () => {
-    const before = Date.now();
+    // As duas datas vêm do relógio do banco (o mesmo now() da transação): o teste não depende
+    // do relógio deste computador.
     const invite = await createInvite(userA, schoolA.id, 'coach');
+    const row = await adminGetInvite(invite.invite_id);
+    const created = new Date(row!.created_at).getTime();
     const expires = new Date(invite.expires_at).getTime();
-    const sevenDays = 7 * 24 * 60 * 60 * 1000;
-    expect(expires).toBeGreaterThan(before + sevenDays - 60_000);
-    expect(expires).toBeLessThan(Date.now() + sevenDays + 60_000);
+    expect(new Date(row!.expires_at).getTime()).toBe(expires);
+    expect(expires - created).toBe(7 * 24 * 60 * 60 * 1000);
   });
 
   it('o banco guarda só o hash, que nem o owner lê', async () => {
@@ -273,8 +276,10 @@ describe('accept_school_invite', () => {
   it('convite vencido é recusado', async () => {
     const invited = await createTestUser('inv-expired');
     const invite = await createInvite(userA, schoolA.id, 'coach');
-    const past = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
-    const expired = new Date(Date.now() - 60_000).toISOString();
+    // Um dia de folga: vencido para o banco mesmo com o relógio deste computador adiantado.
+    const day = 24 * 60 * 60 * 1000;
+    const past = new Date(Date.now() - 8 * day).toISOString();
+    const expired = new Date(Date.now() - day).toISOString();
     const { error: backdate } = await admin
       .from('school_invites')
       .update({ created_at: past, expires_at: expired })
