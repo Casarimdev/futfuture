@@ -40,6 +40,7 @@ function OpeningGate() {
  * - logado com escola → início (/inicio), ou a tela pedida (link direto, recarregar a página);
  * - logado, mas a checagem da escola falhou → "Sem conexão" por cima de tudo (nem onboarding
  *   nem início montam até a checagem dar certo).
+ * O link do convite (/convite/{token}) também fica fora: a própria tela trata cada caso.
  * O catálogo /dev/componentes e a /dev/telas (telas com dados fictícios) ficam fora dos guardas
  * (só existem em desenvolvimento).
  */
@@ -75,6 +76,8 @@ export function RootNavigator() {
           <Stack.Protected guard={initializing || (signedIn && hasSchool)}>
             <Stack.Screen name="(app)" />
           </Stack.Protected>
+          {/* O link do convite abre com ou sem login, com ou sem escola: a tela decide. */}
+          <Stack.Screen name="convite/[token]" />
           <Stack.Screen name="dev/componentes" />
           <Stack.Screen name="dev/telas" />
           <Stack.Screen name="+not-found" />

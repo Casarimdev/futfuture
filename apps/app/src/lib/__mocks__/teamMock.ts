@@ -20,6 +20,8 @@ export interface InviteRow {
   revoked_at: string | null;
   /** Só no mock, para conferir o aceite. No banco fica só o hash. */
   token: string;
+  /** Só no mock: o nome da escola que a prévia mostra. Padrão: "Escolinha Bola de Ouro". */
+  school_name?: string;
 }
 
 type Result = {
@@ -34,7 +36,18 @@ function error(code: string, hint = ''): Result {
   return { data: null, error: { message: '', details: '', hint, code }, status: 400 };
 }
 
-export function createTeamMock(getRole: () => 'owner' | 'admin' | 'coach' | null) {
+interface TeamMockOptions {
+  /** Papel do usuário logado na escola dele, ou `null` sem escola. */
+  getRole: () => 'owner' | 'admin' | 'coach' | null;
+  /** Escola do usuário logado, ou `null`. */
+  getSchoolId: () => string | null;
+  /** Há alguém logado. */
+  signedIn: () => boolean;
+  /** O aceite deu certo: a escola passa a aparecer para o usuário (school_members). */
+  onAccept: (school: { id: string; name: string }, role: 'admin' | 'coach') => void;
+}
+
+export function createTeamMock({ getRole, getSchoolId, signedIn, onAccept }: TeamMockOptions) {
   let members: TeamMemberRow[] = [];
   let invites: InviteRow[] = [];
   let fails = false;
@@ -68,10 +81,54 @@ export function createTeamMock(getRole: () => 'owner' | 'admin' | 'coach' | null
 
     /** Resultado da função, ou `null` se não é da equipe. */
     rpc(fn: string, args: Record<string, unknown>): Result | null {
-      if (!['list_school_members', 'create_school_invite', 'revoke_school_invite'].includes(fn)) {
+      if (
+        ![
+          'list_school_members',
+          'create_school_invite',
+          'revoke_school_invite',
+          'school_invite_preview',
+          'accept_school_invite',
+        ].includes(fn)
+      ) {
         return null;
       }
       if (fails) return { data: null, error: networkError, status: 0 };
+      if (fn === 'school_invite_preview' || fn === 'accept_school_invite') {
+        // As mesmas conferências do school_invite_check, na mesma ordem.
+        if (!signedIn()) return error('42501');
+        const token = args.p_token;
+        if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+          return error('P0002', 'invite_not_found');
+        }
+        const invite = invites.find((row) => row.token === token);
+        if (!invite) return error('P0002', 'invite_not_found');
+        if (invite.accepted_at) {
+          return getSchoolId() === invite.school_id
+            ? error('P0001', 'already_member')
+            : error('P0001', 'invite_used');
+        }
+        if (invite.revoked_at) return error('P0001', 'invite_revoked');
+        if (invite.expires_at <= new Date().toISOString()) return error('P0001', 'invite_expired');
+        if (getSchoolId() === invite.school_id) return error('P0001', 'already_member');
+        if (getSchoolId() !== null) return error('P0001', 'member_of_other_school');
+        const schoolName = invite.school_name ?? 'Escolinha Bola de Ouro';
+        if (fn === 'school_invite_preview') {
+          return {
+            data: [{ school_name: schoolName, role: invite.role, expires_at: invite.expires_at }],
+            error: null,
+            status: 200,
+          };
+        }
+        invites = invites.map((row) =>
+          row.id === invite.id ? { ...row, accepted_at: new Date().toISOString() } : row,
+        );
+        onAccept({ id: invite.school_id, name: schoolName }, invite.role);
+        return {
+          data: [{ school_id: invite.school_id, role: invite.role }],
+          error: null,
+          status: 200,
+        };
+      }
       if (fn === 'list_school_members') {
         if (!isOwner()) return error('42501');
         return { data: members, error: null, status: 200 };

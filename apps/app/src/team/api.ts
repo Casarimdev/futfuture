@@ -127,3 +127,54 @@ export async function removeMember(memberId: string): Promise<Result<true>> {
   }
   return { data: true, error: null };
 }
+
+// ---------------------------------------------------------------------------
+// Tela do convite (quem recebeu o link)
+// ---------------------------------------------------------------------------
+
+/**
+ * Resultado da prévia e do aceite: além da frase, o hint fixo do banco (a tela decide o botão
+ * por ele) e se foi falta de internet. O token nunca entra em erro nem em log.
+ */
+export type InviteResult<T> =
+  { data: T; error: null } | { data: null; error: string; hint: string | null; network: boolean };
+
+function inviteFailure<T>({ error, status }: DbResponse): InviteResult<T> {
+  return {
+    data: null,
+    error: teamErrorMessage(error ?? {}, status),
+    hint: error?.hint && /^[a-z_]{1,40}$/.test(error.hint) ? error.hint : null,
+    network: status === 0,
+  };
+}
+
+export interface InvitePreview {
+  schoolName: string;
+  role: InviteRole;
+  expiresAt: string;
+}
+
+/** Nome da escola, função e validade. Só para quem está logado (a função exige). */
+export async function previewInvite(token: string): Promise<InviteResult<InvitePreview>> {
+  const response = await supabase.rpc('school_invite_preview', { p_token: token });
+  if (response.error) return inviteFailure(response);
+  const row = (
+    (response.data ?? []) as { school_name: string; role: InviteRole; expires_at: string }[]
+  )[0];
+  if (!row) return inviteFailure({ data: null, error: { hint: 'invite_not_found' }, status: 404 });
+  return {
+    data: { schoolName: row.school_name, role: row.role, expiresAt: row.expires_at },
+    error: null,
+  };
+}
+
+/** Vira membro da escola do convite, com a função dele. */
+export async function acceptInvite(
+  token: string,
+): Promise<InviteResult<{ schoolId: string; role: InviteRole }>> {
+  const response = await supabase.rpc('accept_school_invite', { p_token: token });
+  if (response.error) return inviteFailure(response);
+  const row = ((response.data ?? []) as { school_id: string; role: InviteRole }[])[0];
+  if (!row) return inviteFailure({ data: null, error: {}, status: 500 });
+  return { data: { schoolId: row.school_id, role: row.role }, error: null };
+}

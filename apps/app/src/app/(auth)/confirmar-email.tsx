@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Button, Text, TextField } from '../../components';
 import { AuthFrame } from '../../frame/AuthFrame';
 import { FormMessage } from '../../auth/FormMessage';
+import { hasPendingInvite } from '../../lib/pendingHref';
 import { supabase } from '../../lib/supabase';
 
 type Errors = Partial<Record<keyof VerifyEmailInput, string>>;
@@ -71,6 +72,10 @@ export default function VerifyEmailScreen() {
       <Text>
         {`Enviamos um código de ${OTP_CODE_LENGTH} números para ${email}. Digite o código abaixo.`}
       </Text>
+      {/* Limitação conhecida (tarefa 24): o convite fica só na memória desta aba. */}
+      {hasPendingInvite() ? (
+        <Text color="inkMuted">Depois de confirmar, abra o link do convite de novo.</Text>
+      ) : null}
       <TextField
         label="Código"
         value={code}

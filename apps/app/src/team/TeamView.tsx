@@ -9,8 +9,8 @@ import {
 } from '@futfuture/shared';
 import { useFocusEffect } from 'expo-router';
 import { Check, MessageCircle, Share2, Copy, UserPlus } from 'lucide-react-native';
-import { useCallback, useEffect, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
 import type { Result } from '../classGroups/api';
 import {
@@ -112,6 +112,8 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
   const [panel, setPanel] = useState<Panel>({ step: 'closed' });
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
+  // Convite com a confirmação de cancelar aberta.
+  const [revoking, setRevoking] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
@@ -140,6 +142,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
       () => () => {
         setPanel({ step: 'closed' });
         setConfirm(null);
+        setRevoking(null);
       },
       [],
     ),
@@ -155,6 +158,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
     const { error } = await action();
     setBusy(false);
     setConfirm(null);
+    setRevoking(null);
     if (error) setActionError(error);
     await refresh();
   }
@@ -181,9 +185,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
   if (panel.step === 'choose') {
     panelCard = (
       <Card hoverable={false} testID="invite-panel">
-        <Text variant="heading" accessibilityRole="header">
-          Novo convite
-        </Text>
+        <PanelHeading key="novo" title="Novo convite" />
         <Text color="inkMuted">
           O link vale por 7 dias e serve para uma pessoa só. Quem abrir cria a conta (ou entra) e já
           aparece aqui.
@@ -219,9 +221,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
     const ready = panel;
     panelCard = (
       <Card hoverable={false} testID="invite-panel">
-        <Text variant="heading" accessibilityRole="header">
-          Convite pronto
-        </Text>
+        <PanelHeading key="pronto" title="Convite pronto" />
         <Text>
           Mande o link para a pessoa que vai entrar na função de {roleInSentence(panel.role)}. Ele
           vale até {inviteExpiryLabel(panel.invite.expiresAt)} e só pode ser usado uma vez.
@@ -235,7 +235,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
             padding: theme.space[3],
           }}
         >
-          <Text selectable testID="invite-link" accessibilityLabel="Link do convite">
+          <Text selectable testID="invite-link">
             {panel.link}
           </Text>
         </View>
@@ -335,7 +335,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
                   testID="invite-row"
                   style={[
                     styles.item,
-                    wide && styles.row,
+                    wide && revoking !== invite.id && styles.row,
                     { gap: theme.space[3], paddingVertical: theme.space[3] },
                     index < invites.length - 1 && {
                       borderBottomWidth: theme.line.border,
@@ -349,13 +349,31 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
                       Vale até {until}
                     </Text>
                   </View>
-                  <Button
-                    label="Cancelar convite"
-                    accessibilityLabel={`Cancelar o convite de ${roleInSentence(invite.role)} que vale até ${until}`}
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => run(() => api.revokeInvite(invite.id))}
-                  />
+                  {revoking === invite.id ? (
+                    <ConfirmCard
+                      title="Cancelar este convite?"
+                      message="O link deixa de funcionar. Para convidar a pessoa de novo, crie outro convite."
+                      actions={[
+                        {
+                          label: 'Cancelar convite',
+                          loading: busy,
+                          onPress: () => run(() => api.revokeInvite(invite.id)),
+                        },
+                        { label: 'Manter convite', onPress: () => setRevoking(null) },
+                      ]}
+                    />
+                  ) : (
+                    <Button
+                      label="Cancelar convite"
+                      accessibilityLabel={`Cancelar o convite de ${roleInSentence(invite.role)} que vale até ${until}`}
+                      variant="secondary"
+                      disabled={busy}
+                      onPress={() => {
+                        setActionError(null);
+                        setRevoking(invite.id);
+                      }}
+                    />
+                  )}
                 </View>
               );
             })}
@@ -392,6 +410,24 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
       {panelCard}
       {content}
     </Screen>
+  );
+}
+
+/**
+ * Título do painel do convite. Ao aparecer (abrir, ou o link ficar pronto), o leitor de tela vai
+ * para ele: o botão "Convidar pessoa", que tinha o foco, some. Na web, a região viva anuncia.
+ */
+function PanelHeading({ title }: { title: string }) {
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (ref.current && typeof AccessibilityInfo.sendAccessibilityEvent === 'function') {
+      AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus');
+    }
+  }, []);
+  return (
+    <View ref={ref} accessible accessibilityRole="header" accessibilityLiveRegion="polite">
+      <Text variant="heading">{title}</Text>
+    </View>
   );
 }
 
