@@ -51,6 +51,7 @@ export {
   CLASS_GROUP_NAME_MAX,
   CLASS_GROUP_CAPACITY_MAX,
   addMinutes,
+  timeToMinutes,
   completeTime,
   formatTimeInput,
   nextEndTime,
@@ -192,3 +193,19 @@ export {
   type SchoolRole,
   type TeamMember,
 } from './team';
+export {
+  COMPACT_GAP_MIN_HOURS,
+  classGroupCountLabel,
+  gapLabel,
+  hourRange,
+  layoutDay,
+  timelineHeight,
+  timelineOffset,
+  timelineSegments,
+  weekRangeLabel,
+  weekSchedule,
+  type HourRange,
+  type PlacedBlock,
+  type ScheduleDay,
+  type TimelineSegment,
+} from './weekSchedule';

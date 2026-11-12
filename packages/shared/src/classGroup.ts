@@ -66,15 +66,15 @@ export function completeTime(input: string): string | null {
   return /^\d{1,2}:\d{2}$/.test(input.trim()) ? parseTime(input) : null;
 }
 
-/** "18:30" → 1110 (minutos desde a meia-noite). */
-function toMinutes(time: string): number {
+/** "18:30" (ou "18:30:00") → 1110 (minutos desde a meia-noite). */
+export function timeToMinutes(time: string): number {
   const [hour = '0', minutes = '0'] = time.split(':');
   return Number(hour) * 60 + Number(minutes);
 }
 
 /** "18:00" + 60 → "19:00". `null` se passar de 23:59 (a turma não vira o dia). */
 export function addMinutes(time: string, minutes: number): string | null {
-  const total = toMinutes(time) + minutes;
+  const total = timeToMinutes(time) + minutes;
   if (total < 0 || total >= 24 * 60) return null;
   const hour = String(Math.floor(total / 60)).padStart(2, '0');
   return `${hour}:${String(total % 60).padStart(2, '0')}`;
@@ -95,7 +95,7 @@ export function nextEndTime(previousStart: string, nextStart: string, end: strin
   const currentEnd = completeTime(end);
   const oldStart = completeTime(previousStart);
   if (!currentEnd || !oldStart) return end;
-  const duration = toMinutes(currentEnd) - toMinutes(oldStart);
+  const duration = timeToMinutes(currentEnd) - timeToMinutes(oldStart);
   if (duration <= 0) return end;
   return addMinutes(start, duration) ?? end;
 }
