@@ -15,6 +15,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { StudentAttendance, SessionSummary } from '../../attendance/api';
 import { AuthContext, type AuthState, type SchoolSummary } from '../../auth/AuthProvider';
 import type { ClassGroup } from '../../classGroups/api';
+import { ClassGroupForm } from '../../classGroups/ClassGroupForm';
 import { ClassGroupStudents } from '../../classGroups/ClassGroupStudents';
 import { Button, FrameHeader, Screen, Text } from '../../components';
 import { demoFinanceSummary } from '../../finance/demoFinance';
@@ -182,6 +183,7 @@ const SCREENS = {
   turma: 'Tela da turma',
   busca: 'Busca (celular: tela cheia; computador: digite no topo)',
   equipe: 'Equipe (toque em Convidar pessoa para ver o link)',
+  editarTurma: 'Editar turma (horário 18:10 a 19:30: mude o início e veja o fim)',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
 
@@ -403,6 +405,16 @@ function DevScreens() {
     );
   } else if (screen === 'equipe') {
     content = <TeamView school={SCHOOL} api={teamApi} />;
+  } else if (screen === 'editarTurma') {
+    content = (
+      <Screen width="form" top={<FrameHeader title="Editar turma" fallbackHref="/dev/telas" />}>
+        <ClassGroupForm
+          initial={{ ...sub9, start_time: '18:10:00', end_time: '19:30:00' }}
+          submitLabel="Salvar turma"
+          onSubmit={async () => null}
+        />
+      </Screen>
+    );
   } else {
     content =
       size.mode === 'narrow' ? (
@@ -470,7 +482,11 @@ function DevScreens() {
         <AuthContext.Provider value={auth}>
           <SearchContext.Provider value={search}>
             <LayoutModeOverride.Provider value={size.mode}>
-              <AppFrame bottomNav={screen !== 'turma' && screen !== 'busca'}>{content}</AppFrame>
+              <AppFrame
+                bottomNav={screen === 'inicio' || screen === 'alunos' || screen === 'equipe'}
+              >
+                {content}
+              </AppFrame>
             </LayoutModeOverride.Provider>
           </SearchContext.Provider>
         </AuthContext.Provider>

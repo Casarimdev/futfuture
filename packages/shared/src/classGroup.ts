@@ -57,6 +57,49 @@ export function parseTime(input: string): string | null {
   return `${String(hour).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
+/**
+ * Hora já completa ("18:30", "8:30") → "HH:MM"; `null` enquanto ainda está sendo digitada ("18",
+ * "18:3") ou vazia. O campo do celular passa por "1", "18", "18:3" até "18:30": a regra do fim só
+ * olha a hora completa, para não mexer no fim no meio da digitação.
+ */
+export function completeTime(input: string): string | null {
+  return /^\d{1,2}:\d{2}$/.test(input.trim()) ? parseTime(input) : null;
+}
+
+/** "18:30" → 1110 (minutos desde a meia-noite). */
+function toMinutes(time: string): number {
+  const [hour = '0', minutes = '0'] = time.split(':');
+  return Number(hour) * 60 + Number(minutes);
+}
+
+/** "18:00" + 60 → "19:00". `null` se passar de 23:59 (a turma não vira o dia). */
+export function addMinutes(time: string, minutes: number): string | null {
+  const total = toMinutes(time) + minutes;
+  if (total < 0 || total >= 24 * 60) return null;
+  const hour = String(Math.floor(total / 60)).padStart(2, '0');
+  return `${hour}:${String(total % 60).padStart(2, '0')}`;
+}
+
+const DEFAULT_DURATION_MINUTES = 60;
+
+/**
+ * O fim depois de um novo início (os dois já completos, ver `completeTime`). Fim vazio: início +
+ * 1 hora. Fim preenchido: mantém a duração que havia (18:00–19:30 e início 18:15 → 19:45). Se o
+ * novo fim passaria de 23:59, ou se a duração antiga não faz sentido (fim antes do início, ou sem
+ * início anterior), o fim fica como está e a validação do formulário avisa.
+ */
+export function nextEndTime(previousStart: string, nextStart: string, end: string): string {
+  const start = completeTime(nextStart);
+  if (!start) return end;
+  if (end.trim() === '') return addMinutes(start, DEFAULT_DURATION_MINUTES) ?? end;
+  const currentEnd = completeTime(end);
+  const oldStart = completeTime(previousStart);
+  if (!currentEnd || !oldStart) return end;
+  const duration = toMinutes(currentEnd) - toMinutes(oldStart);
+  if (duration <= 0) return end;
+  return addMinutes(start, duration) ?? end;
+}
+
 const TIME_INVALID_MESSAGE = 'Digite a hora com 4 números, ex.: 18:00.';
 
 function timeSchema(emptyMessage: string) {
