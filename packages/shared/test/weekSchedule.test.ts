@@ -80,9 +80,7 @@ describe('layoutDay', () => {
   });
 
   it('encostar não é sobrepor', () => {
-    expect(
-      names(layoutDay([group('B', '18:00', '19:00'), group('A', '17:00', '18:00')])),
-    ).toEqual([
+    expect(names(layoutDay([group('B', '18:00', '19:00'), group('A', '17:00', '18:00')]))).toEqual([
       ['A', 0, 1],
       ['B', 0, 1],
     ]);
@@ -105,9 +103,7 @@ describe('layoutDay', () => {
   });
 
   it('mesmo início: a mais curta vem antes', () => {
-    expect(
-      names(layoutDay([group('A', '18:00', '20:00'), group('B', '18:00', '19:00')])),
-    ).toEqual([
+    expect(names(layoutDay([group('A', '18:00', '20:00'), group('B', '18:00', '19:00')]))).toEqual([
       ['B', 0, 2],
       ['A', 1, 2],
     ]);
@@ -115,7 +111,10 @@ describe('layoutDay', () => {
 });
 
 describe('weekSchedule', () => {
-  const groups = [group('Seg e Qua', '08:00', '09:00', [1, 3]), group('Domingo', '09:00', '10:00', [0])];
+  const groups = [
+    group('Seg e Qua', '08:00', '09:00', [1, 3]),
+    group('Domingo', '09:00', '10:00', [0]),
+  ];
 
   it('segunda a domingo, com as turmas de cada dia', () => {
     const week = weekSchedule(groups, '2026-11-12'); // quinta

@@ -446,7 +446,10 @@ function DevScreens() {
       />
     );
     content = (
-      <Screen width="form" top={<FrameHeader title="Treinos da semana" fallbackHref="/dev/telas" />}>
+      <Screen
+        width="form"
+        top={<FrameHeader title="Treinos da semana" fallbackHref="/dev/telas" />}
+      >
         {card({ status: 'loading' }, true)}
         {card(
           {

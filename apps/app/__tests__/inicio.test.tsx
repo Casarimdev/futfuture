@@ -582,3 +582,112 @@ describe('Início no celular: cartões de resumo', () => {
     );
   });
 });
+
+describe('Início: treinos da semana', () => {
+  beforeEach(seedSchool);
+
+  async function layoutWeek(width = 326) {
+    const body = await screen.findByTestId('week-body');
+    await fireEvent(body, 'layout', { nativeEvent: { layout: { width, height: 400 } } });
+  }
+
+  it('a grade mostra as turmas de hoje; turma criada aparece ao voltar, sem recarregar', async () => {
+    await renderApp('/');
+    await layoutWeek();
+    // Quarta, 4/11: Sub-9 manhã e Sub-13 noite; o Sub-11 é só de terça.
+    expect(screen.getByTestId('week-block-2026-11-04-sub9')).toBeOnTheScreen();
+    expect(screen.getByTestId('week-block-2026-11-04-sub13')).toBeOnTheScreen();
+    expect(screen.queryByTestId('week-block-2026-11-04-sub11')).toBeNull();
+
+    // Outra pessoa (ou outra tela) cria uma turma de quarta; o início lê de novo ao voltar.
+    mockSetClassGroups([
+      {
+        id: 'sub9',
+        name: 'Sub-9 manhã',
+        weekdays: [3, 5],
+        start_time: '08:00:00',
+        end_time: '09:00:00',
+      },
+      {
+        id: 'sub13',
+        name: 'Sub-13 noite',
+        weekdays: [1, 3],
+        start_time: '18:30:00',
+        end_time: '19:30:00',
+      },
+      { id: 'sub11', name: 'Sub-11', weekdays: [2], start_time: '17:00:00', end_time: '18:00:00' },
+      {
+        id: 'fut7',
+        name: 'Fut7 Sub-13',
+        weekdays: [3],
+        start_time: '18:30:00',
+        end_time: '19:30:00',
+      },
+    ]);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Turmas' }));
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Início' }));
+    // Sem recarregar a página: a mesma tela lê de novo ao ganhar o foco.
+    await waitFor(() => expect(screen.getByText('4 turmas · 2 a 8 de novembro')).toBeOnTheScreen());
+    await layoutWeek();
+    expect(screen.getByTestId('week-block-2026-11-04-fut7')).toBeOnTheScreen();
+    // Mesmo horário do Sub-13 noite: lado a lado.
+    expect(
+      StyleSheet.flatten(screen.getByTestId('week-block-2026-11-04-fut7').props.style),
+    ).toMatchObject({ left: '0%', width: '50%' });
+  });
+
+  it('o bloco abre a turma', async () => {
+    const app = await renderApp('/');
+    await layoutWeek();
+    await fireEvent.press(screen.getByTestId('week-block-2026-11-04-sub13'));
+    await waitFor(() => expect(app.getPathname()).toBe('/turmas/sub13'));
+  });
+
+  it('"Ver semana" fica no início (rola até a grade) em vez de ir para a chamada', async () => {
+    const app = await renderApp('/');
+    await screen.findByTestId('week-schedule');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver os treinos da semana' }));
+    expect(app.getPathname()).toBe('/inicio');
+  });
+
+  it('coach vê a grade; sem turmas, não vê "Nova turma"', async () => {
+    mockSetSchool({ id: 'escola-a', name: 'Escolinha Bola de Ouro' }, 'coach');
+    mockSetClassGroups([]);
+    await renderApp('/');
+    expect(await screen.findByText('Nenhuma turma ainda.')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('week-schedule')).queryByRole('button', { name: 'Nova turma' }),
+    ).toBeNull();
+  });
+});
+
+describe('Início em tela larga estreita (768)', () => {
+  beforeEach(() => {
+    seedSchool();
+    jest
+      .spyOn(
+        jest.requireActual<typeof import('react-native')>('react-native'),
+        'useWindowDimensions',
+      )
+      .mockReturnValue({ width: 768, height: 1024, scale: 1, fontScale: 1 });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const columns = () => StyleSheet.flatten(screen.getByTestId('home-columns').props.style);
+
+  it('com uns 420 px de conteúdo: uma coluna só e o carrossel nos cartões de resumo', async () => {
+    await renderApp('/');
+    const section = await screen.findByTestId('home-columns');
+    await fireEvent(section, 'layout', { nativeEvent: { layout: { width: 420, height: 900 } } });
+    expect(columns().flexDirection).toBeUndefined();
+    expect(screen.getByTestId('summary-carousel')).toBeOnTheScreen();
+  });
+
+  it('com 1140 px: sumidos ao lado, os 4 cartões numa linha', async () => {
+    await renderApp('/');
+    const section = await screen.findByTestId('home-columns');
+    await fireEvent(section, 'layout', { nativeEvent: { layout: { width: 1140, height: 900 } } });
+    expect(columns().flexDirection).toBe('row');
+    expect(screen.queryByTestId('summary-carousel')).toBeNull();
+  });
+});
