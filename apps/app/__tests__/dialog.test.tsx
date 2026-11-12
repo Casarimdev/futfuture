@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { BackHandler, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { BackHandler, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Dialog, Text } from '../src/components';
+import { Button, Dialog, Text } from '../src/components';
 import { OverlayHost } from '../src/components/Overlay';
 import { LayoutModeOverride, type LayoutMode } from '../src/frame/useLayoutMode';
 import { ThemeProvider } from '../src/theme';
@@ -71,5 +72,55 @@ describe('Dialog', () => {
       expect(handler?.()).toBe(true);
     });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Dialog: o foco não sai da janela', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  /** O app de fundo (o conteúdo da camada) e um botão para abrir e fechar a janela. */
+  function App() {
+    const [open, setOpen] = useState(true);
+    return (
+      <ThemeProvider>
+        <LayoutModeOverride.Provider value="wide">
+          <OverlayHost>
+            <Button label="Abrir" onPress={() => setOpen(true)} />
+            <Dialog visible={open} onClose={() => setOpen(false)} title="Janela" testID="janela">
+              <Text>Corpo</Text>
+            </Dialog>
+          </OverlayHost>
+        </LayoutModeOverride.Provider>
+      </ThemeProvider>
+    );
+  }
+
+  it('web: com a janela aberta, o resto do app fica inert; ao fechar, deixa de ficar', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    await render(<App />);
+    const content = screen.getByTestId('overlay-content', hidden);
+    expect(content.props.inert).toBe(true);
+    // A janela fica fora do conteúdo inert (na camada de cima).
+    expect(within(content).queryByTestId('janela', hidden)).toBeNull();
+
+    await fireEvent.press(
+      within(screen.getByTestId('janela-header')).getByRole('button', { name: 'Fechar' }),
+    );
+    expect(screen.queryByTestId('janela')).toBeNull();
+    expect(screen.getByTestId('overlay-content').props.inert).toBeUndefined();
+  });
+
+  it('celular: o leitor de tela não lê o app atrás da janela', async () => {
+    await render(<App />);
+    const content = screen.getByTestId('overlay-content', hidden);
+    expect(content.props.inert).toBeUndefined();
+    expect(content.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(content.props.accessibilityElementsHidden).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Abrir' })).toBeNull();
+
+    await fireEvent.press(
+      within(screen.getByTestId('janela-header')).getByRole('button', { name: 'Fechar' }),
+    );
+    expect(screen.getByRole('button', { name: 'Abrir' })).toBeOnTheScreen();
   });
 });

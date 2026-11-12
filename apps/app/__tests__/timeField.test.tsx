@@ -25,14 +25,16 @@ describe('TimeField na web', () => {
   beforeEach(() => jest.replaceProperty(Platform, 'OS', 'web'));
   afterEach(() => jest.restoreAllMocks());
 
-  it('é o campo nativo de hora, sem step (aceita 18:10), com rótulo ligado', async () => {
-    await renderField();
+  it('é o campo nativo de hora, sem step (aceita 18:10), com <label> ligado', async () => {
+    await renderField({ name: 'startTime' });
     const input = webInput();
     expect(input.props.type).toBe('time');
     expect(input.props.step).toBeUndefined();
     expect(input.props.value).toBe('18:10');
-    expect(input.props['aria-labelledby']).toBeTruthy();
-    expect(screen.getByText('Começa').props.nativeID).toBe(input.props['aria-labelledby']);
+    expect(input.props.name).toBe('startTime');
+    expect(input.props.autoComplete).toBe('off');
+    const [label] = screen.container.queryAll((node) => node.type === 'label');
+    expect(label?.props.htmlFor).toBe(input.props.id);
   });
 
   it('digitar ou usar as setas devolve "HH:MM"', async () => {

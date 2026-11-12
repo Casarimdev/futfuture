@@ -13,6 +13,8 @@ interface TimeFieldProps {
   onChange: (value: string) => void;
   /** Mensagem de erro abaixo, em `danger`: o que houve e como resolver. */
   error?: string;
+  /** Nome do campo no formulário (web), ex.: "startTime". */
+  name?: string;
   /** Dica abaixo, só no celular (ex.: "Ex.: 18:00"); na web o próprio campo mostra o formato. */
   hint?: string;
   testID?: string;
@@ -39,7 +41,7 @@ export function TimeField(props: TimeFieldProps) {
   );
 }
 
-function WebTimeField({ label, value, onChange, error, testID }: TimeFieldProps) {
+function WebTimeField({ label, value, onChange, error, name, testID }: TimeFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const id = useId();
@@ -73,13 +75,16 @@ function WebTimeField({ label, value, onChange, error, testID }: TimeFieldProps)
   };
   return (
     <View style={{ gap: theme.space[1] }}>
-      <Text variant="label" nativeID={`${id}-rotulo`}>
-        {label}
-      </Text>
+      {/* <label> de verdade: clicar no rótulo leva ao campo. */}
+      <label htmlFor={id} style={{ display: 'contents' }}>
+        <Text variant="label">{label}</Text>
+      </label>
       <input
         type="time"
         id={id}
-        aria-labelledby={`${id}-rotulo`}
+        name={name}
+        // Campo de turma, não de login: o gerenciador de senhas não tem o que sugerir.
+        autoComplete="off"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         value={value}

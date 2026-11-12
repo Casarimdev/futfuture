@@ -100,6 +100,7 @@ export function ClassGroupForm({ initial, submitLabel, onSubmit, children }: Cla
             onChange={changeStart}
             error={errors.startTime}
             hint="Ex.: 18:00"
+            name="startTime"
             testID="start-time"
           />
         </View>
@@ -110,6 +111,7 @@ export function ClassGroupForm({ initial, submitLabel, onSubmit, children }: Cla
             onChange={setEndTime}
             error={errors.endTime}
             hint="Ex.: 19:00"
+            name="endTime"
             testID="end-time"
           />
         </View>

@@ -13,7 +13,7 @@ import {
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
 import { Button } from './Button';
-import { useHasOverlayHost, useOverlayFrame, useOverlayLayer } from './Overlay';
+import { useHasOverlayHost, useOverlayFrame, useOverlayLayer, useOverlayModal } from './Overlay';
 import { Text } from './Text';
 import { useDismiss } from './useDismiss';
 import { useSafeInsets } from './safeArea';
@@ -38,8 +38,9 @@ export interface DialogProps {
  * Janela na camada de cima de tudo. Web larga: centralizada, até `size-dialog` de largura e 80%
  * da altura, sobre o `scrim`. Celular e janela estreita: tela cheia dentro da área segura. Nos
  * dois, título e "Fechar" fixos no alto e só o corpo rola. Fecha no "Fechar", no Esc (web), no
- * voltar (Android) e tocando fora (web larga). Ao abrir, o foco vai para o título; ao fechar
- * (web), volta para quem abriu.
+ * voltar (Android) e tocando fora (web larga). Ao abrir, o foco vai para o título; enquanto
+ * aberta, o resto do app fica `inert` (o Tab não sai da janela); ao fechar (web), o foco volta
+ * para quem abriu.
  */
 export function Dialog(props: DialogProps) {
   const hasHost = useHasOverlayHost();
@@ -61,6 +62,7 @@ function DialogLayer({ onClose, title, children, scrollRef, testID }: DialogProp
   const insets = useSafeInsets();
   const titleRef = useRef<ComponentRef<typeof View>>(null);
   useDismiss(onClose);
+  useOverlayModal();
   useInitialFocus(titleRef);
 
   const header = (
@@ -90,7 +92,7 @@ function DialogLayer({ onClose, title, children, scrollRef, testID }: DialogProp
   const body = (
     <ScrollView
       ref={scrollRef}
-      style={wide ? styles.shrink : styles.fill}
+      style={[wide ? styles.shrink : styles.fill, Platform.OS === 'web' && styles.containScroll]}
       contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2] }}
     >
       {children}
@@ -173,7 +175,11 @@ function useInitialFocus(titleRef: RefObject<ComponentRef<typeof View> | null>) 
     const previous = document.activeElement;
     node.focus?.();
     return () => {
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      // Depois que o app deixa de ser `inert` (a camada re-renderiza ao fechar): elemento
+      // `inert` não recebe foco.
+      setTimeout(() => {
+        if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      }, 0);
     };
   }, [titleRef]);
 }
@@ -181,6 +187,8 @@ function useInitialFocus(titleRef: RefObject<ComponentRef<typeof View> | null>) 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   shrink: { flexGrow: 0, flexShrink: 1 },
+  // Web: rolar até o fim da lista não arrasta a página de trás.
+  containScroll: { overscrollBehavior: 'contain' } as object,
   center: { alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center' },
   // O título recebe foco só para o leitor de tela e o Tab seguinte; sem anel em volta do texto.
