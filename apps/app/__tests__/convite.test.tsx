@@ -102,7 +102,9 @@ describe('convite: sem login', () => {
       router.push({ pathname: '/confirmar-email', params: { email: 'novo@escolinha.test' } }),
     );
     expect(
-      await screen.findByText('Depois de confirmar, abra o link do convite de novo.'),
+      await screen.findByText(
+        'Se fechar esta tela antes de confirmar, abra o link do convite de novo.',
+      ),
     ).toBeOnTheScreen();
   });
 
