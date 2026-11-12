@@ -15,8 +15,8 @@ import {
 } from '@futfuture/shared';
 import { useRouter } from 'expo-router';
 import { CalendarCheck, Plus } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
 import { DEFAULT_SCHOOL_TIMEZONE, type SchoolSummary } from '../auth/AuthProvider';
 import { Button, Card, FrameHeader, Screen, Skeleton } from '../components';
@@ -34,8 +34,9 @@ import {
 import { SummaryCarousel } from './SummaryCarousel';
 import { TodaySessionsCard } from './TodaySessionsCard';
 import { TopStreaksCard } from './TopStreaksCard';
+import { WeekScheduleCard } from './WeekScheduleCard';
 import { isDemoMode } from '../lib/env';
-import { useTheme } from '../theme';
+import { useReducedMotion, useTheme } from '../theme';
 import type { FinanceSummary } from '../finance/financeSummary';
 import type { StudentContact } from '../students/api';
 import type { Result } from '../classGroups/api';
@@ -74,6 +75,16 @@ export function HomeView({
   const router = useRouter();
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
+  const reducedMotion = useReducedMotion();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const weekRef = useRef<ComponentRef<typeof View>>(null);
+  // Largura do conteúdo: as duas colunas (3:2) só ficam lado a lado se a da direita tiver pelo
+  // menos `size-column-min`; abaixo disso (ex.: 768 px), uma coluna só. Antes da medida, lado a
+  // lado, como no computador.
+  const [contentWidth, setContentWidth] = useState<number | null>(null);
+  const columnGap = theme.space[6];
+  const twoColumns =
+    wide && (contentWidth === null || ((contentWidth - columnGap) * 2) / 5 >= theme.size.columnMin);
   const timezone = school?.timezone ?? DEFAULT_SCHOOL_TIMEZONE;
   const today = schoolToday(timezone, at);
   // O coach não cadastra aluno (o banco recusa); o botão nem aparece para ele.
@@ -202,10 +213,11 @@ export function HomeView({
             />,
           ]),
     ];
-    summary = wide ? (
-      <View style={[styles.row, styles.stretch, { gap: theme.space[6] }]}>{cards}</View>
+    summary = twoColumns ? (
+      <View style={[styles.row, styles.stretch, { gap: columnGap }]}>{cards}</View>
     ) : (
-      // No celular, carrossel com encaixe, na ordem do desenho.
+      // Celular e tela larga estreita (ex.: 768 com o menu lateral, uns 420 px de conteúdo): o
+      // carrossel com encaixe, na ordem do desenho. Lado a lado, os valores em dinheiro cortariam.
       <SummaryCarousel>{cards}</SummaryCarousel>
     );
   }
@@ -213,6 +225,33 @@ export function HomeView({
   const studentCounts = new Map<string, number>();
   for (const student of coreData?.students ?? []) {
     for (const id of student.classGroupIds) studentCounts.set(id, (studentCounts.get(id) ?? 0) + 1);
+  }
+
+  /** "Ver semana": rola até os treinos da semana. */
+  function seeWeek() {
+    const target = weekRef.current;
+    const scroll = scrollRef.current;
+    if (!target) return;
+    if (Platform.OS === 'web') {
+      // Na web, o ref é o elemento: o navegador acha a rolagem certa.
+      const node = target as unknown as {
+        scrollIntoView?: (options: object) => void;
+        setAttribute?: (name: string, value: string) => void;
+        focus?: (options: object) => void;
+      };
+      node.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      // O foco do teclado vai junto: o próximo Tab já está nos treinos da semana.
+      node.setAttribute?.('tabindex', '-1');
+      node.focus?.({ preventScroll: true });
+      return;
+    }
+    const inner = scroll?.getInnerViewRef();
+    if (!scroll || !inner) return;
+    target.measureLayout(
+      inner,
+      (_x, y) => scroll.scrollTo({ y, animated: !reducedMotion }),
+      () => undefined,
+    );
   }
 
   const missingCard = school ? (
@@ -229,6 +268,7 @@ export function HomeView({
     <Screen
       width="page"
       overlap
+      scrollRef={scrollRef}
       top={
         <FrameHeader
           back={false}
@@ -261,15 +301,30 @@ export function HomeView({
       {firstSteps && firstStepsDone(firstSteps) < 3 ? <FirstStepsCard steps={firstSteps} /> : null}
       {summary}
       {sessionsToday ? (
-        <View style={[wide && styles.row, { gap: theme.space[6] }]}>
-          <View style={wide && styles.main}>
+        <View
+          testID="home-columns"
+          onLayout={(event) => setContentWidth(event.nativeEvent.layout.width)}
+          style={[twoColumns && styles.row, { gap: columnGap }]}
+        >
+          <View style={[twoColumns && styles.main, { gap: columnGap }]}>
             <TodaySessionsCard
               sessions={sessionsToday}
               today={today}
               studentCounts={studentCounts}
+              onSeeWeek={seeWeek}
+            />
+            <WeekScheduleCard
+              ref={weekRef}
+              state={
+                coreData ? { status: 'ready', groups: coreData.groups } : { status: 'loading' }
+              }
+              timezone={timezone}
+              at={at}
+              studentCounts={studentCounts}
+              canCreate={permissions.manageClassGroups}
             />
           </View>
-          <View style={[wide && styles.side, { gap: theme.space[6] }]}>
+          <View style={[twoColumns && styles.side, { gap: columnGap }]}>
             {missingCard}
             <TopStreaksCard streaks={streaks} />
           </View>

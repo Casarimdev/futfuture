@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import type { ScrollViewInstance } from 'react-native';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFrame } from '../frame/FrameContext';
@@ -21,6 +22,8 @@ interface ScreenProps {
   width?: 'form' | 'page';
   /** Web larga: os primeiros cartões sobem por cima do topo (use com `FrameHeader overlap`). */
   overlap?: boolean;
+  /** A rolagem, para quem precisa levar a tela até um cartão (ex.: "Ver semana" no início). */
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }
 
 /**
@@ -37,6 +40,7 @@ export function Screen({
   footer,
   width = 'form',
   overlap = false,
+  scrollRef,
 }: ScreenProps) {
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
@@ -76,7 +80,7 @@ export function Screen({
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
       {wide ? null : top}
       {scroll ? (
-        <ScrollView testID="screen-content">
+        <ScrollView ref={scrollRef} testID="screen-content">
           {wide ? top : null}
           {body}
         </ScrollView>
