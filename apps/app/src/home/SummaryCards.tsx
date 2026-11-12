@@ -7,7 +7,7 @@ import {
   type WeekPresence,
 } from '@futfuture/shared';
 import { Check, Clock, FlaskConical, TrendingUp } from 'lucide-react-native';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Card, Money, ProgressBar, Tag, Text, TextLink } from '../components';
 import type { FinanceSummary } from '../finance/financeSummary';
@@ -232,7 +232,6 @@ export function OverdueCard({
   schoolName: string;
   loadContacts?: WhatsAppPanelProps['loadContacts'];
 }) {
-  const anchor = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
   const count = finance.overdue.length;
   return (
@@ -241,14 +240,12 @@ export function OverdueCard({
         {count}
       </Text>
       {count > 0 ? (
-        <View ref={anchor} collapsable={false}>
-          <TextLink
-            label="Cobrar pelo WhatsApp"
-            color="danger"
-            chevron
-            onPress={() => setOpen(true)}
-          />
-        </View>
+        <TextLink
+          label="Cobrar pelo WhatsApp"
+          color="danger"
+          chevron
+          onPress={() => setOpen(true)}
+        />
       ) : (
         <Text variant="caption" color="inkMuted">
           Nenhuma mensalidade atrasada.
@@ -257,7 +254,6 @@ export function OverdueCard({
       <WhatsAppPanel
         visible={open}
         onClose={() => setOpen(false)}
-        anchorRef={anchor}
         title="Mensalidades atrasadas"
         action="Cobrar"
         loadContacts={loadContacts}

@@ -47,6 +47,7 @@ export const colors = {
     pitchStripe: 'rgba(255,255,255,.02)',
     frameSweep: 'rgba(147,197,253,.12)',
     cardSpotlight: 'rgba(37,99,235,.08)',
+    scrim: 'rgba(15,23,42,.48)',
   },
   dark: {
     brand: '#60A5FA',
@@ -93,6 +94,7 @@ export const colors = {
     pitchStripe: 'rgba(255,255,255,.02)',
     frameSweep: 'rgba(147,197,253,.12)',
     cardSpotlight: 'rgba(96,165,250,.10)',
+    scrim: 'rgba(0,0,0,.64)',
   },
 } as const;
 
@@ -118,6 +120,7 @@ export const size = {
   formMax: 720,
   pageMax: 1216,
   popover: 320,
+  dialog: 560,
   sidebar: 248,
   wideMin: 768,
   landingMax: 1200,
