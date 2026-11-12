@@ -1,16 +1,9 @@
 import { useEffect, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import {
-  BackHandler,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeInsets } from './safeArea';
 import { useTheme } from '../theme';
 import { useHasOverlayHost, useOverlayFrame, useOverlayLayer } from './Overlay';
+import { useDismiss } from './useDismiss';
 
 interface Anchor {
   x: number;
@@ -85,22 +78,7 @@ function PopoverLayer({
     });
   }, [anchorRef, fullScreen, frame.x, frame.y, window.width, window.height]);
 
-  useEffect(() => {
-    // Celular: o voltar do Android fecha. Web: o Esc fecha (o BackHandler não existe na web).
-    if (Platform.OS !== 'web') {
-      const back = BackHandler.addEventListener('hardwareBackPress', () => {
-        onClose();
-        return true;
-      });
-      return () => back.remove();
-    }
-    if (typeof document === 'undefined') return undefined;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  useDismiss(onClose);
 
   if (fullScreen) {
     return (

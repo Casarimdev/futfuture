@@ -6,6 +6,7 @@ export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { ConfirmCard, type ConfirmAction } from './ConfirmCard';
 export { DataHeader, DataRow, visibleColumns, type DataColumn } from './DataRow';
 export { DayPicker } from './DayPicker';
+export { Dialog, type DialogProps } from './Dialog';
 export { EmptyState } from './EmptyState';
 export { FilterField, FILTER_PLACEHOLDER } from './FilterField';
 export { FilterChips, type FilterChipOption } from './FilterChips';
