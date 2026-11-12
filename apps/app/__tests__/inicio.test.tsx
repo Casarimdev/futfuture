@@ -394,6 +394,26 @@ describe('Início: sumidos dos treinos', () => {
     ).toBeOnTheScreen();
   });
 
+  it('a lista: nome e botão lado a lado na janela larga; botão embaixo do nome quando não cabem', async () => {
+    await renderApp('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mandar mensagem aos pais' }));
+    await screen.findByRole('button', { name: 'Mandar mensagem para o responsável de Ana Lima' });
+    const list = screen.getByTestId('whatsapp-list');
+    const direction = () =>
+      StyleSheet.flatten(screen.getByTestId('whatsapp-ana').props.style).flexDirection;
+    // Janela de 560 px: 528 de lista.
+    await fireEvent(list, 'layout', { nativeEvent: { layout: { width: 528, height: 400 } } });
+    expect(direction()).toBe('row');
+    // Celular ou janela estreita (o caso do print da tarefa 31): 358 de lista.
+    await fireEvent(list, 'layout', { nativeEvent: { layout: { width: 358, height: 400 } } });
+    expect(direction()).toBe('column');
+    const row = screen.getByTestId('whatsapp-ana');
+    expect(within(row).getByText('Ana Lima')).toBeOnTheScreen();
+    expect(
+      within(row).getByRole('button', { name: 'Mandar mensagem para o responsável de Ana Lima' }),
+    ).toBeOnTheScreen();
+  });
+
   it('se o WhatsApp não abre, avisa', async () => {
     openURL.mockRejectedValueOnce(new Error('sem WhatsApp'));
     await renderApp('/');

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from 'expo-router/testing-library'
 import { render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { FrameHeader, Popover, Text } from '../src/components';
+import { Dialog, FrameHeader, Text } from '../src/components';
 import { OverlayHost } from '../src/components/Overlay';
 import { useLayoutMode } from '../src/frame/useLayoutMode';
 import { ThemeProvider } from '../src/theme';
@@ -92,19 +92,14 @@ describe('Painéis em tela cheia no celular', () => {
   };
 
   it('ficam dentro da área segura: abaixo da barra de status e acima da barra de gestos', async () => {
+    jest.mocked(useLayoutMode).mockReturnValue('narrow');
     await render(
       <SafeAreaProvider initialMetrics={metrics}>
         <ThemeProvider>
           <OverlayHost>
-            <Popover
-              visible
-              onClose={jest.fn()}
-              fullScreen
-              accessibilityLabel="Painel"
-              testID="painel"
-            >
+            <Dialog visible onClose={jest.fn()} title="Painel" testID="painel">
               <Text>Conteúdo</Text>
-            </Popover>
+            </Dialog>
           </OverlayHost>
         </ThemeProvider>
       </SafeAreaProvider>,

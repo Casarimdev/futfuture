@@ -1,6 +1,6 @@
 import { joinPtBr, missedLabel, missingMessage, MISSING_THRESHOLD } from '@futfuture/shared';
 import { Smile, TriangleAlert } from 'lucide-react-native';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
 import { Button, Card, EmptyState, Skeleton, Text } from '../components';
@@ -45,7 +45,6 @@ export function MissingStudentsCard({
   loadContacts?: WhatsAppPanelProps['loadContacts'];
 }) {
   const theme = useTheme();
-  const anchor = useRef<ComponentRef<typeof View>>(null);
   const [open, setOpen] = useState(false);
 
   let content;
@@ -101,19 +100,16 @@ export function MissingStudentsCard({
           ))}
         </View>
         {canMessage ? (
-          <View ref={anchor} collapsable={false}>
-            <Button
-              label="Mandar mensagem aos pais"
-              variant="secondary"
-              onPress={() => setOpen(true)}
-            />
-          </View>
+          <Button
+            label="Mandar mensagem aos pais"
+            variant="secondary"
+            onPress={() => setOpen(true)}
+          />
         ) : null}
         {canMessage ? (
           <WhatsAppPanel
             visible={open}
             onClose={() => setOpen(false)}
-            anchorRef={anchor}
             title="Sumidos dos treinos"
             action="Mandar mensagem"
             loadContacts={loadContacts}
