@@ -66,16 +66,109 @@ export interface TeamMember {
   is_me: boolean;
 }
 
+/** Nome e apelido de quem está na equipe (nulos: membro antigo, que ainda não preencheu). */
+export interface MemberNames {
+  full_name?: string | null;
+  nickname?: string | null;
+}
+
+/** Como a pessoa aparece na equipe: o apelido, senão o nome, senão o e-mail. */
+export function memberDisplayName(member: MemberNames & { email: string }): string {
+  return member.nickname || member.full_name || member.email;
+}
+
 const ROLE_ORDER: Record<SchoolRole, number> = { owner: 0, admin: 1, coach: 2 };
 
-/** Dono primeiro, depois administradores e treinadores; dentro do papel, por e-mail. */
-export function sortTeamMembers<T extends Pick<TeamMember, 'role' | 'email'>>(members: T[]): T[] {
+/** Dono primeiro, depois administradores e treinadores; dentro do papel, pelo nome mostrado. */
+export function sortTeamMembers<T extends Pick<TeamMember, 'role' | 'email'> & MemberNames>(
+  members: T[],
+): T[] {
   return [...members].sort(
     (a, b) =>
       ROLE_ORDER[a.role] - ROLE_ORDER[b.role] ||
-      a.email.localeCompare(b.email, 'pt-BR', { sensitivity: 'base' }),
+      memberDisplayName(a).localeCompare(memberDisplayName(b), 'pt-BR', { sensitivity: 'base' }),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Nome e apelido (mesmas regras do banco: member_names em
+// supabase/migrations/20261112120000_team_member_names.sql)
+// ---------------------------------------------------------------------------
+
+export const MEMBER_FULL_NAME_MAX = 120;
+export const MEMBER_NICKNAME_MAX = 30;
+
+/**
+ * Espaços que viram um só. Lista explícita (igual à do `\s` do JavaScript) para o banco usar a
+ * mesma, sem depender do locale do Postgres.
+ */
+const MEMBER_SPACES =
+  /[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/g;
+
+// Caracteres de controle que sobram depois de juntar os espaços.
+// eslint-disable-next-line no-control-regex -- é exatamente o que a regra procura
+const MEMBER_CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+
+/** Junta espaços repetidos num só e tira os das pontas. */
+export function cleanMemberText(value: string): string {
+  return value.replace(MEMBER_SPACES, ' ').trim();
+}
+
+/** Tamanho em letras (code points), como o `char_length` do Postgres. */
+function letterCount(value: string): number {
+  return [...value].length;
+}
+
+export const MEMBER_NAME_MESSAGES = {
+  missing: 'Digite o nome completo.',
+  short: 'Digite nome e sobrenome.',
+  tooLong: `O nome pode ter até ${MEMBER_FULL_NAME_MAX} letras.`,
+  invalid: 'O nome tem um caractere que não pode ser usado.',
+  nicknameTooLong: `O apelido pode ter até ${MEMBER_NICKNAME_MAX} letras.`,
+  nicknameInvalid: 'O apelido tem um caractere que não pode ser usado.',
+} as const;
+
+export const memberFullNameSchema = z
+  .string()
+  .transform(cleanMemberText)
+  .superRefine((name, ctx) => {
+    const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
+    if (name === '') return fail(MEMBER_NAME_MESSAGES.missing);
+    if (MEMBER_CONTROL.test(name)) return fail(MEMBER_NAME_MESSAGES.invalid);
+    if (!name.includes(' ')) return fail(MEMBER_NAME_MESSAGES.short);
+    if (letterCount(name) > MEMBER_FULL_NAME_MAX) return fail(MEMBER_NAME_MESSAGES.tooLong);
+  });
+
+/** Apelido opcional: vazio vira `null`. */
+export const memberNicknameSchema = z
+  .string()
+  .transform(cleanMemberText)
+  .superRefine((nickname, ctx) => {
+    const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
+    if (MEMBER_CONTROL.test(nickname)) return fail(MEMBER_NAME_MESSAGES.nicknameInvalid);
+    if (letterCount(nickname) > MEMBER_NICKNAME_MAX) {
+      return fail(MEMBER_NAME_MESSAGES.nicknameTooLong);
+    }
+  })
+  .transform((nickname) => (nickname === '' ? null : nickname));
+
+export const memberNameSchema = z.object({
+  fullName: memberFullNameSchema,
+  nickname: memberNicknameSchema,
+});
+
+export type MemberNameInput = z.input<typeof memberNameSchema>;
+export type MemberNameData = z.output<typeof memberNameSchema>;
+
+/** Hints do banco que são de um campo do nome (a tela mostra o erro embaixo do campo). */
+export const MEMBER_NAME_FIELD_HINTS: Record<string, keyof MemberNameInput> = {
+  member_full_name_missing: 'fullName',
+  member_full_name_short: 'fullName',
+  member_full_name_too_long: 'fullName',
+  member_name_invalid: 'fullName',
+  member_nickname_invalid: 'nickname',
+  member_nickname_too_long: 'nickname',
+};
 
 // ---------------------------------------------------------------------------
 // Convite
@@ -143,6 +236,14 @@ const TEAM_HINT_MESSAGES: Record<string, string> = {
   too_many_invites:
     'A escola já tem 20 convites esperando resposta. Cancele algum antes de criar outro.',
   invite_role_invalid: 'Escolha treinador ou administrador.',
+  member_full_name_missing: MEMBER_NAME_MESSAGES.missing,
+  member_full_name_short: MEMBER_NAME_MESSAGES.short,
+  member_full_name_too_long: MEMBER_NAME_MESSAGES.tooLong,
+  member_name_invalid: MEMBER_NAME_MESSAGES.invalid,
+  member_nickname_invalid: MEMBER_NAME_MESSAGES.nicknameInvalid,
+  member_nickname_too_long: MEMBER_NAME_MESSAGES.nicknameTooLong,
+  member_not_found: 'Não encontramos essa pessoa na equipe. Atualize a lista.',
+  member_name_forbidden: 'Só o dono da escola muda o nome de outra pessoa.',
 };
 
 /** Hints em que o convite não serve mais (a tela do convite não oferece "Aceitar"). */

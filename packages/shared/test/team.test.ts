@@ -6,11 +6,17 @@ import {
   inviteRoleSchema,
   inviteWhatsAppUrl,
   isInviteToken,
+  MEMBER_NAME_FIELD_HINTS,
+  MEMBER_NAME_MESSAGES,
+  cleanMemberText,
+  memberDisplayName,
+  memberNameSchema,
   rolePermissions,
   sortTeamMembers,
   teamErrorMessage,
 } from '../src/team';
 import { NETWORK_ERROR_MESSAGE, UNKNOWN_ERROR_MESSAGE } from '../src/authErrors';
+import { MEMBER_NAME_CASES } from './fixtures/memberNameCases';
 
 const TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ0123_-9';
 
@@ -65,6 +71,82 @@ describe('sortTeamMembers', () => {
     ];
     sortTeamMembers(members);
     expect(members[0]!.role).toBe('coach');
+  });
+
+  it('dentro do papel, pelo nome mostrado: apelido, senão nome, senão e-mail', () => {
+    const sorted = sortTeamMembers([
+      { role: 'coach' as const, email: 'a@exemplo.com', full_name: 'Zélia Prado', nickname: null },
+      {
+        role: 'coach' as const,
+        email: 'b@exemplo.com',
+        full_name: 'Bruno Lima',
+        nickname: 'Prof. Léo',
+      },
+      { role: 'coach' as const, email: 'mario@exemplo.com', full_name: null, nickname: null },
+      { role: 'coach' as const, email: 'c@exemplo.com', full_name: 'Ângela Reis' },
+      { role: 'owner' as const, email: 'z@exemplo.com', full_name: 'Yuri Dono', nickname: null },
+    ]);
+    expect(sorted.map(memberDisplayName)).toEqual([
+      'Yuri Dono',
+      'Ângela Reis',
+      'mario@exemplo.com',
+      'Prof. Léo',
+      'Zélia Prado',
+    ]);
+  });
+});
+
+describe('memberDisplayName', () => {
+  it('apelido, senão nome, senão e-mail', () => {
+    const email = 'leo@exemplo.com';
+    expect(memberDisplayName({ email, full_name: 'Leonardo Souza', nickname: 'Prof. Léo' })).toBe(
+      'Prof. Léo',
+    );
+    expect(memberDisplayName({ email, full_name: 'Leonardo Souza', nickname: null })).toBe(
+      'Leonardo Souza',
+    );
+    expect(memberDisplayName({ email, full_name: null, nickname: null })).toBe(email);
+    expect(memberDisplayName({ email })).toBe(email);
+  });
+});
+
+describe('nome e apelido do membro', () => {
+  it('junta espaços repetidos e tira os das pontas', () => {
+    expect(cleanMemberText('  Ana \t  Luísa\n ')).toBe('Ana Luísa');
+  });
+
+  // Os mesmos casos rodam no banco (supabase/tests/member-names.test.ts).
+  it.each(MEMBER_NAME_CASES)('$label', ({ fullName, nickname, expected }) => {
+    const result = memberNameSchema.safeParse({ fullName, nickname });
+    if ('hint' in expected) {
+      expect(result.success).toBe(false);
+      const field = MEMBER_NAME_FIELD_HINTS[expected.hint];
+      const issues = result.error?.issues ?? [];
+      expect(issues.map((issue) => issue.path[0])).toEqual([field]);
+      expect(issues[0]?.message).toBe(teamErrorMessage({ hint: expected.hint }));
+    } else {
+      expect(result.success).toBe(true);
+      expect(result.data).toEqual(expected);
+    }
+  });
+
+  it('o tamanho conta letras, não unidades do JavaScript (emoji conta 1)', () => {
+    const rocket = String.fromCodePoint(0x1f680);
+    const name = `${'a'.repeat(59)} ${rocket.repeat(60)}`;
+    expect(name.length).toBeGreaterThan(120);
+    expect(memberNameSchema.safeParse({ fullName: name, nickname: '' }).success).toBe(true);
+  });
+
+  it('erro do nome tem frase própria para cada caso', () => {
+    expect(
+      memberNameSchema.safeParse({ fullName: 'Léo', nickname: '' }).error?.issues[0]?.message,
+    ).toBe(MEMBER_NAME_MESSAGES.short);
+    expect(teamErrorMessage({ hint: 'member_name_forbidden' })).toBe(
+      'Só o dono da escola muda o nome de outra pessoa.',
+    );
+    expect(teamErrorMessage({ hint: 'member_not_found' })).toBe(
+      'Não encontramos essa pessoa na equipe. Atualize a lista.',
+    );
   });
 });
 
