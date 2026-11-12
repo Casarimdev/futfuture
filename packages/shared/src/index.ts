@@ -195,12 +195,14 @@ export {
 } from './team';
 export {
   COMPACT_GAP_MIN_HOURS,
+  classGroupCountLabel,
   gapLabel,
   hourRange,
   layoutDay,
   timelineHeight,
   timelineOffset,
   timelineSegments,
+  weekRangeLabel,
   weekSchedule,
   type HourRange,
   type PlacedBlock,

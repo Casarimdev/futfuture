@@ -1,4 +1,4 @@
-import { addDays, weekdayOf } from './attendance';
+import { addDays, formatDayMonth, weekdayOf } from './attendance';
 import { WEEKDAYS, formatHour, timeToMinutes, type Weekday } from './classGroup';
 import { weekStart } from './home';
 
@@ -199,4 +199,20 @@ export function timelineOffset(
 /** "Sem treinos das 10h às 17h". */
 export function gapLabel(segment: TimelineSegment): string {
   return `Sem treinos das ${formatHour(`${segment.fromHour}:00`)} às ${formatHour(`${segment.toHour}:00`)}`;
+}
+
+/** "9 a 15 de novembro"; virando o mês, "30 de novembro a 6 de dezembro". */
+export function weekRangeLabel(today: string): string {
+  const monday = weekStart(today);
+  const sunday = addDays(monday, 6);
+  const start =
+    monday.slice(0, 7) === sunday.slice(0, 7)
+      ? String(Number(monday.slice(8)))
+      : formatDayMonth(monday, sunday);
+  return `${start} a ${formatDayMonth(sunday)}`;
+}
+
+/** "1 turma", "3 turmas". */
+export function classGroupCountLabel(count: number): string {
+  return count === 1 ? '1 turma' : `${count} turmas`;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  classGroupCountLabel,
   gapLabel,
   hourRange,
   layoutDay,
@@ -7,6 +8,7 @@ import {
   timelineOffset,
   timelineSegments,
   timeToMinutes,
+  weekRangeLabel,
   weekSchedule,
 } from '../src';
 
@@ -230,5 +232,21 @@ describe('timelineOffset e timelineHeight', () => {
 
   it('o fim da grade ainda é dentro', () => {
     expect(timelineOffset(segments, '20:00', HOUR, GAP)).toBe(timelineHeight(segments, HOUR, GAP));
+  });
+});
+
+describe('weekRangeLabel e classGroupCountLabel', () => {
+  it('semana dentro do mês', () => {
+    expect(weekRangeLabel('2026-11-12')).toBe('9 a 15 de novembro');
+  });
+
+  it('semana que vira o mês e o ano', () => {
+    expect(weekRangeLabel('2026-12-02')).toBe('30 de novembro a 6 de dezembro');
+    expect(weekRangeLabel('2026-12-31')).toBe('28 de dezembro de 2026 a 3 de janeiro');
+  });
+
+  it('turma no singular e no plural', () => {
+    expect(classGroupCountLabel(1)).toBe('1 turma');
+    expect(classGroupCountLabel(3)).toBe('3 turmas');
   });
 });

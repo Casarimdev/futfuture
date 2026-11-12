@@ -4,6 +4,7 @@ import {
   sortByName,
   sortTeamMembers,
   weekStart,
+  weekdayOf,
   type AttendanceEntry,
   type AttendanceStatus,
   type TeamMember,
@@ -22,6 +23,7 @@ import { demoFinanceSummary } from '../../finance/demoFinance';
 import { AppFrame } from '../../frame/AppFrame';
 import { LayoutModeOverride } from '../../frame/useLayoutMode';
 import { HomeView } from '../../home/HomeView';
+import { WeekScheduleCard } from '../../home/WeekScheduleCard';
 import { now } from '../../lib/clock';
 import { SearchContext } from '../../search/searchContext';
 import type { ActiveStudent, StudentContact, StudentListItem } from '../../students/api';
@@ -45,12 +47,19 @@ const SCHOOL: SchoolSummary = {
 
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
-function group(id: string, name: string, start: string, end: string, category: string | null) {
+function group(
+  id: string,
+  name: string,
+  start: string,
+  end: string,
+  category: string | null,
+  weekdays: number[] = EVERY_DAY,
+) {
   return {
     id,
     school_id: SCHOOL.id,
     name,
-    weekdays: EVERY_DAY,
+    weekdays,
     start_time: start,
     end_time: end,
     category,
@@ -63,6 +72,10 @@ const GROUPS: ClassGroup[] = [
   group('sub9', 'Sub-9 manhã', '08:00:00', '09:00:00', 'Sub-9'),
   group('sub11', 'Futsal Sub-11', '17:00:00', '18:00:00', null),
   group('sub13', 'Sub-13 noite', '18:30:00', '19:30:00', 'Sub-13'),
+  // Terça e quinta, ao mesmo tempo que o Sub-13 noite: os dois lado a lado na grade da semana.
+  group('fut7', 'Fut7 Sub-13', '18:00:00', '19:00:00', 'Sub-13', [2, 4]),
+  // Turma longa no sábado: o bloco mostra nome, horário e alunos.
+  group('sabado', 'Escolinha de sábado', '09:00:00', '10:30:00', null, [6]),
 ];
 
 /** [nome, responsável, turmas, ativo]: nomes longos de propósito, para ver a quebra de linha. */
@@ -120,6 +133,7 @@ function homeData(today: string) {
   const weekSessions: SessionSummary[] = [];
   for (let day = monday; day <= today; day = addDays(day, 1)) {
     for (const item of GROUPS) {
+      if (!item.weekdays.includes(weekdayOf(day))) continue;
       // Hoje, só o Sub-9 já tem chamada (as outras turmas são mais tarde).
       if (day === today && item.id !== 'sub9') continue;
       weekSessions.push({
@@ -184,6 +198,8 @@ const SCREENS = {
   busca: 'Busca (celular: tela cheia; computador: digite no topo)',
   equipe: 'Equipe (toque em Convidar pessoa para ver o link)',
   editarTurma: 'Editar turma (horário 18:10 a 19:30: mude o início e veja o fim)',
+  inicioTreinador: 'Início do treinador (grade sem "Nova turma")',
+  semanaEstados: 'Treinos da semana: carregando, erro e vazio (dono e treinador)',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
 
@@ -405,6 +421,45 @@ function DevScreens() {
     );
   } else if (screen === 'equipe') {
     content = <TeamView school={SCHOOL} api={teamApi} />;
+  } else if (screen === 'inicioTreinador') {
+    content = (
+      <HomeView
+        school={{ ...SCHOOL, role: 'coach' }}
+        at={at}
+        core={data.core}
+        history={data.history}
+        finance={null}
+        retryCore={() => undefined}
+        retryHistory={() => undefined}
+        onSignOut={() => undefined}
+        loadContacts={loadContacts}
+      />
+    );
+  } else if (screen === 'semanaEstados') {
+    const card = (state: Parameters<typeof WeekScheduleCard>[0]['state'], canCreate: boolean) => (
+      <WeekScheduleCard
+        state={state}
+        timezone={SCHOOL.timezone}
+        at={at}
+        studentCounts={new Map()}
+        canCreate={canCreate}
+      />
+    );
+    content = (
+      <Screen width="form" top={<FrameHeader title="Treinos da semana" fallbackHref="/dev/telas" />}>
+        {card({ status: 'loading' }, true)}
+        {card(
+          {
+            status: 'error',
+            message: 'Não conseguimos carregar as turmas. Confira a internet e tente de novo.',
+            onRetry: () => undefined,
+          },
+          true,
+        )}
+        {card({ status: 'ready', groups: [] }, true)}
+        {card({ status: 'ready', groups: [] }, false)}
+      </Screen>
+    );
   } else if (screen === 'editarTurma') {
     content = (
       <Screen width="form" top={<FrameHeader title="Editar turma" fallbackHref="/dev/telas" />}>
