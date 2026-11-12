@@ -28,3 +28,4 @@ export { TabBar, TAB_BAR_MAX_ITEMS, type TabBarItem } from './TabBar';
 export { Text, type TextProps } from './Text';
 export { TextField } from './TextField';
 export { TextLink } from './TextLink';
+export { TimeField } from './TimeField';

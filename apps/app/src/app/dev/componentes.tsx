@@ -42,6 +42,7 @@ import {
   Text,
   TextField,
   TextLink,
+  TimeField,
   type InvoiceStatus,
   type TabBarItem,
 } from '../../components';
@@ -111,6 +112,7 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
   const [filterText, setFilterText] = useState('');
   const [attendance, setAttendance] = useState<AttendanceStatus>('present');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [startTime, setStartTime] = useState('18:10');
 
   return (
     <View
@@ -361,6 +363,13 @@ function ThemeColumn({ scheme }: { scheme: ColorScheme }) {
           defaultValue="1299"
           keyboardType="phone-pad"
           error="Esse telefone está incompleto. Confira o DDD e tente de novo."
+        />
+        <TimeField label="Começa" value={startTime} onChange={setStartTime} hint="Ex.: 18:00" />
+        <TimeField
+          label="Termina"
+          value="17:00"
+          onChange={() => undefined}
+          error="O fim precisa ser depois do início, ex.: 18:00 às 19:00."
         />
       </Section>
 

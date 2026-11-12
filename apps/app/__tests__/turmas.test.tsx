@@ -159,6 +159,16 @@ describe('Nova turma', () => {
     expect(await screen.findByText('Ter e Qui, 8h às 9h30')).toBeOnTheScreen();
   });
 
+  it('com o fim vazio, escolher o início preenche o fim com uma hora depois', async () => {
+    await openNew();
+    // No celular a máscara passa por "18" e "18:3": o fim só muda com a hora completa.
+    await fill('Começa', '18');
+    expect(screen.getByLabelText('Termina').props.value).toBe('');
+    await fill('Começa', '18:3');
+    await fill('Começa', '18:30');
+    expect(screen.getByLabelText('Termina').props.value).toBe('19:30');
+  });
+
   it('mostra o que falta sem gravar nada', async () => {
     await openNew();
 
@@ -223,6 +233,37 @@ describe('Editar turma', () => {
       end_time: '19:30:00',
     });
     expect(screen.getByText('Seg e Qua, 18h às 19h30 · Sub-9')).toBeOnTheScreen();
+  });
+
+  it('mudar o início com o fim preenchido mantém a duração (18:00–19:30 → 18:15–19:45)', async () => {
+    mockSetClassGroups([
+      { id: 'turma-x', name: 'Sub-9', start_time: '18:00:00', end_time: '19:30:00' },
+    ]);
+    await openEdit('Sub-9');
+
+    // Apagar e redigitar: os passos incompletos não mexem no fim.
+    await fill('Começa', '');
+    await fill('Começa', '18');
+    await fill('Começa', '18:1');
+    expect(screen.getByLabelText('Termina').props.value).toBe('19:30');
+    await fill('Começa', '18:15');
+    expect(screen.getByLabelText('Termina').props.value).toBe('19:45');
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar turma' }));
+
+    await screen.findByRole('header', { name: 'Sub-9' });
+    expect(mockGetClassGroups()[0]).toMatchObject({
+      start_time: '18:15:00',
+      end_time: '19:45:00',
+    });
+  });
+
+  it('horário salvo fora dos 15 minutos (18:10) aparece como está', async () => {
+    mockSetClassGroups([
+      { id: 'turma-x', name: 'Sub-9', start_time: '18:10:00', end_time: '19:10:00' },
+    ]);
+    await openEdit('Sub-9');
+    expect(screen.getByLabelText('Começa').props.value).toBe('18:10');
+    expect(screen.getByLabelText('Termina').props.value).toBe('19:10');
   });
 
   it('sem alunos, arquiva sem confirmação; reativa pela seção Arquivadas', async () => {
