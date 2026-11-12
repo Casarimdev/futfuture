@@ -239,7 +239,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Cancelar cobrança.
 - **Exportar dados:** um botão que baixa planilhas (CSV) com alunos, responsáveis, turmas e cobranças da escola. Os dados são da escola e ela leva quando quiser.
 - **O coach não vê o financeiro (tarefa 24):** a rota do painel usa `RequirePermission` com `viewFinance` (link direto mostra o aviso, sem ler cobranças) e o item Financeiro do menu ganha o `href` mantendo o `requires: 'viewFinance'` de `navItems.ts`; teste com o coach.
-- **Barra inferior do celular (decisão do Lucas na tarefa 24):** quando o Financeiro entrar na barra, a Equipe sai dela e vai para um "Mais" ou para o menu da escola. A barra fica com o uso semanal: Início, Turmas, Alunos, Financeiro.
+- **Barra inferior do celular (decisão do Lucas na tarefa 24):** quando o Financeiro entrar na barra, a Equipe sai dela e vai para um "Mais" ou para o menu da escola. A barra fica com os itens de uso semanal que já existem (incluindo a Chamada), sem a Equipe e com o Financeiro. Se passar de 5 itens, a decisão de qual vai para o "Mais" é desta tarefa.
 
 **Pronto quando:**
 - Os números do painel batem com a soma das cobranças, provado por teste.
@@ -435,7 +435,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 - **Texto do convite** em `shared`, aprovado pelo Lucas: "Oi! A {escola} convidou você para a equipe no FUTFuture, na função de {treinador|administrador}. Para entrar, abra o link: {link} (vale até {dd/mm})." Papel em minúsculas; a data é a validade real do convite, no fuso `America/Sao_Paulo`.
 - Depois de aceitar, a tela do convite troca o endereço com `router.replace`: o token sai do endereço e do histórico.
-- **Limitação conhecida:** o endereço do convite fica só na memória do app (nunca em storage). Quem cria a conta e confirma o e-mail em outra aba perde o convite; a tela "confirme seu e-mail" avisa: "Depois de confirmar, abra o link do convite de novo."
+- **Limitação conhecida:** o endereço do convite fica só na memória do app (nunca em storage). Quem cria a conta e confirma o e-mail em outra aba perde o convite; a tela "confirme seu e-mail" avisa (texto aprovado pelo Lucas): "Se fechar esta tela antes de confirmar, abra o link do convite de novo."
 
 **Pronto quando:** um treinador convidado entra pelo link e faz a chamada; convite usado, vencido ou de outra escola é recusado (teste); treinador não lê cobranças, nem CPF ou data de nascimento de aluno (teste).
 

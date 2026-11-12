@@ -74,7 +74,9 @@ export default function VerifyEmailScreen() {
       </Text>
       {/* Limitação conhecida (tarefa 24): o convite fica só na memória desta aba. */}
       {hasPendingInvite() ? (
-        <Text color="inkMuted">Depois de confirmar, abra o link do convite de novo.</Text>
+        <Text color="inkMuted">
+          Se fechar esta tela antes de confirmar, abra o link do convite de novo.
+        </Text>
       ) : null}
       <TextField
         label="Código"
