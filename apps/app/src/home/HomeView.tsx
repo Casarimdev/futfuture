@@ -234,10 +234,15 @@ export function HomeView({
     if (!target) return;
     if (Platform.OS === 'web') {
       // Na web, o ref é o elemento: o navegador acha a rolagem certa.
-      (target as unknown as { scrollIntoView?: (options: object) => void }).scrollIntoView?.({
-        behavior: reducedMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
+      const node = target as unknown as {
+        scrollIntoView?: (options: object) => void;
+        setAttribute?: (name: string, value: string) => void;
+        focus?: (options: object) => void;
+      };
+      node.scrollIntoView?.({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      // O foco do teclado vai junto: o próximo Tab já está nos treinos da semana.
+      node.setAttribute?.('tabindex', '-1');
+      node.focus?.({ preventScroll: true });
       return;
     }
     const inner = scroll?.getInnerViewRef();

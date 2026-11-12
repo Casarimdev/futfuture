@@ -105,6 +105,15 @@ O cabeçalho da landing é sólido em `frame` em qualquer ponto da rolagem (o tr
 
 Fontes: a landing carrega também Inter 500 e 800 (mesmo pacote `@expo-google-fonts/inter`).
 
+## Tamanhos novos (tarefa 30)
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `size-calendar-hour` | 48 px | Altura de uma hora na grade da semana (12 px a cada 15 min) |
+| `size-calendar-gutter` | 40 px | Coluna dos rótulos de hora da grade |
+| `size-calendar-lane-min` | 60 px | Largura mínima de uma faixa da grade; se a semana não cabe, um dia por vez |
+| `size-column-min` | 320 px | Web larga: largura mínima de uma coluna que divide a linha (lado direito do início, título do topo ao lado das ações). Abaixo dela, a outra coluna desce |
+
 ## Layout
 
 **Web (tela larga):**
@@ -112,6 +121,7 @@ Fontes: a landing carrega também Inter 500 e 800 (mesmo pacote `@expo-google-fo
 - Topo do conteúdo em `frame`, com as linhas de campo no fundo: busca "Buscar aluno ou turma" (atalho Ctrl K), sininho de avisos, data, saudação e as ações principais da tela.
 - Conteúdo em `surface`, largura máxima de 1120 a 1216 px. Os primeiros cartões sobem 64 px por cima do topo escuro.
 - Abaixo de 768 px, o menu lateral vira barra de navegação inferior (como no celular).
+- Início na web larga: as duas colunas (3:2) só ficam lado a lado se a da direita tiver `size-column-min`; abaixo disso (ex.: 768 px, uns 420 px de conteúdo), uma coluna só e os cartões de resumo no carrossel do celular. No topo, as ações descem para baixo do título quando ele ficaria com menos de `size-column-min`.
 - Janelas (`Dialog`, tarefa 31): centralizadas, até `size-dialog` (560 px) de largura e 80% da altura, sobre `scrim`; título e "Fechar" fixos no alto e só a lista rola. No celular e abaixo de 768 px, tela cheia.
 
 **Celular:**
