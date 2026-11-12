@@ -1,6 +1,5 @@
 import { useEffect, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { useSafeInsets } from './safeArea';
 import { useTheme } from '../theme';
 import { useHasOverlayHost, useOverlayFrame, useOverlayLayer } from './Overlay';
 import { useDismiss } from './useDismiss';
@@ -17,7 +16,7 @@ export type PopoverPlacement = 'below-start' | 'below-end' | 'above-start';
 interface PopoverProps {
   visible: boolean;
   onClose: () => void;
-  /** O que abre o balão; o balão aparece colado nele. Sem uso com `fullScreen`. */
+  /** O que abre o balão; o balão aparece colado nele. */
   anchorRef?: RefObject<ComponentRef<typeof View> | null>;
   /**
    * `below-end`: embaixo, alinhado pela direita (o sininho no canto do topo).
@@ -27,11 +26,6 @@ interface PopoverProps {
   placement?: PopoverPlacement;
   /** Mesma largura do que abriu (resultados embaixo do campo de busca). */
   matchAnchorWidth?: boolean;
-  /**
-   * Tela cheia (painéis no celular): ocupa tudo, respeitando a área segura (barra de status,
-   * relógio, barra de gestos). Quem usa põe o título e o "Fechar".
-   */
-  fullScreen?: boolean;
   /** Nome do balão para o leitor de tela ("Avisos"). */
   accessibilityLabel: string;
   children: ReactNode;
@@ -39,8 +33,8 @@ interface PopoverProps {
 }
 
 /**
- * Balão ancorado (`shadow-popover`) ou painel em tela cheia, na camada de sobreposição acima de
- * toda a tela. Fecha ao tocar fora, no Esc (web) e no voltar (Android).
+ * Balão ancorado (`shadow-popover`), na camada de sobreposição acima de toda a tela. Janelas
+ * centralizadas e painéis em tela cheia usam o `Dialog`. Fecha ao tocar fora, no Esc (web) e no voltar (Android).
  */
 export function Popover(props: PopoverProps) {
   const hasHost = useHasOverlayHost();
@@ -59,7 +53,6 @@ function PopoverLayer({
   anchorRef,
   placement = 'below-end',
   matchAnchorWidth = false,
-  fullScreen = false,
   accessibilityLabel,
   children,
   testID,
@@ -72,21 +65,12 @@ function PopoverLayer({
 
   // Mede de novo quando a janela muda de tamanho.
   useEffect(() => {
-    if (fullScreen) return;
     anchorRef?.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ x: x - frame.x, y: y - frame.y, width, height });
     });
-  }, [anchorRef, fullScreen, frame.x, frame.y, window.width, window.height]);
+  }, [anchorRef, frame.x, frame.y, window.width, window.height]);
 
   useDismiss(onClose);
-
-  if (fullScreen) {
-    return (
-      <FullScreenLayer accessibilityLabel={accessibilityLabel} testID={testID}>
-        {children}
-      </FullScreenLayer>
-    );
-  }
 
   const gap = theme.space[2];
   const maxWidth = Math.min(theme.size.popover, frame.width - 2 * theme.space[4]);
@@ -134,39 +118,6 @@ function PopoverLayer({
         {children}
       </View>
     </>
-  );
-}
-
-/** Painel em tela cheia, dentro da área segura (abaixo do relógio, acima da barra de gestos). */
-function FullScreenLayer({
-  accessibilityLabel,
-  testID,
-  children,
-}: {
-  accessibilityLabel: string;
-  testID?: string;
-  children: ReactNode;
-}) {
-  const theme = useTheme();
-  const insets = useSafeInsets();
-  return (
-    <View
-      accessibilityViewIsModal
-      accessibilityLabel={accessibilityLabel}
-      testID={testID}
-      style={[
-        StyleSheet.absoluteFill,
-        {
-          backgroundColor: theme.colors.surfaceRaised,
-          paddingTop: insets.top,
-          paddingBottom: insets.bottom,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        },
-      ]}
-    >
-      {children}
-    </View>
   );
 }
 

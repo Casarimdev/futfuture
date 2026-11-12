@@ -66,7 +66,7 @@ describe('Dialog', () => {
   it('o voltar do Android fecha', async () => {
     const listen = jest.spyOn(BackHandler, 'addEventListener');
     const onClose = await renderDialog('narrow');
-    const handler = listen.mock.calls.at(-1)?.[1];
+    const handler = listen.mock.calls.at(-1)?.[1] as (() => boolean) | undefined;
     await act(async () => {
       expect(handler?.()).toBe(true);
     });
