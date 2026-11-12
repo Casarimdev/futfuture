@@ -242,7 +242,10 @@ export function mockOpenClassGroupIds(studentId: string): string[] {
     .sort();
 }
 
-/** `true`: o usuário não vê os responsáveis (como o coach pelo RLS): embutidos vêm `null`. */
+/**
+ * `true`: o usuário não vê os responsáveis nem os dados pessoais dos alunos (como o coach pelo
+ * RLS): o responsável embutido vem `null` e os dados pessoais, lista vazia.
+ */
 export function mockHideGuardians(hidden = true) {
   guardiansHidden = hidden;
 }
@@ -356,8 +359,13 @@ interface QueryResult {
 
 function studentWithEmbeds(student: StudentRow) {
   const guardian = guardians.find((row) => row.id === student.guardian_id);
+  // No banco, data de nascimento e CPF ficam em student_personal_data (só owner e admin leem).
+  // FK composta: o PostgREST embute como lista, vazia quando não há linha ou o RLS esconde.
+  const { birth_date, document, ...ownColumns } = student;
+  const hasPersonal = birth_date !== null || document !== null;
   return {
-    ...student,
+    ...ownColumns,
+    personal: guardiansHidden || !hasPersonal ? [] : [{ birth_date, document }],
     guardian:
       guardiansHidden || !guardian
         ? null

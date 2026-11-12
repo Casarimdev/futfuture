@@ -1,3 +1,4 @@
+import type { SchoolRole } from '@futfuture/shared';
 import type { Session } from '@supabase/supabase-js';
 import {
   createContext,
@@ -13,7 +14,7 @@ import { supabase } from '../lib/supabase';
 import { clearPendingHref } from '../lib/pendingHref';
 
 /** Papel do usuário na escola (`school_members.role`). */
-export type SchoolRole = 'owner' | 'admin' | 'coach';
+export type { SchoolRole };
 
 /** A escola do usuário, o que as telas do dono precisam saber dela por enquanto. */
 export interface SchoolSummary {

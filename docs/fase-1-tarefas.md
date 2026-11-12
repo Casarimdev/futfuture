@@ -431,6 +431,10 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Esconder do coach os botões de ações que ele não pode fazer (hoje aparecem para todos e a API ou o banco recusam): "Novo aluno", "Importar planilha", editar aluno e turma, arquivar.
 - **Treinador não lê dados pessoais da criança.** Desde a tarefa 7 o coach já não lê `guardians`, mas lê a tabela `students` inteira pela API, inclusive CPF (`document`) e data de nascimento (a tela não mostra, mas uma chamada direta mostra). Antes do primeiro treinador entrar: tirar essas colunas do alcance do coach (por exemplo, uma view só com o necessário para a chamada ou uma tabela separada com acesso de owner e admin), com teste.
 
+- **Texto do convite** em `shared`, aprovado pelo Lucas: "Oi! A {escola} convidou você para a equipe no FUTFuture, na função de {treinador|administrador}. Para entrar, abra o link: {link} (vale até {dd/mm})." Papel em minúsculas; a data é a validade real do convite, no fuso `America/Sao_Paulo`.
+- Depois de aceitar, a tela do convite troca o endereço com `router.replace`: o token sai do endereço e do histórico.
+- **Limitação conhecida:** o endereço do convite fica só na memória do app (nunca em storage). Quem cria a conta e confirma o e-mail em outra aba perde o convite; a tela "confirme seu e-mail" avisa: "Depois de confirmar, abra o link do convite de novo."
+
 **Pronto quando:** um treinador convidado entra pelo link e faz a chamada; convite usado, vencido ou de outra escola é recusado (teste); treinador não lê cobranças, nem CPF ou data de nascimento de aluno (teste).
 
 ## 25. Ambiente de produção: publicar app, site e API
