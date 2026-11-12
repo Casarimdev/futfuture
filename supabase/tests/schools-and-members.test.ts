@@ -65,6 +65,7 @@ describe('create_school', () => {
     const { error } = await anonClient().rpc('create_school', {
       p_name: 'Escola anônima',
       p_phone: '+5512900000098',
+      p_full_name: 'Pessoa Anônima',
     });
     expect(error?.code).toBe(PERMISSION_DENIED);
   });

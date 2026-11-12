@@ -321,9 +321,14 @@ describe('accept_school_invite', () => {
     expect((await anon.rpc('school_invite_preview', { p_token: invite.token })).error?.code).toBe(
       PERMISSION_DENIED,
     );
-    expect((await anon.rpc('accept_school_invite', { p_token: invite.token })).error?.code).toBe(
-      PERMISSION_DENIED,
-    );
+    expect(
+      (
+        await anon.rpc('accept_school_invite', {
+          p_token: invite.token,
+          p_full_name: 'Pessoa Anônima',
+        })
+      ).error?.code,
+    ).toBe(PERMISSION_DENIED);
     expect((await adminGetInvite(invite.invite_id))?.accepted_at).toBeNull();
   });
 
