@@ -6,7 +6,8 @@ import { TabBar } from '../components';
 import { OverlayHost } from '../components/Overlay';
 import { useTheme } from '../theme';
 import { FrameContext } from './FrameContext';
-import { activeHref, BOTTOM_NAV_ITEMS, isRootPath } from './navItems';
+import { usePermissions } from '../auth/usePermissions';
+import { activeHref, bottomNavItemsFor, isRootPath } from './navItems';
 import { Sidebar } from './Sidebar';
 import { useLayoutMode } from './useLayoutMode';
 
@@ -27,6 +28,7 @@ export function AppFrame({
   const mode = useLayoutMode();
   const pathname = usePathname();
   const router = useRouter();
+  const bottomItems = bottomNavItemsFor(usePermissions());
 
   // Balões e painéis renderizam na camada de sobreposição, acima do menu, do topo e da barra.
   if (mode === 'wide') {
@@ -53,14 +55,14 @@ export function AppFrame({
               style={{ backgroundColor: theme.colors.surfaceRaised }}
             >
               <TabBar
-                items={BOTTOM_NAV_ITEMS.map(({ href, label, Icon }) => ({
+                items={bottomItems.map(({ href, label, Icon }) => ({
                   key: href,
                   label,
                   Icon,
                 }))}
                 activeKey={activeHref(pathname) ?? ''}
                 onChange={(href) => {
-                  const item = BOTTOM_NAV_ITEMS.find((candidate) => candidate.href === href);
+                  const item = bottomItems.find((candidate) => candidate.href === href);
                   if (item) router.navigate(item.href);
                 }}
               />

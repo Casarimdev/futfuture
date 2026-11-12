@@ -3,10 +3,11 @@ import { LogOut } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useAuth } from '../auth/AuthProvider';
+import { usePermissions } from '../auth/usePermissions';
 import { Avatar, Popover, Text } from '../components';
 import { useFocusVisible, useTheme, webTransition, type Theme } from '../theme';
 import { Logo } from './Logo';
-import { activeHref, SIDEBAR_ITEMS, type NavItem } from './navItems';
+import { activeHref, sidebarItemsFor, type NavItem } from './navItems';
 import { useStudentCount } from './StudentCountProvider';
 
 /** Menu lateral da web larga (`size-sidebar`, fundo `frame`). */
@@ -14,6 +15,7 @@ export function Sidebar() {
   const theme = useTheme();
   const pathname = usePathname();
   const current = activeHref(pathname);
+  const items = sidebarItemsFor(usePermissions());
   return (
     <View
       testID="sidebar"
@@ -32,7 +34,7 @@ export function Sidebar() {
         style={styles.fill}
         contentContainerStyle={{ gap: theme.space[1], paddingTop: theme.space[4] }}
       >
-        {SIDEBAR_ITEMS.map((item) => (
+        {items.map((item) => (
           <SidebarItem key={item.label} item={item} active={item.href === current} />
         ))}
       </ScrollView>

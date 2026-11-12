@@ -210,7 +210,7 @@ export default function StudentScreen() {
           </Text>
         )}
         <StudentStreakCard studentId={student.id} />
-        {guardian ? (
+        {manageStudents && guardian ? (
           <StudentForm
             key={student.id}
             mode="edit"
@@ -227,7 +227,7 @@ export default function StudentScreen() {
             {activeActions}
           </StudentForm>
         ) : (
-          // Sem acesso ao responsável (coach): só o nome e as turmas, sem edição.
+          // Coach (não edita aluno nem lê o responsável): só o nome e as turmas.
           <>
             <Text variant="title">{student.name}</Text>
             <Text color="inkMuted">

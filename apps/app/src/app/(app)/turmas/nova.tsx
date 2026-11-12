@@ -4,8 +4,9 @@ import { useAuth } from '../../../auth/AuthProvider';
 import { createClassGroup } from '../../../classGroups/api';
 import { backTo } from '../../../lib/backTo';
 import { ClassGroupForm } from '../../../classGroups/ClassGroupForm';
+import { RequirePermission } from '../../../auth/RequirePermission';
 
-export default function NewClassGroupScreen() {
+function NewClassGroupScreen() {
   const router = useRouter();
   const { school } = useAuth();
   return (
@@ -22,5 +23,20 @@ export default function NewClassGroupScreen() {
         }}
       />
     </Screen>
+  );
+}
+
+/** O coach não chega aqui pelo app; por link direto, vê o aviso no lugar do formulário. */
+export default function NewClassGroupScreenRoute() {
+  return (
+    <RequirePermission
+      permission="manageClassGroups"
+      title="Nova turma"
+      action="criar turmas"
+      fallbackHref={'/turmas'}
+      fallbackLabel="Turmas"
+    >
+      <NewClassGroupScreen />
+    </RequirePermission>
   );
 }

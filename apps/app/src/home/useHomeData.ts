@@ -1,4 +1,4 @@
-import { addDays, weekStart } from '@futfuture/shared';
+import { addDays, rolePermissions, weekStart } from '@futfuture/shared';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -46,7 +46,7 @@ export function useHomeData(school: SchoolSummary | null, today: string): HomeDa
   const [finance, setFinance] = useState<FinanceSummary | null>(null);
   const schoolId = school?.id;
   // O coach não vê financeiro (docs/arquitetura.md, papéis).
-  const seesFinance = school !== null && school.role !== 'coach';
+  const seesFinance = school !== null && rolePermissions(school.role).viewFinance;
 
   const fetchCore = useCallback(async () => {
     if (!schoolId) return;

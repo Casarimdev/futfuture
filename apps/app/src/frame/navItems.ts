@@ -1,3 +1,4 @@
+import type { RolePermissions } from '@futfuture/shared';
 import type { Href } from 'expo-router';
 import {
   CalendarCheck,
@@ -14,6 +15,8 @@ export interface NavItem {
   Icon: LucideIcon;
   /** Sem `href`: ainda não existe; aparece desabilitado com "Em breve". */
   href?: Href & string;
+  /** Só aparece para quem tem esta permissão (ex.: o coach não vê o Financeiro). */
+  requires?: keyof RolePermissions;
 }
 
 /** Menu lateral da web, na ordem do desenho. */
@@ -22,14 +25,24 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
   { label: 'Chamada', Icon: CalendarCheck, href: '/chamada' },
   { label: 'Turmas', Icon: Layers, href: '/turmas' },
   { label: 'Alunos', Icon: Users, href: '/alunos' },
-  { label: 'Financeiro', Icon: Wallet },
+  { label: 'Financeiro', Icon: Wallet, requires: 'viewFinance' },
   { label: 'Comunicados', Icon: Megaphone },
 ];
+
+/** Itens do menu lateral que o papel do usuário vê. */
+export function sidebarItemsFor(permissions: RolePermissions): readonly NavItem[] {
+  return SIDEBAR_ITEMS.filter((item) => !item.requires || permissions[item.requires]);
+}
 
 /** Barra inferior do celular: só o que já existe (no máximo 5 itens). */
 export const BOTTOM_NAV_ITEMS = SIDEBAR_ITEMS.filter(
   (item): item is NavItem & { href: Href & string } => item.href !== undefined,
 );
+
+/** Itens da barra inferior que o papel do usuário vê. */
+export function bottomNavItemsFor(permissions: RolePermissions) {
+  return BOTTOM_NAV_ITEMS.filter((item) => !item.requires || permissions[item.requires]);
+}
 
 /** As telas raiz, onde a barra inferior aparece. Nas outras, o topo tem o voltar. */
 export function isRootPath(pathname: string): boolean {

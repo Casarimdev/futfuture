@@ -5,6 +5,7 @@ import { ActivityIndicator } from 'react-native';
 import { Pencil, Plus } from 'lucide-react-native';
 import { Button, FrameHeader, Screen, Text } from '../../../../components';
 import { useAuth } from '../../../../auth/AuthProvider';
+import { usePermissions } from '../../../../auth/usePermissions';
 import { FormMessage } from '../../../../auth/FormMessage';
 import {
   CLASS_GROUP_NOT_FOUND_MESSAGE,
@@ -25,6 +26,7 @@ export default function ClassGroupScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { school } = useAuth();
+  const { manageClassGroups, manageStudents, viewGuardians } = usePermissions();
   const schoolId = school?.id;
   const { id } = useLocalSearchParams<{ id: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -95,13 +97,15 @@ export default function ClassGroupScreen() {
           fallbackHref="/turmas"
           actions={
             <>
-              <Button
-                label="Editar turma"
-                Icon={Pencil}
-                variant="ghostOnFrame"
-                onPress={() => router.push({ pathname: '/turmas/[id]/editar', params: { id } })}
-              />
-              {group.active ? (
+              {manageClassGroups ? (
+                <Button
+                  label="Editar turma"
+                  Icon={Pencil}
+                  variant="ghostOnFrame"
+                  onPress={() => router.push({ pathname: '/turmas/[id]/editar', params: { id } })}
+                />
+              ) : null}
+              {group.active && manageStudents ? (
                 <Button
                   label="Adicionar aluno"
                   Icon={Plus}
@@ -118,14 +122,16 @@ export default function ClassGroupScreen() {
     >
       {group.active ? null : (
         <Text color="inkMuted">
-          Turma arquivada. Para colocar alunos nela de novo, reative a turma em Editar turma.
+          {manageClassGroups
+            ? 'Turma arquivada. Para colocar alunos nela de novo, reative a turma em Editar turma.'
+            : 'Turma arquivada.'}
         </Text>
       )}
       <ClassGroupStudents
         classGroupId={group.id}
         students={students}
         classGroupNames={names}
-        showGuardian={school?.role !== 'coach'}
+        showGuardian={viewGuardians}
         onOpen={(studentId) => router.push({ pathname: '/alunos/[id]', params: { id: studentId } })}
       />
     </Screen>

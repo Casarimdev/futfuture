@@ -11,13 +11,14 @@ import { backTo } from '../../../lib/backTo';
 import { createStudent } from '../../../students/api';
 import { StudentForm } from '../../../students/StudentForm';
 import { useTheme } from '../../../theme';
+import { RequirePermission } from '../../../auth/RequirePermission';
 
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; options: ChoiceOption[] };
 
-export default function NewStudentScreen() {
+function NewStudentScreen() {
   const router = useRouter();
   const { refreshStudentCount } = useStudentCount();
   const theme = useTheme();
@@ -100,4 +101,19 @@ export default function NewStudentScreen() {
   }
 
   return <Screen top={<FrameHeader title="Novo aluno" fallbackHref="/alunos" />}>{content}</Screen>;
+}
+
+/** O coach não chega aqui pelo app; por link direto, vê o aviso no lugar do formulário. */
+export default function NewStudentScreenRoute() {
+  return (
+    <RequirePermission
+      permission="manageStudents"
+      title="Novo aluno"
+      action="cadastrar alunos"
+      fallbackHref={'/alunos'}
+      fallbackLabel="Alunos"
+    >
+      <NewStudentScreen />
+    </RequirePermission>
+  );
 }

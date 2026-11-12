@@ -238,6 +238,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - "Marcar como pago por fora" (dinheiro, Pix direto): vira `paid_manual`, sem taxa.
 - Cancelar cobrança.
 - **Exportar dados:** um botão que baixa planilhas (CSV) com alunos, responsáveis, turmas e cobranças da escola. Os dados são da escola e ela leva quando quiser.
+- **O coach não vê o financeiro (tarefa 24):** a rota do painel usa `RequirePermission` com `viewFinance` (link direto mostra o aviso, sem ler cobranças) e o item Financeiro do menu ganha o `href` mantendo o `requires: 'viewFinance'` de `navItems.ts`; teste com o coach.
 
 **Pronto quando:**
 - Os números do painel batem com a soma das cobranças, provado por teste.
@@ -447,6 +448,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - Domínio próprio: site, API e e-mails (Resend verificado; confirmação de e-mail ligada).
 - Builds do app: Android (teste interno no Google Play) e iPhone (TestFlight), com EAS.
 - Variáveis de produção fora do Git; CI publicando a partir da `main`.
+- **Link do convite da equipe no celular (tarefa 24):** hoje, no app nativo, o link usa o endereço de desenvolvimento do Expo (`Linking.createURL`). Antes de produção, ele precisa usar o domínio definitivo do site (que abre a tela `/convite/{token}` na web ou no app instalado).
 - Monitoramento de erros no app e na API (ex.: Sentry), sem enviar dados pessoais.
 - Página de status simples ou alerta para o Lucas quando a API cair.
 - **Modo demonstração desligado:** o build de produção falha se `EXPO_PUBLIC_DEMO_MODE` estiver ligado (teste); nenhuma rota `/dev` (catálogo de componentes, `/dev/telas`) existe no build de produção (teste); os scripts de `supabase/demo/` nunca rodam em produção.
