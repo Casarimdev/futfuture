@@ -5,7 +5,9 @@ import {
   formatPhoneInput,
   formatStateInput,
   isAlreadyOwnerError,
+  MEMBER_NAME_FIELD_HINTS,
   NETWORK_ERROR_MESSAGE,
+  teamErrorMessage,
   type CreateSchoolInput,
 } from '@futfuture/shared';
 import { useState } from 'react';
@@ -20,6 +22,7 @@ type Errors = Partial<Record<keyof CreateSchoolInput, string>>;
 /** Onboarding, passo 1: a escola com o mínimo. O layout leva ao início quando ela existe. */
 export default function OnboardingScreen() {
   const { checkSchoolNow, setSchoolCreated, signOut } = useAuth();
+  const [ownerFullName, setOwnerFullName] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
@@ -29,7 +32,7 @@ export default function OnboardingScreen() {
   const [loading, setLoading] = useState(false);
 
   async function createSchool() {
-    const parsed = createSchoolSchema.safeParse({ name, phone, city, state });
+    const parsed = createSchoolSchema.safeParse({ ownerFullName, name, phone, city, state });
     if (!parsed.success) {
       setErrors(fieldErrors<keyof CreateSchoolInput>(parsed.error));
       return;
@@ -48,6 +51,7 @@ export default function OnboardingScreen() {
     const { data, error, status } = await supabase.rpc('create_school', {
       p_name: parsed.data.name,
       p_phone: parsed.data.phone,
+      p_full_name: parsed.data.ownerFullName,
       p_city: parsed.data.city,
       p_state: parsed.data.state,
     });
@@ -55,6 +59,11 @@ export default function OnboardingScreen() {
       if (isAlreadyOwnerError(error)) {
         // O banco já tem a escola deste dono: vai para ela.
         await checkSchoolNow().catch(() => setFormError(NETWORK_ERROR_MESSAGE));
+        return;
+      }
+      // O banco confere o nome com as mesmas regras do formulário; se recusar, o erro vai no campo.
+      if (error.hint && error.hint in MEMBER_NAME_FIELD_HINTS) {
+        setErrors({ ownerFullName: teamErrorMessage(error) });
         return;
       }
       setFormError(createSchoolErrorMessage(error, status));
@@ -84,6 +93,16 @@ export default function OnboardingScreen() {
         Vamos criar sua escola
       </Text>
       <Text color="inkMuted">Só o essencial agora. O resto você completa depois.</Text>
+      <TextField
+        label="Seu nome completo"
+        value={ownerFullName}
+        onChangeText={setOwnerFullName}
+        error={errors.ownerFullName}
+        hint="Nome e sobrenome. É como a equipe vai ver você."
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+      />
       <TextField
         label="Nome da escola"
         value={name}
