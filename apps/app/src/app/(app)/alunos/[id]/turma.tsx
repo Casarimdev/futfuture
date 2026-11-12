@@ -16,6 +16,7 @@ import { listClassGroups } from '../../../../classGroups/api';
 import { backTo } from '../../../../lib/backTo';
 import { changeStudentClassGroup, enrollStudent, getStudent } from '../../../../students/api';
 import { useTheme } from '../../../../theme';
+import { RequirePermission } from '../../../../auth/RequirePermission';
 
 type Load =
   | { status: 'loading' }
@@ -26,7 +27,7 @@ type Load =
  * Adicionar o aluno a mais uma turma, ou trocar uma turma dele por outra (`?trocar=<id>`).
  * Mostra só as turmas ativas em que ele ainda não está, em ordem alfabética.
  */
-export default function StudentClassGroupScreen() {
+function StudentClassGroupScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { school } = useAuth();
@@ -158,5 +159,21 @@ export default function StudentClassGroupScreen() {
     >
       {content}
     </Screen>
+  );
+}
+
+/** O coach não chega aqui pelo app; por link direto, vê o aviso no lugar do formulário. */
+export default function StudentClassGroupScreenRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RequirePermission
+      permission="manageStudents"
+      title="Turma do aluno"
+      action="mudar a turma de um aluno"
+      fallbackHref={{ pathname: '/alunos/[id]', params: { id } }}
+      fallbackLabel="o aluno"
+    >
+      <StudentClassGroupScreen />
+    </RequirePermission>
   );
 }

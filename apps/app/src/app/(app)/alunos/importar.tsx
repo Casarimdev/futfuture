@@ -32,6 +32,7 @@ import { PreviewStep } from '../../../students/import/PreviewStep';
 import { ResultStep, type ImportOutcome } from '../../../students/import/ResultStep';
 import { SourceStep } from '../../../students/import/SourceStep';
 import { useTheme } from '../../../theme';
+import { RequirePermission } from '../../../auth/RequirePermission';
 
 type Load =
   | { status: 'loading' }
@@ -57,7 +58,7 @@ function nextFrame(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-export default function ImportStudentsScreen() {
+function ImportStudentsScreen() {
   const router = useRouter();
   const { refreshStudentCount } = useStudentCount();
   const theme = useTheme();
@@ -285,5 +286,20 @@ export default function ImportStudentsScreen() {
 
   return (
     <Screen top={<FrameHeader title="Importar alunos" fallbackHref="/alunos" />}>{content}</Screen>
+  );
+}
+
+/** O coach não chega aqui pelo app; por link direto, vê o aviso no lugar do formulário. */
+export default function ImportStudentsScreenRoute() {
+  return (
+    <RequirePermission
+      permission="manageStudents"
+      title="Importar alunos"
+      action="importar alunos"
+      fallbackHref={'/alunos'}
+      fallbackLabel="Alunos"
+    >
+      <ImportStudentsScreen />
+    </RequirePermission>
   );
 }

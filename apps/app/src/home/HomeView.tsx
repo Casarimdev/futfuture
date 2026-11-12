@@ -5,6 +5,7 @@ import {
   homeSubtitle,
   isNewThisMonth,
   missingStudents,
+  rolePermissions,
   schoolTime,
   schoolToday,
   todaySessions,
@@ -76,9 +77,11 @@ export function HomeView({
   const timezone = school?.timezone ?? DEFAULT_SCHOOL_TIMEZONE;
   const today = schoolToday(timezone, at);
   // O coach não cadastra aluno (o banco recusa); o botão nem aparece para ele.
-  const canAddStudents = school?.role !== 'coach';
+  // Pela escola recebida (o /dev/telas troca o papel), não pelo login.
+  const permissions = rolePermissions(school?.role ?? 'coach');
+  const canAddStudents = permissions.manageStudents;
   // Só owner e admin leem telefones dos responsáveis.
-  const canMessage = school?.role === 'owner' || school?.role === 'admin';
+  const canMessage = permissions.viewGuardians;
 
   const actions = (
     <>
@@ -176,7 +179,8 @@ export function HomeView({
         today={today}
       />,
       // Com financeiro (demonstração ou real), os dois de dinheiro; sem, chamadas e sumidos.
-      ...(finance && school
+      // O coach não vê financeiro, nem o de demonstração (docs/arquitetura.md, papéis).
+      ...(finance && school && permissions.viewFinance
         ? [
             <ReceivedCard key="received" finance={finance} />,
             <OverdueCard

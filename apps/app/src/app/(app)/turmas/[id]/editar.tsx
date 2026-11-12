@@ -15,13 +15,14 @@ import {
 import { ClassGroupForm } from '../../../../classGroups/ClassGroupForm';
 import { backTo } from '../../../../lib/backTo';
 import { useTheme } from '../../../../theme';
+import { RequirePermission } from '../../../../auth/RequirePermission';
 
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; group: ClassGroup };
 
-export default function EditClassGroupScreen() {
+function EditClassGroupScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -165,5 +166,21 @@ export default function EditClassGroupScreen() {
     >
       {content}
     </Screen>
+  );
+}
+
+/** O coach não chega aqui pelo app; por link direto, vê o aviso no lugar do formulário. */
+export default function EditClassGroupScreenRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return (
+    <RequirePermission
+      permission="manageClassGroups"
+      title="Editar turma"
+      action="editar ou arquivar turmas"
+      fallbackHref={{ pathname: '/turmas/[id]', params: { id } }}
+      fallbackLabel="a turma"
+    >
+      <EditClassGroupScreen />
+    </RequirePermission>
   );
 }
