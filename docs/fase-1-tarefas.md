@@ -67,7 +67,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 21 | Link direto e recarregar a página mantêm a tela | 5 | a fazer |
 | 22 | Fundação visual da direção A (tema, moldura web e celular, componentes) | 15 | feita |
 | 23 | Sequência de presença e "sumidos dos treinos" | 15 | feita |
-| 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | em revisão |
+| 24 | ⚠️ Equipe: convidar treinador e administrador | 5 | feita |
 | 25 | Ambiente de produção: publicar app, site e API | 19, 21 | a fazer |
 | 26 | Termos de uso e privacidade no cadastro do dono | 4 | a fazer |
 | 27 | Typecheck local que não depende de arquivo gerado | 1 | feita |
