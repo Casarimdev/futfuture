@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @futfuture/api --filter @futfuture/app dev",
     "test": "pnpm -r test && node --test scripts/",
-    "lint": "node scripts/check-migrations.mjs && eslint . && prettier --check .",
+    "lint": "node scripts/check-migrations.mjs && node scripts/check-service-role.mjs && eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck && tsc -p supabase/tests",
     "build:web": "node scripts/check-landing-contact.mjs && pnpm --filter @futfuture/app exec expo export --platform web",
