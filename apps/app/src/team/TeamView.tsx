@@ -335,11 +335,14 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
               Hoje a equipe vê você só pelo e-mail. Informe seu nome completo e, se quiser, um
               apelido.
             </Text>
-            <Button
-              label="Informar meu nome"
-              variant="secondary"
-              onPress={() => router.push('/meus-dados')}
-            />
+            {/* Na web larga, o botão no tamanho do texto (no celular, a largura toda). */}
+            <View style={wide && styles.start}>
+              <Button
+                label="Informar meu nome"
+                variant="secondary"
+                onPress={() => router.push('/meus-dados')}
+              />
+            </View>
           </Card>
         ) : null}
         <Card hoverable={false} testID="team-members">
@@ -627,6 +630,7 @@ const styles = StyleSheet.create({
   wrap: { flexWrap: 'wrap' },
   fill: { flexGrow: 1, flexShrink: 1 },
   actions: { alignItems: 'stretch' },
+  start: { flexDirection: 'row' },
   // E-mail sem espaço não pode empurrar a linha para fora da tela.
   email: { flexShrink: 1 },
 });

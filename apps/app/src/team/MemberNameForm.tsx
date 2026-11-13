@@ -92,6 +92,8 @@ export function MemberNameFields({ form, self, onSubmitEditing }: MemberNameFiel
         error={form.errors.fullName}
         hint="Nome e sobrenome."
         autoCapitalize="words"
+        autoCorrect={false}
+        spellCheck={false}
         autoComplete={self ? 'name' : 'off'}
         textContentType={self ? 'name' : 'none'}
       />
@@ -106,6 +108,8 @@ export function MemberNameFields({ form, self, onSubmitEditing }: MemberNameFiel
             : 'Como a pessoa aparece para a equipe. Ex.: Prof. Léo'
         }
         autoCapitalize="words"
+        autoCorrect={false}
+        spellCheck={false}
         autoComplete="off"
         textContentType={self ? 'nickname' : 'none'}
         onSubmitEditing={onSubmitEditing}

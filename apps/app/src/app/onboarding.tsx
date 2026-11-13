@@ -100,6 +100,8 @@ export default function OnboardingScreen() {
         error={errors.ownerFullName}
         hint="Nome e sobrenome. É como a equipe vai ver você."
         autoCapitalize="words"
+        autoCorrect={false}
+        spellCheck={false}
         autoComplete="name"
         textContentType="name"
       />
