@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { Button, FrameHeader, Screen } from '../../../components';
 import { useAuth } from '../../../auth/AuthProvider';
+import { usePermissions } from '../../../auth/usePermissions';
 import { FormMessage } from '../../../auth/FormMessage';
 import { useStudentCount } from '../../../frame/StudentCountProvider';
 import { listClassGroups } from '../../../classGroups/api';
@@ -63,6 +64,7 @@ function ImportStudentsScreen() {
   const { refreshStudentCount } = useStudentCount();
   const theme = useTheme();
   const { school } = useAuth();
+  const { viewFinance } = usePermissions();
   const schoolId = school?.id;
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -242,6 +244,9 @@ function ImportStudentsScreen() {
         message={step.message}
         onPickFile={() => void handlePickFile()}
         onPaste={handlePaste}
+        onImportTuition={
+          viewFinance ? () => router.push('/alunos/importar-mensalidades') : undefined
+        }
       />
     );
   } else if (step.name === 'mapping') {

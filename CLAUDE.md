@@ -25,7 +25,11 @@ Este sistema lida com **dinheiro de terceiros** e **dados de crianças**.
 
 - **Segredos nunca no código nem no Git.** Chaves de API, senhas e tokens só em `.env` (que está no `.gitignore`). Sempre atualize o `.env.example` com o nome da variável, nunca com o valor.
 - **Isolamento por escola é regra do banco**, via Row Level Security (RLS) do Postgres. Toda tabela com dados de escola tem `school_id` e política RLS. Toda tabela nova vem com teste que tenta ler e escrever dados de outra escola e **precisa falhar**.
-- **Requisições de usuário usam o token do usuário**, nunca a service role. A service role só pode ser usada em webhooks de pagamento e jobs agendados, em código isolado em `apps/api/src/system/`.
+- **Requisições de usuário usam o token do usuário**, nunca a service role. A service role (`SUPABASE_SECRET_KEY`, `createAdminClient`, o cliente `admin`) só é permitida em dois lugares:
+  - `apps/api/src/system/`, para webhooks de pagamento e jobs agendados;
+  - `supabase/tests/`, só para os testes de RLS (`pnpm db:test`, fora do CI).
+
+  O `pnpm lint` falha se ela aparecer em qualquer outro lugar (`scripts/check-service-role.mjs`; as exceções, testes que provam que a chave não vaza, ficam listadas no script com o motivo).
 - **Pagamentos só em sandbox** até ordem explícita do usuário. Nenhum código de pagamento é mergeado sem revisão linha a linha do usuário.
 - **Dinheiro sempre em centavos, inteiro** (`amount_cents`). Nunca float.
 - **Nada de dado real em desenvolvimento.** Seeds e testes usam nomes fictícios.
@@ -109,6 +113,7 @@ pnpm db:migrate       # aplica supabase/migrations no projeto de dev linkado (su
 pnpm supabase db push --remote --include-seed   # carrega o supabase/seed.sql (dados fictícios) no projeto de dev
 pnpm db:test          # testes de RLS em supabase/tests contra o projeto de dev (lê o .env; fora do CI)
 pnpm supabase ...     # Supabase CLI do projeto (ex.: pnpm supabase link --project-ref <id>)
+pnpm --filter @futfuture/api job generate-monthly-invoices --school <id>   # roda um job à mão (ou mark-overdue; --all para todas as escolas). Usa a service role do .env; ver apps/api/src/system/README.md
 pnpm --filter @futfuture/app theme:generate   # regenera apps/app/src/theme/tokens.ts depois de mudar o design/tokens.json
 # Dados de demonstração (só dev): supabase/demo/demo-seed.sql e demo-clear.sql, rodados à mão no SQL Editor; ver supabase/demo/README.md
 ```

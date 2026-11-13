@@ -53,7 +53,8 @@ export function importRowWarningMessage(code: ImportRowWarning): string {
 
 /** Avisos da planilha inteira, mostrados no topo da prévia. */
 export const IMPORT_NOTICES = {
-  tuitionIgnored: 'Os valores de mensalidade ficam para quando você configurar a cobrança.',
+  tuitionIgnored:
+    'Os valores de mensalidade não entram aqui. Depois de importar os alunos, use Importar mensalidades com a mesma planilha.',
   documentIgnored: 'A coluna de CPF ou documento foi ignorada: não precisamos dela agora.',
   templateExamples: 'As linhas de exemplo do modelo foram ignoradas.',
 } as const;

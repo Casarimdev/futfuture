@@ -82,8 +82,8 @@ Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at tim
 
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
-| `tuition_plans` | `student_id`, `amount_cents`, `due_day` (1 a 28), `discount_percent` (0 a 100), `discount_reason` (`sibling`, `scholarship`, `other`), `start_month` (date, dia 1), `active` | Um plano ativo por aluno. `due_day` limitado a 28 para evitar o problema de fevereiro |
-| `invoices` | `student_id`, `guardian_id`, `reference_month` (date, dia 1), `amount_cents`, `due_date`, `status`, `method`, `provider`, `provider_charge_id`, `paid_at`, `paid_amount_cents` | Única por (`student_id`, `reference_month`) para mensalidades. Ver estados abaixo |
+| `tuition_plans` | `student_id`, `start_month` (date, dia 1), `amount_cents` (R$ 1,00 a R$ 10.000,00), `due_day` (1 a 31), `discount_percent` (0 a 100), `discount_reason` (`sibling`, `scholarship`, `other`; obrigatório só com desconto), `created_by` | **Versões**: uma linha por aluno e mês de início, única por (`student_id`, `start_month`). Vale no mês M a versão de maior `start_month <= M`; não há coluna `active`. Em mês mais curto que o `due_day`, vence no último dia (31 vira 30, ou 28/29 em fevereiro). Versão que já gerou cobrança não muda nem se apaga |
+| `invoices` | `student_id`, `guardian_id`, `tuition_plan_id`, `reference_month` (date, dia 1), `amount_cents` (já com desconto), `due_date` (dentro do mês de referência), `status`, `method`, `provider`, `provider_charge_id`, `paid_at`, `paid_amount_cents` | Única por (`student_id`, `reference_month`): é a trava da geração, qualquer que seja o caminho. Na tarefa 9 nascem sem provedor (`provider`, `method` nulos). Não se apaga. Ver estados abaixo |
 | `recurring_authorizations` | `guardian_id`, `provider`, `provider_authorization_id`, `status` (`pending`/`active`/`cancelled`/`rejected`), `max_amount_cents` | Uma autorização de Pix Automático por responsável e escola |
 | `payment_events` | `provider`, `provider_event_id` (único), `type`, `payload jsonb`, `processed_at` | Log de webhooks. A unicidade de `provider_event_id` garante idempotência |
 
@@ -100,6 +100,13 @@ pending ──(pagamento confirmado)──▶ paid
 ```
 
 `method`: `pix_automatic`, `pix`, `manual`. Valores sempre em centavos.
+
+**Mensalidades (tarefa 9):** as regras são puras, em `packages/shared/src/tuition.ts`: `dueDateFor` (dia 1 a 31 ajustado ao mês curto), `invoiceDueDate` (a cobrança que nasce depois do vencimento do mês, de aluno que entrou no meio do mês, vence no próprio dia: nunca nasce atrasada), `discountedAmountCents` (`floor((valor × (100 − %) + 50) / 100)`, centavo meio para cima, só inteiros), `planForMonth`, `tuitionStartRule` e `planMonthlyInvoices` (uma cobrança por aluno ativo, com responsável e com versão que vale no mês, sem cobrança do mês ainda; bolsa integral, 100%, fica de fora). O aluno que entra no meio do mês paga o valor cheio; valor proporcional fica para a fase 2.
+
+- **Mudança de valor:** se a versão que vale neste mês já foi cobrada (começou antes deste mês ou já tem a cobrança deste mês), a mudança vira versão nova no mês seguinte, sem escolha. Se não, o dono escolhe "este mês" ou "o próximo", e as versões que ainda não valeram dão lugar à escolhida. A mesma regra está em `tuitionStartRule` (app) e em `apply_tuition_plan` (banco).
+- **Quem lê e escreve:** só owner e admin leem `tuition_plans` e `invoices` (RLS); o coach nem consulta. Ninguém escreve direto: mensalidade só pelas funções `security definer` `set_tuition_plan` (um aluno), `set_class_group_tuition` (alunos ativos com matrícula aberta na turma, cada um mantém o desconto que já tinha, tudo ou nada) e `import_tuition_plans` (valores da planilha, parser da tarefa 8, casando pelo nome com `normalize_person_name` e pelo telefone do responsável; mantém dia e desconto de quem já tem mensalidade; cada linha num ponto de salvamento próprio; registro em `imports` com `kind = 'tuition'`). As três passam por `tuition_student_for_edit` (quem não é da escola recebe "não encontrado"; o coach, 42501) e `apply_tuition_plan`. A API chama as três com o token do usuário: `PUT /students/:id/tuition-plan`, `PUT /class-groups/:id/tuition-plan` e `POST /imports/tuition` (telefone normalizado para E.164 antes). Cobrança só pela service role, nos jobs.
+- **Gatilhos:** `invoices_check_insert` confere a cobrança nova (aluno ativo, responsável atual do aluno, a versão do mês do próprio aluno, valor igual à fórmula do desconto, nasce `pending`); trava o aluno com `for share`, então uma inativação ou mudança de mensalidade em andamento termina antes. `invoices_guard_update`: depois de criada, aluno, responsável, versão, mês, valor e vencimento não mudam; o status só anda pelo desenho acima; paga ou cancelada não muda mais. `tuition_plans_guard_update`: versão já cobrada não muda, e nenhuma muda de aluno. A fórmula do desconto está nos dois lados (gatilho e `shared`) e os dois são testados com os mesmos casos (`packages/shared/test/fixtures/discountCases.ts`). Erros com `hint` fixo (`student_inactive`, `invoice_guardian_mismatch`, `invoice_plan_mismatch`, `invoice_invalid`, `invoice_closed`, `invoice_immutable`, `invoice_status_transition`, `tuition_plan_billed`, `tuition_plan_immutable`).
+- **Telas:** cartão "Mensalidade" na ficha do aluno (valor com desconto, vencimento e a versão do mês que vem, só owner e admin), mensalidade do aluno, mensalidade da turma (com confirmação) e importar mensalidades. Código em `apps/app/src/tuition/`.
 
 ### Presença e comunicação
 
@@ -121,7 +128,7 @@ pending ──(pagamento confirmado)──▶ paid
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
 | `consents` | `guardian_id`, `terms_version`, `accepted_at`, `channel` (`link`/`app`), `ip_hash` | Consentimento do responsável para tratar os dados do filho |
-| `imports` | `kind` (`students`), `source` (`csv`/`xlsx`/`paste`), `rows_total`, `rows_ok`, `rows_skipped` (já cadastrados), `rows_error`, `errors jsonb`, `created_by` | Registro de cada importação. Não guarda o arquivo original. `errors` é só `[{line, code}]`: um check (`is_import_errors`) recusa qualquer outra chave, então nome, telefone ou CPF não entram. Só owner e admin leem; ninguém altera nem apaga |
+| `imports` | `kind` (`students` ou `tuition`, tarefa 9), `source` (`csv`/`xlsx`/`paste`), `rows_total`, `rows_ok`, `rows_skipped` (já cadastrados), `rows_error`, `errors jsonb`, `created_by` | Registro de cada importação. Não guarda o arquivo original. `errors` é só `[{line, code}]`: um check (`is_import_errors`) recusa qualquer outra chave, então nome, telefone ou CPF não entram. Só owner e admin leem; ninguém altera nem apaga |
 
 ## Isolamento por escola (RLS)
 
@@ -196,13 +203,15 @@ interface PaymentProvider {
 
 | Job | Quando | O que faz |
 | --- | --- | --- |
-| `generate-monthly-invoices` | Diário, 03:00 (America/Sao_Paulo) | Cria as cobranças do mês para planos ativos que ainda não têm cobrança. Idempotente pela unicidade (`student_id`, `reference_month`) |
+| `generate-monthly-invoices` | Diário, 03:00 (America/Sao_Paulo) | Cria as cobranças do mês (no fuso de cada escola, `schools.timezone`) com `planMonthlyInvoices`. Insere em lotes de 500 com `ON CONFLICT DO NOTHING` na unicidade (`student_id`, `reference_month`); lote recusado é repetido aluno por aluno, e o recusado vai para o log com `student_id` e o código. Idempotente: a segunda rodada não cria nada |
 | `charge-recurring` | Diário | Para responsáveis com Pix Automático ativo, agenda o débito no provedor com a antecedência que ele exigir |
-| `mark-overdue` | Diário, 00:30 | `pending` com vencimento passado vira `overdue` |
+| `mark-overdue` | Diário, 00:30 | `pending` com vencimento antes de hoje (no fuso da escola) vira `overdue`; no dia do vencimento ainda não |
 | `send-reminders` | Diário, 09:00 | Lembretes 3 dias antes, no dia e 1, 7 e 15 dias depois |
 | `generate-sessions` | Não usado na Fase 1 | O treino nasce quando a chamada é aberta, salva ou cancelada (tarefa 15). Volta a ser útil se um lembrete de "chamada não feita" precisar dos treinos antes de acontecerem |
 
 Na Fase 1, os jobs podem rodar com um agendador simples na API (ex.: `node-cron`) ou com Supabase Scheduled Functions. Todo job é idempotente e registra o que fez.
+
+**Implementados na tarefa 9:** `generate-monthly-invoices` e `mark-overdue`, em `apps/api/src/system/jobs/` (a service role só ali, por `createAdminClient`; ver `apps/api/src/system/README.md`). Rodam por escola, e uma escola com erro não impede as outras. O log é uma linha JSON por registro, só com ids, datas, códigos e contagens. Por enquanto rodam à mão: `pnpm --filter @futfuture/api job <nome> --school <id>` (uma ou mais escolas) ou `--all` (todas; sem `--school` é obrigatório dizer `--all`). O agendamento fica para a tarefa 25.
 
 ## Notificações
 

@@ -127,6 +127,60 @@ export interface EnrollmentRow {
   end_date: string | null;
 }
 
+/** Versão de mensalidade (tuition_plans), como o banco devolve. */
+export interface TuitionPlanRow {
+  id: string;
+  school_id: string;
+  student_id: string;
+  start_month: string;
+  amount_cents: number;
+  due_day: number;
+  discount_percent: number;
+  discount_reason: 'sibling' | 'scholarship' | 'other' | null;
+}
+
+/** Cobrança (invoices): só o que as telas leem nesta fase. */
+export interface InvoiceRow {
+  id: string;
+  school_id: string;
+  student_id: string;
+  reference_month: string;
+}
+
+let tuitionPlans: TuitionPlanRow[] = [];
+let invoices: InvoiceRow[] = [];
+
+/** Mensalidades da escola. Como no RLS, só o dono e o admin leem; o coach recebe lista vazia. */
+export function mockSetTuitionPlans(rows: Partial<TuitionPlanRow>[]) {
+  tuitionPlans = rows.map((row, index) => ({
+    id: `plano-${index + 1}`,
+    school_id: 'escola-a',
+    student_id: 'aluno-1',
+    start_month: '2026-11-01',
+    amount_cents: 15000,
+    due_day: 10,
+    discount_percent: 0,
+    discount_reason: null,
+    ...row,
+  }));
+}
+
+export function mockSetInvoices(rows: Partial<InvoiceRow>[]) {
+  invoices = rows.map((row, index) => ({
+    id: `cobranca-${index + 1}`,
+    school_id: 'escola-a',
+    student_id: 'aluno-1',
+    reference_month: '2026-11-01',
+    ...row,
+  }));
+}
+
+/** O papel do usuário na escola (para imitar o RLS das tabelas de dinheiro). */
+function seesFinance(): boolean {
+  const role = memberRows[0]?.role ?? 'owner';
+  return role === 'owner' || role === 'admin';
+}
+
 let guardians: GuardianRow[] = [];
 let students: StudentRow[] = [];
 let enrollments: EnrollmentRow[] = [];
@@ -393,6 +447,8 @@ export function mockReset() {
   guardiansHidden = false;
   studentsFail = false;
   historyFails = false;
+  tuitionPlans = [];
+  invoices = [];
   selects = [];
   nextStudentId = 1;
   for (const fn of Object.values(supabase.auth)) {
@@ -430,6 +486,12 @@ function studentWithEmbeds(student: StudentRow) {
               .filter((row) => row.guardian_id === guardian.id)
               .map(({ id, name }) => ({ id, name })),
           },
+    // Embed das mensalidades (importação dos valores): vazio para quem não vê o financeiro.
+    plans: seesFinance()
+      ? tuitionPlans
+          .filter((row) => row.student_id === student.id)
+          .map(({ start_month, amount_cents }) => ({ start_month, amount_cents }))
+      : [],
     // O app filtra enrollments.end_date = null: só as abertas vêm.
     enrollments: enrollments
       .filter((row) => row.student_id === student.id && row.end_date === null)
@@ -531,6 +593,26 @@ function query(table: string) {
       const result = runStudentTables(table, op, payload, filters, head);
       if (mode === 'many' || !Array.isArray(result.data)) return Promise.resolve(result);
       return Promise.resolve({ ...result, data: result.data[0] ?? null });
+    }
+    if (table === 'tuition_plans' || table === 'invoices') {
+      const source: object[] = table === 'tuition_plans' ? tuitionPlans : invoices;
+      const rows = seesFinance()
+        ? source
+            .filter((row) =>
+              filters.every(
+                ([column, value]) => (row as Record<string, unknown>)[column] === value,
+              ),
+            )
+            .sort((a, b) =>
+              String((a as TuitionPlanRow).start_month ?? '').localeCompare(
+                String((b as TuitionPlanRow).start_month ?? ''),
+              ),
+            )
+        : [];
+      if (head)
+        return Promise.resolve({ data: null, count: rows.length, error: null, status: 200 });
+      const data = mode === 'many' ? rows : (rows[0] ?? null);
+      return Promise.resolve({ data, error: null, status: 200 });
     }
     if (table === 'school_invites') {
       return Promise.resolve(teamMock.selectInvites(filters, ranges) as QueryResult);

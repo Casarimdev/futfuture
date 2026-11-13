@@ -58,6 +58,8 @@ describe('suggestMapping', () => {
       guardianPhone: 2,
       classGroup: 3,
       birthDate: 4,
+      // No modo de alunos a mensalidade fica de fora.
+      tuition: null,
     });
     expect(suggestion.columns[5]).toMatchObject({ field: null, ignored: 'tuition' });
   });

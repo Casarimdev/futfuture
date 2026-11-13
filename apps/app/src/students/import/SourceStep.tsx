@@ -11,10 +11,18 @@ interface SourceStepProps {
   message: string | null;
   onPickFile: () => void;
   onPaste: (text: string) => void;
+  /** Para quem vê o financeiro: atalho para importar só os valores de mensalidade. */
+  onImportTuition?: () => void;
 }
 
 /** Primeiro passo: escolher a planilha, colar a lista ou baixar o modelo. */
-export function SourceStep({ reading, message, onPickFile, onPaste }: SourceStepProps) {
+export function SourceStep({
+  reading,
+  message,
+  onPickFile,
+  onPaste,
+  onImportTuition,
+}: SourceStepProps) {
   const theme = useTheme();
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState('');
@@ -91,6 +99,18 @@ export function SourceStep({ reading, message, onPickFile, onPaste }: SourceStep
           }}
         />
       </View>
+
+      {onImportTuition ? (
+        <View style={{ gap: theme.space[3] }}>
+          <Text variant="heading" accessibilityRole="header">
+            Valores de mensalidade
+          </Text>
+          <Text color="inkMuted">
+            Os alunos já estão cadastrados? Suba a planilha com o valor de cada um.
+          </Text>
+          <Button label="Importar mensalidades" variant="secondary" onPress={onImportTuition} />
+        </View>
+      ) : null}
     </>
   );
 }

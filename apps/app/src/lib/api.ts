@@ -9,7 +9,20 @@ export type ApiResult<T> =
  * POST na API com o token do usuário logado. O corpo de erro da API traz só um código
  * (`{ error: 'forbidden' }`); quem chama traduz o código numa frase.
  */
-export async function postApi<T>(path: string, body: unknown): Promise<ApiResult<T>> {
+export function postApi<T>(path: string, body: unknown): Promise<ApiResult<T>> {
+  return sendApi<T>('POST', path, body);
+}
+
+/** PUT na API (gravar a configuração de algo, ex.: a mensalidade), como o `postApi`. */
+export function putApi<T>(path: string, body: unknown): Promise<ApiResult<T>> {
+  return sendApi<T>('PUT', path, body);
+}
+
+async function sendApi<T>(
+  method: 'POST' | 'PUT',
+  path: string,
+  body: unknown,
+): Promise<ApiResult<T>> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) return { data: null, error: { status: 401, code: 'unauthorized' } };
@@ -17,7 +30,7 @@ export async function postApi<T>(path: string, body: unknown): Promise<ApiResult
   let response: Response;
   try {
     response = await fetch(`${readApiUrl()}${path}`, {
-      method: 'POST',
+      method,
       headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
     });

@@ -548,3 +548,186 @@ export async function adminGetAttendance(sessionId: string): Promise<AttendanceR
   if (error) throw error;
   return data as AttendanceRow[];
 }
+
+// ---------------------------------------------------------------------------
+// Mensalidades e cobranças (tarefa 9)
+// ---------------------------------------------------------------------------
+
+export type DiscountReason = 'sibling' | 'scholarship' | 'other';
+
+export interface TuitionPlan {
+  id: string;
+  school_id: string;
+  student_id: string;
+  start_month: string;
+  amount_cents: number;
+  due_day: number;
+  discount_percent: number;
+  discount_reason: DiscountReason | null;
+}
+
+export type InvoiceStatus = 'pending' | 'overdue' | 'paid' | 'paid_manual' | 'cancelled';
+
+export interface Invoice {
+  id: string;
+  school_id: string;
+  student_id: string;
+  guardian_id: string;
+  tuition_plan_id: string;
+  reference_month: string;
+  amount_cents: number;
+  due_date: string;
+  status: InvoiceStatus;
+  paid_at: string | null;
+  paid_amount_cents: number | null;
+}
+
+/** Código do Postgres para violação de unicidade. */
+export const UNIQUE_VIOLATION = '23505';
+
+/** Código do Postgres para coluna obrigatória nula. */
+export const NOT_NULL_VIOLATION = '23502';
+
+/** Primeiro dia do mês de `YYYY-MM-DD`. */
+export function monthOf(date: string): string {
+  return `${date.slice(0, 7)}-01`;
+}
+
+/** `YYYY-MM-01` mais `months` meses (negativo volta). */
+export function addMonths(month: string, months: number): string {
+  const [year, m] = month.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(year, m - 1 + months, 1)).toISOString().slice(0, 10);
+}
+
+/** Mês de hoje no fuso das escolas de teste. */
+export function currentMonth(): string {
+  return monthOf(todayInSaoPaulo());
+}
+
+export interface SetTuitionArgs {
+  amountCents: number;
+  dueDay: number;
+  discountPercent?: number;
+  discountReason?: DiscountReason | null;
+  startMonth?: string | null;
+}
+
+export function callSetTuitionPlan(user: TestUser, studentId: string, args: SetTuitionArgs) {
+  return user.client.rpc('set_tuition_plan', {
+    p_student_id: studentId,
+    p_amount_cents: args.amountCents,
+    p_due_day: args.dueDay,
+    p_discount_percent: args.discountPercent ?? 0,
+    p_discount_reason: args.discountReason ?? null,
+    p_start_month: args.startMonth ?? null,
+  });
+}
+
+export async function setTuitionPlan(
+  user: TestUser,
+  studentId: string,
+  args: SetTuitionArgs,
+): Promise<TuitionPlan> {
+  const { data, error } = await callSetTuitionPlan(user, studentId, args);
+  if (error) throw error;
+  return data as TuitionPlan;
+}
+
+/** Versão de mensalidade gravada direto pela service role (ex.: começando no mês passado). */
+export async function adminInsertPlan(
+  student: Student,
+  overrides: Partial<TuitionPlan> & { start_month: string },
+): Promise<TuitionPlan> {
+  const { data, error } = await admin
+    .from('tuition_plans')
+    .insert({
+      school_id: student.school_id,
+      student_id: student.id,
+      amount_cents: 15000,
+      due_day: 10,
+      ...overrides,
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data as TuitionPlan;
+}
+
+/** Versões de um aluno sem RLS, por mês de início. */
+export async function adminGetPlans(studentId: string): Promise<TuitionPlan[]> {
+  const { data, error } = await admin
+    .from('tuition_plans')
+    .select('*')
+    .eq('student_id', studentId)
+    .order('start_month');
+  if (error) throw error;
+  return data as TuitionPlan[];
+}
+
+/** Linha de cobrança válida para a versão `plan` no mês dela; `overrides` troca o resto. */
+export function invoiceRow(
+  student: Student,
+  plan: TuitionPlan,
+  overrides: Record<string, unknown> = {},
+) {
+  const month = (overrides.reference_month as string | undefined) ?? plan.start_month;
+  return {
+    school_id: student.school_id,
+    student_id: student.id,
+    guardian_id: student.guardian_id,
+    tuition_plan_id: plan.id,
+    reference_month: month,
+    amount_cents: Math.floor((plan.amount_cents * (100 - plan.discount_percent) + 50) / 100),
+    due_date: `${month.slice(0, 8)}${String(Math.min(plan.due_day, 28)).padStart(2, '0')}`,
+    ...overrides,
+  };
+}
+
+export function adminCallInsertInvoice(row: Record<string, unknown>) {
+  return admin.from('invoices').insert(row).select('*').single();
+}
+
+export async function adminInsertInvoice(row: Record<string, unknown>): Promise<Invoice> {
+  const { data, error } = await adminCallInsertInvoice(row);
+  if (error) throw error;
+  return data as Invoice;
+}
+
+/** Cobranças de um aluno sem RLS. */
+export async function adminGetInvoices(studentId: string): Promise<Invoice[]> {
+  const { data, error } = await admin
+    .from('invoices')
+    .select('*')
+    .eq('student_id', studentId)
+    .order('reference_month');
+  if (error) throw error;
+  return data as Invoice[];
+}
+
+export interface TuitionImportRow {
+  line: number;
+  name: string;
+  guardian_phone: string;
+  amount_cents: number;
+}
+
+export function callImportTuition(
+  user: TestUser,
+  schoolId: string,
+  rows: TuitionImportRow[],
+  options: {
+    source?: string;
+    rejected?: { line: number; code: string }[];
+    dueDay?: number | null;
+    startMonth?: string | null;
+  } = {},
+) {
+  return user.client.rpc('import_tuition_plans', {
+    p_school_id: schoolId,
+    p_source: options.source ?? 'xlsx',
+    p_rows: rows,
+    p_rejected: options.rejected ?? [],
+    p_due_day: options.dueDay ?? null,
+    p_start_month: options.startMonth ?? null,
+  });
+}
