@@ -86,7 +86,7 @@ Nas primeiras 4 a 6 semanas, conversar com 25 a 30 donos de escolinha da região
 | Fase | Conteúdo | Portão para a próxima |
 | --- | --- | --- |
 | 1 · Essencial | Escola, turmas, alunos com importação, chamada com sequência de presença e sumidos, equipe (treinadores), Pix Automático e Pix comum, avisos por WhatsApp, painel financeiro com exportação, comunicados, tela do pai sem instalar nada e com a cor da escola, app publicado nas lojas | 3 escolinhas piloto recebendo pelo sistema por 2 meses seguidos |
-| 2 · Rotina completa | Cobrança avulsa, matrícula por link, aulas experimentais, contratos, convocações, carteirinhas, site da escola, metas e ranking da sequência, "já mandei mensagem" nos sumidos, ficha do aluno com foto, missões da semana do dono, gestão e aluguel de quadras (se validado; ver abaixo) | 20 escolinhas pagando, maioria das mensalidades no Pix Automático |
+| 2 · Rotina completa | Cobrança avulsa, valor proporcional da mensalidade para quem entra no meio do mês (na Fase 1 paga o mês cheio, com vencimento no dia da entrada), matrícula por link, aulas experimentais, contratos, convocações, carteirinhas, site da escola, metas e ranking da sequência, "já mandei mensagem" nos sumidos, ficha do aluno com foto, missões da semana do dono, gestão e aluguel de quadras (se validado; ver abaixo) | 20 escolinhas pagando, maioria das mensalidades no Pix Automático |
 | 3 · Rede | Campeonatos com importação e validação de idade, parcerias, eventos, loja, mapa, várias unidades | Organizadores de campeonato parceiros |
 | 4 · Inteligência e outros esportes | Ações prontas com IA, IA do treinador, planos por frequência (vôlei, beach tennis, natação) | |
 
