@@ -62,6 +62,9 @@ export interface TeamMember {
   member_id: string;
   role: SchoolRole;
   email: string;
+  /** Nulos: membro antigo, que aparece pelo e-mail até preencher. */
+  full_name: string | null;
+  nickname: string | null;
   created_at: string;
   is_me: boolean;
 }

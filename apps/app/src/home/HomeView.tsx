@@ -330,7 +330,10 @@ export function HomeView({
           </View>
         </View>
       ) : null}
-      {/* Na web larga, sair fica no cartão da escola, no rodapé do menu. */}
+      {/* Na web larga, "Meus dados" e sair ficam no cartão da escola, no rodapé do menu. */}
+      {wide ? null : (
+        <Button label="Meus dados" variant="secondary" onPress={() => router.push('/meus-dados')} />
+      )}
       {wide ? null : <Button label="Sair" variant="secondary" onPress={onSignOut} />}
       {/* Só para quem desenvolve: na demonstração aos donos, fica de fora (o endereço continua). */}
       {__DEV__ && !isDemoMode() ? (

@@ -144,7 +144,12 @@ describe('Equipe: lista', () => {
   it('a linha do dono não tem trocar nem remover; as outras têm', async () => {
     await openTeamReady();
     const [owner, admin, coach] = memberRows();
-    expect(within(owner!).queryAllByRole('button')).toHaveLength(0);
+    // Na linha do dono, só editar o próprio nome.
+    expect(
+      within(owner!)
+        .getAllByRole('button')
+        .map((b) => b.props.accessibilityLabel),
+    ).toEqual(['Editar meu nome']);
     expect(
       within(admin!).getByRole('button', {
         name: 'Mudar a função de carla@escolinha.test para treinador',
@@ -167,6 +172,133 @@ describe('Equipe: lista', () => {
     mockFailTeam(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByTestId('team-members')).toBeOnTheScreen();
+  });
+});
+
+describe('Equipe: nomes', () => {
+  const LEO = {
+    ...COACH_B,
+    full_name: 'Leonardo Souza',
+    nickname: 'Prof. Léo',
+  };
+  const CARLA = { ...ADMIN, full_name: 'Carla Mendes', nickname: null };
+
+  it('apelido (ou nome) em destaque e o e-mail embaixo; sem nome, só o e-mail', async () => {
+    mockSetTeamMembers([LEO, OWNER, COACH_A, CARLA]);
+    await openTeamReady();
+    const [, admin, coachA, coachB] = memberRows();
+    expect(within(admin!).getByText('Carla Mendes')).toBeOnTheScreen();
+    expect(within(admin!).getByText('carla@escolinha.test')).toBeOnTheScreen();
+    expect(within(coachB!).getByText('Prof. Léo')).toBeOnTheScreen();
+    expect(within(coachB!).getByText('bruno@escolinha.test')).toBeOnTheScreen();
+    // Membro antigo, sem nome: o e-mail uma vez só.
+    expect(within(coachA!).getAllByText('Ana@escolinha.test')).toHaveLength(1);
+    expect(
+      within(coachB!).getByRole('button', { name: 'Remover Prof. Léo da equipe' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('dentro do papel, ordena pelo nome mostrado', async () => {
+    mockSetTeamMembers([
+      { ...COACH_A, full_name: 'Zélia Prado', nickname: null },
+      { ...COACH_B, full_name: 'Bruno Lima', nickname: 'Ângelo' },
+      OWNER,
+    ]);
+    await openTeamReady();
+    const titles = memberRows().map((row) => within(row).getAllByText(/./)[0]!.props.children);
+    expect(titles).toEqual(['dono@escolinha.test', 'Ângelo', 'Zélia Prado']);
+  });
+
+  it('dono sem nome: aviso no topo leva a Meus dados', async () => {
+    const app = await openTeamReady();
+    const notice = screen.getByTestId('name-notice');
+    expect(within(notice).getByText('Como você quer aparecer na equipe?')).toBeOnTheScreen();
+    await fireEvent.press(within(notice).getByRole('button', { name: 'Informar meu nome' }));
+    await waitFor(() => expect(app.getPathname()).toBe('/meus-dados'));
+  });
+
+  it('dono com nome: sem o aviso', async () => {
+    mockSetTeamMembers([{ ...OWNER, full_name: 'Dono Fictício', nickname: null }, COACH_A]);
+    await openTeamReady();
+    expect(screen.queryByTestId('name-notice')).toBeNull();
+  });
+
+  it('o dono edita o nome de outra pessoa na janela e a lista mostra o novo', async () => {
+    mockSetTeamMembers([OWNER, COACH_A]);
+    await openTeamReady();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Editar o nome de Ana@escolinha.test' }),
+    );
+    const dialog = await screen.findByTestId('name-dialog');
+    await fireEvent.changeText(within(dialog).getByLabelText('Nome completo'), 'Ana');
+    await fireEvent.press(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(within(dialog).getByText('Digite nome e sobrenome.')).toBeOnTheScreen();
+    expect(rpcCalls('set_member_name')).toHaveLength(0);
+
+    await fireEvent.changeText(within(dialog).getByLabelText('Nome completo'), ' Ana  Beatriz ');
+    await fireEvent.changeText(within(dialog).getByLabelText('Apelido (opcional)'), 'Tia Ana');
+    await fireEvent.press(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    await waitFor(() => expect(screen.queryByTestId('name-dialog')).toBeNull());
+    expect(supabase.rpc).toHaveBeenCalledWith('set_member_name', {
+      p_member_id: COACH_A.member_id,
+      p_full_name: 'Ana Beatriz',
+      p_nickname: 'Tia Ana',
+    });
+    expect(await screen.findByText('Tia Ana')).toBeOnTheScreen();
+    expect(mockGetTeamMembers().find((m) => m.member_id === COACH_A.member_id)).toMatchObject({
+      full_name: 'Ana Beatriz',
+      nickname: 'Tia Ana',
+    });
+  });
+
+  it('a janela abre com o nome atual', async () => {
+    mockSetTeamMembers([OWNER, LEO]);
+    await openTeamReady();
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar o nome de Prof. Léo' }));
+    const dialog = await screen.findByTestId('name-dialog');
+    expect(within(dialog).getByLabelText('Nome completo')).toHaveDisplayValue('Leonardo Souza');
+    expect(within(dialog).getByLabelText('Apelido (opcional)')).toHaveDisplayValue('Prof. Léo');
+  });
+
+  it('o dono preenche o próprio nome e o aviso some', async () => {
+    mockSetTeamMembers([OWNER, COACH_A]);
+    await openTeamReady();
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar meu nome' }));
+    const dialog = await screen.findByTestId('name-dialog');
+    await fireEvent.changeText(within(dialog).getByLabelText('Nome completo'), 'Dono Fictício');
+    await fireEvent.press(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await waitFor(() => expect(screen.queryByTestId('name-notice')).toBeNull());
+    expect(screen.getByText('Dono Fictício')).toBeOnTheScreen();
+  });
+
+  it('erro do banco aparece na janela, sem fechar', async () => {
+    mockSetTeamMembers([OWNER, COACH_A]);
+    await openTeamReady();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Editar o nome de Ana@escolinha.test' }),
+    );
+    const dialog = await screen.findByTestId('name-dialog');
+    await fireEvent.changeText(within(dialog).getByLabelText('Nome completo'), 'Ana Beatriz');
+    supabase.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: '', details: '', hint: 'member_not_found', code: 'P0002' },
+      status: 400,
+    });
+    await fireEvent.press(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(
+      await within(dialog).findByText('Não encontramos essa pessoa na equipe. Atualize a lista.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('name-dialog')).toBeOnTheScreen();
+  });
+
+  it('volta de Meus dados: a lista é lida de novo', async () => {
+    await openTeamReady();
+    const before = rpcCalls('list_school_members').length;
+    await act(async () => router.push('/meus-dados'));
+    await screen.findByTestId('my-data');
+    await act(async () => router.back());
+    await waitFor(() => expect(rpcCalls('list_school_members').length).toBeGreaterThan(before));
   });
 });
 
