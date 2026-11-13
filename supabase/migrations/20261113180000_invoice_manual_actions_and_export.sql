@@ -110,6 +110,8 @@ begin
     and new.reopened_at is distinct from old.reopened_at
     and new.method is null
     and new.closed_by is null
+    and new.paid_at is null
+    and new.paid_amount_cents is null
     and new.status = case
       when new.due_date < public.school_today(new.school_id) then 'overdue'
       else 'pending'
