@@ -32,6 +32,7 @@ async function fill(label: string, value: string) {
 }
 
 async function fillForm() {
+  await fill('Seu nome completo', '  Carla   Mendes ');
   await fill('Nome da escola', ' Escolinha Bola de Ouro ');
   await fill('Telefone ou WhatsApp', '(12) 99123-4567');
   await fill('Cidade (opcional)', 'Taubaté');
@@ -49,6 +50,7 @@ describe('Criar a escola', () => {
 
     await submit();
 
+    expect(screen.getByText('Digite o nome completo.')).toBeOnTheScreen();
     expect(screen.getByText('Digite o nome da escola.')).toBeOnTheScreen();
     expect(screen.getByText(PHONE_INVALID_MESSAGE)).toBeOnTheScreen();
     expect(supabase.rpc).not.toHaveBeenCalled();
@@ -78,6 +80,7 @@ describe('Criar a escola', () => {
     expect(supabase.rpc).toHaveBeenCalledWith('create_school', {
       p_name: 'Escolinha Bola de Ouro',
       p_phone: '+5512991234567',
+      p_full_name: 'Carla Mendes',
       p_city: 'Taubaté',
       p_state: 'SP',
     });
@@ -89,6 +92,7 @@ describe('Criar a escola', () => {
   it('cidade e estado em branco vão como null', async () => {
     supabase.rpc.mockResolvedValueOnce({ data: created, error: null, status: 200 });
     await openOnboarding();
+    await fill('Seu nome completo', 'Carla Mendes');
     await fill('Nome da escola', 'Escolinha Bola de Ouro');
     await fill('Telefone ou WhatsApp', '12991234567');
 
@@ -174,5 +178,31 @@ describe('Criar a escola', () => {
 
     expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeOnTheScreen();
     expect(screen.getByLabelText('Nome da escola')).toBeOnTheScreen();
+  });
+
+  it('o nome do dono precisa de nome e sobrenome, sem chamar o servidor', async () => {
+    await openOnboarding();
+    await fillForm();
+    await fill('Seu nome completo', ' Carla ');
+
+    await submit();
+
+    expect(screen.getByText('Digite nome e sobrenome.')).toBeOnTheScreen();
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('se o banco recusa o nome, o erro aparece no campo do nome', async () => {
+    supabase.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: '', details: '', hint: 'member_full_name_too_long', code: '22023' },
+      status: 400,
+    });
+    await openOnboarding();
+    await fillForm();
+
+    await submit();
+
+    expect(await screen.findByText('O nome pode ter até 120 letras.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Seu nome completo')).toBeOnTheScreen();
   });
 });

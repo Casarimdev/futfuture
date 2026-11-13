@@ -28,7 +28,8 @@ import { now } from '../../lib/clock';
 import { SearchContext } from '../../search/searchContext';
 import type { ActiveStudent, StudentContact, StudentListItem } from '../../students/api';
 import { StudentsList } from '../../students/StudentsList';
-import type { PendingInvite } from '../../team/api';
+import type { PendingInvite, SelfMember } from '../../team/api';
+import { MyDataView, type MyDataApi } from '../../team/MyDataView';
 import { TeamView, type TeamApi } from '../../team/TeamView';
 import { useTheme } from '../../theme';
 import SearchScreen from '../(app)/busca';
@@ -196,7 +197,8 @@ const SCREENS = {
   alunos: 'Alunos',
   turma: 'Tela da turma',
   busca: 'Busca (celular: tela cheia; computador: digite no topo)',
-  equipe: 'Equipe (toque em Convidar pessoa para ver o link)',
+  equipe: 'Equipe (dono sem nome: aviso no topo; Editar nome abre a janela)',
+  meusDados: 'Meus dados (nome e apelido de quem está usando)',
   editarTurma: 'Editar turma (horário 18:10 a 19:30: mude o início e veja o fim)',
   inicioTreinador: 'Início do treinador (grade sem "Nova turma")',
   semanaEstados: 'Treinos da semana: carregando, erro e vazio (dono e treinador)',
@@ -212,6 +214,9 @@ function devTeamApi(): TeamApi {
       member_id: 'm1',
       role: 'owner' as const,
       email: 'dono.exemplo@escolinha.test',
+      // Sem nome: o aviso "Como você quer aparecer na equipe?" aparece no topo.
+      full_name: null,
+      nickname: null,
       created_at: '2026-10-01T12:00:00Z',
       is_me: true,
     },
@@ -219,6 +224,8 @@ function devTeamApi(): TeamApi {
       member_id: 'm2',
       role: 'admin' as const,
       email: 'secretaria@escolinha.test',
+      full_name: 'Mariana Costa Ribeiro',
+      nickname: null,
       created_at: '2026-10-05T12:00:00Z',
       is_me: false,
     },
@@ -226,6 +233,8 @@ function devTeamApi(): TeamApi {
       member_id: 'm3',
       role: 'coach' as const,
       email: 'professor.com.um.email.bem.comprido.exemplo@escolinha-bola-de-ouro.test',
+      full_name: 'Leonardo Albuquerque de Souza Bittencourt Vasconcelos',
+      nickname: 'Prof. Léo',
       created_at: '2026-10-08T12:00:00Z',
       is_me: false,
     },
@@ -233,6 +242,9 @@ function devTeamApi(): TeamApi {
       member_id: 'm4',
       role: 'coach' as const,
       email: 'treino.manha@escolinha.test',
+      // Membro antigo: aparece pelo e-mail.
+      full_name: null,
+      nickname: null,
       created_at: '2026-10-09T12:00:00Z',
       is_me: false,
     },
@@ -270,6 +282,26 @@ function devTeamApi(): TeamApi {
       members = members.filter((member) => member.member_id !== id);
       return { data: true, error: null };
     },
+    setMemberName: async (id, names) => {
+      members = members.map((member) =>
+        member.member_id === id
+          ? { ...member, full_name: names.fullName, nickname: names.nickname }
+          : member,
+      );
+      return { data: names, error: null };
+    },
+  };
+}
+
+/** "Meus dados" fictício em memória: salvar funciona só nesta tela. */
+function devMyDataApi(): MyDataApi {
+  let me: SelfMember = { id: 'm3', fullName: 'Leonardo Souza', nickname: 'Prof. Léo' };
+  return {
+    getMyMember: async () => ({ data: me, error: null }),
+    setMemberName: async (_id, names) => {
+      me = { ...me, fullName: names.fullName, nickname: names.nickname };
+      return { data: names, error: null };
+    },
   };
 }
 
@@ -300,6 +332,7 @@ function DevScreens() {
   const data = useMemo(() => homeData(today), [today]);
   const [filter, setFilter] = useState('all');
   const teamApi = useMemo(() => devTeamApi(), []);
+  const myDataApi = useMemo(() => devMyDataApi(), []);
 
   const auth = {
     initializing: false,
@@ -421,6 +454,15 @@ function DevScreens() {
     );
   } else if (screen === 'equipe') {
     content = <TeamView school={SCHOOL} api={teamApi} />;
+  } else if (screen === 'meusDados') {
+    content = (
+      <MyDataView
+        schoolId={SCHOOL.id}
+        userId="usuario-ficticio"
+        email="professor.com.um.email.bem.comprido.exemplo@escolinha-bola-de-ouro.test"
+        api={myDataApi}
+      />
+    );
   } else if (screen === 'inicioTreinador') {
     content = (
       <HomeView

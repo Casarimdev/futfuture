@@ -2,12 +2,14 @@ import {
   inviteExpiryLabel,
   inviteMessage,
   inviteWhatsAppUrl,
+  memberDisplayName,
   ROLE_LABELS,
   roleInSentence,
   type InviteRole,
+  type MemberNameData,
   type TeamMember,
 } from '@futfuture/shared';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Check, MessageCircle, Share2, Copy, UserPlus } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AccessibilityInfo, Linking, StyleSheet, View } from 'react-native';
@@ -18,6 +20,7 @@ import {
   Card,
   ChoiceList,
   ConfirmCard,
+  Dialog,
   FrameHeader,
   Screen,
   Skeleton,
@@ -27,7 +30,8 @@ import {
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
 import * as realApi from './api';
-import type { CreatedInvite, PendingInvite } from './api';
+import type { CreatedInvite, NameResult, PendingInvite } from './api';
+import { MemberNameFields, useMemberNameForm } from './MemberNameForm';
 import { CAN_COPY, copyOrShareInvite, inviteLink } from './inviteShare';
 
 /** O que a tela usa para ler e gravar. O /dev/telas e os testes trocam. */
@@ -38,6 +42,7 @@ export interface TeamApi {
   revokeInvite: (inviteId: string) => Promise<Result<true>>;
   changeMemberRole: (memberId: string, role: InviteRole) => Promise<Result<true>>;
   removeMember: (memberId: string) => Promise<Result<true>>;
+  setMemberName: (memberId: string, names: MemberNameData) => Promise<NameResult>;
 }
 
 const DEFAULT_API: TeamApi = realApi;
@@ -108,13 +113,24 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
   const [panel, setPanel] = useState<Panel>({ step: 'closed' });
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
   // Convite com a confirmação de cancelar aberta.
   const [revoking, setRevoking] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const router = useRouter();
+  // Pessoa com a janela "Editar nome" aberta (só o dono chega nesta tela).
+  const [editing, setEditing] = useState<TeamMember | null>(null);
+  const nameForm = useMemberNameForm(
+    useCallback(
+      (names: MemberNameData) =>
+        editing
+          ? api.setMemberName(editing.member_id, names)
+          : Promise.resolve({ data: null, error: '', field: null }),
+      [api, editing],
+    ),
+  );
 
   const fetchAll = useCallback(async () => {
     const [members, invites] = await Promise.all([
@@ -126,27 +142,37 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
     return { status: 'ready', members: members.data, invites: invites.data } as const;
   }, [api, school.id]);
 
-  useEffect(() => {
-    let active = true;
-    void fetchAll().then((next) => {
-      if (active) setLoad(next);
-    });
-    return () => {
-      active = false;
-    };
-  }, [fetchAll, attempt]);
-
-  // Saiu da tela: o link do convite e as confirmações abertas somem.
+  // Lê ao entrar e de novo ao voltar para a tela (ex.: de "Meus dados"), sem apagar a lista que
+  // já está na tela. Saiu da tela: o link do convite, as confirmações e a janela abertas somem.
   useFocusEffect(
-    useCallback(
-      () => () => {
+    useCallback(() => {
+      let active = true;
+      void fetchAll().then((next) => {
+        if (active) setLoad(next);
+      });
+      return () => {
+        active = false;
         setPanel({ step: 'closed' });
         setConfirm(null);
         setRevoking(null);
-      },
-      [],
-    ),
+        setEditing(null);
+      };
+    }, [fetchAll]),
   );
+
+  function openNameEditor(member: TeamMember) {
+    setActionError(null);
+    setConfirm(null);
+    nameForm.reset({ fullName: member.full_name, nickname: member.nickname });
+    setEditing(member);
+  }
+
+  async function saveName() {
+    if (await nameForm.submit()) {
+      setEditing(null);
+      await refresh();
+    }
+  }
 
   async function refresh() {
     setLoad(await fetchAll());
@@ -290,15 +316,35 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
           variant="secondary"
           onPress={() => {
             setLoad({ status: 'loading' });
-            setAttempt((current) => current + 1);
+            void refresh();
           }}
         />
       </>
     );
   } else {
     const { members, invites } = load;
+    const me = members.find((member) => member.is_me);
     content = (
       <>
+        {me && !me.full_name ? (
+          <Card hoverable={false} testID="name-notice">
+            <Text variant="heading" accessibilityRole="header">
+              Como você quer aparecer na equipe?
+            </Text>
+            <Text>
+              Hoje a equipe vê você só pelo e-mail. Informe seu nome completo e, se quiser, um
+              apelido.
+            </Text>
+            {/* Na web larga, o botão no tamanho do texto (no celular, a largura toda). */}
+            <View style={wide && styles.start}>
+              <Button
+                label="Informar meu nome"
+                variant="secondary"
+                onPress={() => router.push('/meus-dados')}
+              />
+            </View>
+          </Card>
+        ) : null}
         <Card hoverable={false} testID="team-members">
           <Text variant="heading" accessibilityRole="header">
             Pessoas na equipe
@@ -319,9 +365,33 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
               onCancel={() => setConfirm(null)}
               onChangeRole={(to) => run(() => api.changeMemberRole(member.member_id, to))}
               onRemove={() => run(() => api.removeMember(member.member_id))}
+              onEditName={() => openNameEditor(member)}
             />
           ))}
         </Card>
+        <Dialog
+          visible={editing !== null}
+          onClose={() => setEditing(null)}
+          title={editing?.is_me ? 'Editar meu nome' : 'Editar nome'}
+          testID="name-dialog"
+        >
+          {editing ? (
+            <>
+              <Text color="inkMuted">
+                {editing.is_me
+                  ? `Você entra com ${editing.email}.`
+                  : `Nome de quem entra com ${editing.email}.`}
+              </Text>
+              <MemberNameFields
+                form={nameForm}
+                self={editing.is_me}
+                onSubmitEditing={() => void saveName()}
+              />
+              <FormMessage message={nameForm.formError} tone="error" />
+              <Button label="Salvar" loading={nameForm.saving} onPress={() => void saveName()} />
+            </>
+          ) : null}
+        </Dialog>
         {invites.length > 0 ? (
           <Card hoverable={false} testID="team-invites">
             <Text variant="heading" accessibilityRole="header">
@@ -441,6 +511,7 @@ interface MemberRowProps {
   onCancel: () => void;
   onChangeRole: (to: InviteRole) => void;
   onRemove: () => void;
+  onEditName: () => void;
 }
 
 function MemberRow({
@@ -453,17 +524,20 @@ function MemberRow({
   onCancel,
   onChangeRole,
   onRemove,
+  onEditName,
 }: MemberRowProps) {
   const theme = useTheme();
   const { role, email } = member;
+  // Apelido, senão nome, senão e-mail (membro antigo). O e-mail vai embaixo quando não é o título.
+  const name = memberDisplayName(member);
   // Linha do dono (e a de quem está usando): sem trocar nem remover. O banco também recusa.
   const editable = role !== 'owner' && !member.is_me;
 
-  let actions = null;
+  let actions;
   if (editable && confirm?.kind === 'role') {
     actions = (
       <ConfirmCard
-        title={`Mudar a função de ${email} para ${roleInSentence(confirm.to)}?`}
+        title={`Mudar a função de ${name} para ${roleInSentence(confirm.to)}?`}
         message={ROLE_CHANGE_MESSAGE[confirm.to]}
         actions={[
           {
@@ -478,7 +552,7 @@ function MemberRow({
   } else if (editable && confirm?.kind === 'remove') {
     actions = (
       <ConfirmCard
-        title={`Remover ${email} da equipe?`}
+        title={`Remover ${name} da equipe?`}
         message="A pessoa perde o acesso à escola na hora. Para voltar, precisa de um convite novo."
         actions={[
           { label: 'Remover da equipe', loading: busy, onPress: onRemove },
@@ -486,24 +560,35 @@ function MemberRow({
         ]}
       />
     );
-  } else if (editable) {
-    const to = otherRole(role as InviteRole);
+  } else {
+    const to = editable ? otherRole(role as InviteRole) : null;
     actions = (
       <View style={[styles.actions, styles.row, styles.wrap, { gap: theme.space[3] }]}>
         <Button
-          label={`Mudar para ${roleInSentence(to)}`}
-          accessibilityLabel={`Mudar a função de ${email} para ${roleInSentence(to)}`}
+          label="Editar nome"
+          accessibilityLabel={member.is_me ? 'Editar meu nome' : `Editar o nome de ${name}`}
           variant="secondary"
           disabled={busy}
-          onPress={() => onAsk({ kind: 'role', member, to })}
+          onPress={onEditName}
         />
-        <Button
-          label="Remover"
-          accessibilityLabel={`Remover ${email} da equipe`}
-          variant="secondary"
-          disabled={busy}
-          onPress={() => onAsk({ kind: 'remove', member })}
-        />
+        {to ? (
+          <>
+            <Button
+              label={`Mudar para ${roleInSentence(to)}`}
+              accessibilityLabel={`Mudar a função de ${name} para ${roleInSentence(to)}`}
+              variant="secondary"
+              disabled={busy}
+              onPress={() => onAsk({ kind: 'role', member, to })}
+            />
+            <Button
+              label="Remover"
+              accessibilityLabel={`Remover ${name} da equipe`}
+              variant="secondary"
+              disabled={busy}
+              onPress={() => onAsk({ kind: 'remove', member })}
+            />
+          </>
+        ) : null}
       </View>
     );
   }
@@ -520,8 +605,13 @@ function MemberRow({
     >
       <View style={styles.fill}>
         <Text variant="bodyStrong" style={styles.email}>
-          {email}
+          {name}
         </Text>
+        {name !== email ? (
+          <Text variant="caption" color="inkMuted" style={styles.email}>
+            {email}
+          </Text>
+        ) : null}
         <View style={[styles.row, styles.wrap, { gap: theme.space[2] }]}>
           <Text variant="caption" color="inkMuted">
             {ROLE_LABELS[role]}
@@ -540,6 +630,7 @@ const styles = StyleSheet.create({
   wrap: { flexWrap: 'wrap' },
   fill: { flexGrow: 1, flexShrink: 1 },
   actions: { alignItems: 'stretch' },
+  start: { flexDirection: 'row' },
   // E-mail sem espaço não pode empurrar a linha para fora da tela.
   email: { flexShrink: 1 },
 });

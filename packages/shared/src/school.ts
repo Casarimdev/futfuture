@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { memberFullNameSchema } from './team';
 
 /** As 27 unidades da federação, pela sigla. */
 export const BRAZIL_STATES = [
@@ -87,6 +88,8 @@ export const stateSchema = optionalText.pipe(
 );
 
 export const createSchoolSchema = z.object({
+  /** Nome completo do dono (o apelido fica para "Meus dados"). */
+  ownerFullName: memberFullNameSchema,
   name: z.string().trim().min(1, 'Digite o nome da escola.'),
   phone: phoneSchema,
   city: optionalText,

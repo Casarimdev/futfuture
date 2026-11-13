@@ -86,12 +86,18 @@ export interface Member {
   school_id: string;
   user_id: string;
   role: 'owner' | 'admin' | 'coach';
+  full_name: string | null;
+  nickname: string | null;
 }
+
+/** Nome fictício do dono nas escolas de teste. */
+export const OWNER_FULL_NAME = 'Dono Fictício';
 
 export async function createSchool(user: TestUser, name: string): Promise<School> {
   const { data, error } = await user.client.rpc('create_school', {
     p_name: name,
     p_phone: '+5512900000099',
+    p_full_name: OWNER_FULL_NAME,
     p_city: 'Taubaté',
     p_state: 'SP',
   });
@@ -139,9 +145,20 @@ export async function createInvite(
   return rows[0]!;
 }
 
-/** Chama o accept_school_invite com o token do usuário. */
-export function callAcceptInvite(user: TestUser, token: string) {
-  return user.client.rpc('accept_school_invite', { p_token: token });
+/** Nome fictício de quem aceita o convite nos testes. */
+export const INVITED_FULL_NAME = 'Pessoa Convidada';
+
+/** Chama o accept_school_invite com o token do usuário (e um nome fictício, se não vier). */
+export function callAcceptInvite(
+  user: TestUser,
+  token: string,
+  names: { fullName: string; nickname?: string | null } = { fullName: INVITED_FULL_NAME },
+) {
+  return user.client.rpc('accept_school_invite', {
+    p_token: token,
+    p_full_name: names.fullName,
+    p_nickname: names.nickname ?? null,
+  });
 }
 
 /**

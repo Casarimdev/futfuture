@@ -1,7 +1,10 @@
 import {
+  MEMBER_NAME_FIELD_HINTS,
   sortTeamMembers,
   teamErrorMessage,
   type InviteRole,
+  type MemberNameData,
+  type MemberNameInput,
   type TeamMember,
 } from '@futfuture/shared';
 import type { Result } from '../classGroups/api';
@@ -129,6 +132,66 @@ export async function removeMember(memberId: string): Promise<Result<true>> {
 }
 
 // ---------------------------------------------------------------------------
+// Nome e apelido
+// ---------------------------------------------------------------------------
+
+export const SELF_GONE_MESSAGE =
+  'Não encontramos sua conta nesta escola. Saia e entre de novo; se continuar, fale com o dono da escola.';
+
+/** A linha do próprio usuário na escola, para "Meus dados". */
+export interface SelfMember {
+  id: string;
+  fullName: string | null;
+  nickname: string | null;
+}
+
+/** Lê a própria linha em school_members (o RLS deixa cada membro ler as da escola dele). */
+export async function getMyMember(schoolId: string, userId: string): Promise<Result<SelfMember>> {
+  const response = await supabase
+    .from('school_members')
+    .select('id, full_name, nickname')
+    .eq('school_id', schoolId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (response.error) return failure(response);
+  const row = response.data as {
+    id: string;
+    full_name: string | null;
+    nickname: string | null;
+  } | null;
+  if (!row) return { data: null, error: SELF_GONE_MESSAGE };
+  return { data: { id: row.id, fullName: row.full_name, nickname: row.nickname }, error: null };
+}
+
+/** Resultado de gravar o nome: com o campo do erro, quando o banco recusa o nome. */
+export type NameResult =
+  | { data: MemberNameData; error: null }
+  | { data: null; error: string; field: keyof MemberNameInput | null };
+
+/**
+ * Muda nome e apelido: o próprio membro ou o dono (a função do banco confere). Devolve o que
+ * ficou gravado.
+ */
+export async function setMemberName(memberId: string, names: MemberNameData): Promise<NameResult> {
+  const response = await supabase.rpc('set_member_name', {
+    p_member_id: memberId,
+    p_full_name: names.fullName,
+    p_nickname: names.nickname,
+  });
+  if (response.error) {
+    const hint = response.error.hint;
+    return {
+      data: null,
+      error: teamErrorMessage(response.error, response.status),
+      field: (hint && MEMBER_NAME_FIELD_HINTS[hint]) || null,
+    };
+  }
+  const row = ((response.data ?? []) as { full_name: string; nickname: string | null }[])[0];
+  if (!row) return { data: null, error: MEMBER_GONE_MESSAGE, field: null };
+  return { data: { fullName: row.full_name, nickname: row.nickname }, error: null };
+}
+
+// ---------------------------------------------------------------------------
 // Tela do convite (quem recebeu o link)
 // ---------------------------------------------------------------------------
 
@@ -168,11 +231,16 @@ export async function previewInvite(token: string): Promise<InviteResult<InviteP
   };
 }
 
-/** Vira membro da escola do convite, com a função dele. */
+/** Vira membro da escola do convite, com a função dele e o nome informado. */
 export async function acceptInvite(
   token: string,
+  names: MemberNameData,
 ): Promise<InviteResult<{ schoolId: string; role: InviteRole }>> {
-  const response = await supabase.rpc('accept_school_invite', { p_token: token });
+  const response = await supabase.rpc('accept_school_invite', {
+    p_token: token,
+    p_full_name: names.fullName,
+    p_nickname: names.nickname,
+  });
   if (response.error) return inviteFailure(response);
   const row = ((response.data ?? []) as { school_id: string; role: InviteRole }[])[0];
   if (!row) return inviteFailure({ data: null, error: {}, status: 500 });

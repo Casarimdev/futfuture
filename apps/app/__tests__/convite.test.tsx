@@ -9,6 +9,7 @@ jest.mock('../src/lib/supabase');
 const {
   mockFailTeam,
   mockGetInvites,
+  mockGetSelfMember,
   mockReset,
   mockSession,
   mockSetInvites,
@@ -47,6 +48,12 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
+/** Preenche o nome (e o apelido) na tela do convite. */
+async function fillNames(fullName = 'Leonardo Souza', nickname = '') {
+  await fireEvent.changeText(screen.getByLabelText('Nome completo'), fullName);
+  await fireEvent.changeText(screen.getByLabelText('Apelido (opcional)'), nickname);
+}
+
 /** Logado sem escola (a conta nova do treinador). */
 function signedInWithoutSchool() {
   mockSetSession(mockSession('treinador@escolinha.test'));
@@ -84,8 +91,18 @@ describe('convite: sem login', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText(/Você vai entrar com treinador@escolinha\.test\./)).toBeOnTheScreen();
 
+    await fillNames('  Leonardo   Souza ', ' Prof. Léo ');
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar na equipe' }));
     await waitFor(() => expect(app.getPathname()).toBe('/chamada'));
+    expect(supabase.rpc).toHaveBeenCalledWith('accept_school_invite', {
+      p_token: TOKEN,
+      p_full_name: 'Leonardo Souza',
+      p_nickname: 'Prof. Léo',
+    });
+    expect(mockGetSelfMember()).toMatchObject({
+      full_name: 'Leonardo Souza',
+      nickname: 'Prof. Léo',
+    });
     // Trocou o endereço (não empilhou): voltar não leva de novo ao convite.
     await act(async () => {
       if (router.canGoBack()) router.back();
@@ -121,8 +138,59 @@ describe('convite: logado', () => {
     signedInWithoutSchool();
     const app = await renderApp(`/convite/${TOKEN}`);
     await screen.findByText(/na função de administrador\./);
+    await fillNames();
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar na equipe' }));
     await waitFor(() => expect(app.getPathname()).toBe('/inicio'));
+  });
+
+  it('pede nome e sobrenome antes de entrar, sem gastar o convite', async () => {
+    signedInWithoutSchool();
+    await renderApp(`/convite/${TOKEN}`);
+    await screen.findByRole('header', { name: 'Entrar na equipe' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar na equipe' }));
+    expect(screen.getByText('Digite o nome completo.')).toBeOnTheScreen();
+
+    await fillNames(' Léo ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar na equipe' }));
+    expect(screen.getByText('Digite nome e sobrenome.')).toBeOnTheScreen();
+
+    await fillNames('Leonardo Souza', 'x'.repeat(31));
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar na equipe' }));
+    expect(screen.getByText('O apelido pode ter até 30 letras.')).toBeOnTheScreen();
+
+    expect(supabase.rpc).not.toHaveBeenCalledWith('accept_school_invite', expect.anything());
+    expect(mockGetInvites()[0]?.accepted_at).toBeNull();
+  });
+
+  it('apelido em branco vai como null', async () => {
+    signedInWithoutSchool();
+    await renderApp(`/convite/${TOKEN}`);
+    await screen.findByRole('header', { name: 'Entrar na equipe' });
+    await fillNames('Leonardo Souza', '   ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar na equipe' }));
+    await waitFor(() =>
+      expect(supabase.rpc).toHaveBeenCalledWith(
+        'accept_school_invite',
+        expect.objectContaining({ p_full_name: 'Leonardo Souza', p_nickname: null }),
+      ),
+    );
+  });
+
+  it('se o banco recusa o nome, o erro aparece no campo e o convite continua na tela', async () => {
+    signedInWithoutSchool();
+    await renderApp(`/convite/${TOKEN}`);
+    await screen.findByRole('header', { name: 'Entrar na equipe' });
+    await fillNames();
+    supabase.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: '', details: '', hint: 'member_full_name_short', code: '22023' },
+      status: 400,
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar na equipe' }));
+    expect(await screen.findByText('Digite nome e sobrenome.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Entrar na equipe' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome completo')).toHaveDisplayValue('Leonardo Souza');
   });
 
   it.each([
