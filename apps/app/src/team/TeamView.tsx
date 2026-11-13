@@ -113,7 +113,6 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
   const theme = useTheme();
   const wide = useLayoutMode() === 'wide';
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
   const [panel, setPanel] = useState<Panel>({ step: 'closed' });
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState(false);
@@ -158,7 +157,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
         setRevoking(null);
         setEditing(null);
       };
-    }, [fetchAll, attempt]),
+    }, [fetchAll]),
   );
 
   function openNameEditor(member: TeamMember) {
@@ -317,7 +316,7 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
           variant="secondary"
           onPress={() => {
             setLoad({ status: 'loading' });
-            setAttempt((current) => current + 1);
+            void refresh();
           }}
         />
       </>
@@ -531,7 +530,7 @@ function MemberRow({
   // Linha do dono (e a de quem está usando): sem trocar nem remover. O banco também recusa.
   const editable = role !== 'owner' && !member.is_me;
 
-  let actions = null;
+  let actions;
   if (editable && confirm?.kind === 'role') {
     actions = (
       <ConfirmCard
