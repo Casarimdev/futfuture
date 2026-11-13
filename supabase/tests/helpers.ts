@@ -580,6 +580,24 @@ export interface Invoice {
   status: InvoiceStatus;
   paid_at: string | null;
   paid_amount_cents: number | null;
+  method: 'pix_automatic' | 'pix' | 'manual' | null;
+  // Tarefa 10.
+  closed_by: string | null;
+  cancelled_at: string | null;
+  reopened_at: string | null;
+  reopened_by: string | null;
+}
+
+/** Lê uma cobrança sem RLS. */
+export async function adminGetInvoice(id: string): Promise<Invoice> {
+  const { data, error } = await admin.from('invoices').select('*').eq('id', id).single();
+  if (error) throw error;
+  return data as Invoice;
+}
+
+/** Último dia do mês `YYYY-MM-01`. */
+export function lastDayOf(month: string): string {
+  return addDays(addMonths(month, 1), -1);
 }
 
 /** Código do Postgres para violação de unicidade. */
