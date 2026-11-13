@@ -1,8 +1,10 @@
 import {
   cellToText,
-  REQUIRED_IMPORT_FIELDS,
+  importFieldsFor,
+  requiredImportFields,
   type ColumnMapping,
   type ImportField,
+  type ImportMode,
   type PreparedTable,
 } from '@futfuture/shared';
 import { useState } from 'react';
@@ -18,15 +20,6 @@ const FIELD_LABELS: Record<ImportField, string> = {
   tuition: 'Valor da mensalidade',
 };
 
-const FIELD_ORDER: readonly ImportField[] = [
-  'name',
-  'lastName',
-  'guardianName',
-  'guardianPhone',
-  'classGroup',
-  'birthDate',
-];
-
 const NONE = 'none';
 
 /** "A", "B", ... "AA", para coluna sem cabeçalho. */
@@ -41,13 +34,17 @@ function columnLetter(index: number): string {
 interface MappingStepProps {
   table: PreparedTable;
   onConfirm: (mapping: ColumnMapping) => void;
+  /** Alunos (padrão) ou só os valores de mensalidade: muda as colunas pedidas. */
+  mode?: ImportMode;
 }
 
 /**
  * Só aparece quando falta coluna obrigatória ou há dúvida (ex.: "Mãe" e "Pai"). Começa com a
  * sugestão pelos sinônimos; o dono confirma ou troca.
  */
-export function MappingStep({ table, onConfirm }: MappingStepProps) {
+export function MappingStep({ table, onConfirm, mode = 'students' }: MappingStepProps) {
+  const fields = importFieldsFor(mode);
+  const required = requiredImportFields(mode);
   const [mapping, setMapping] = useState<ColumnMapping>(table.suggestion.mapping);
   const firstRow = table.dataRows[0];
 
@@ -60,7 +57,7 @@ export function MappingStep({ table, onConfirm }: MappingStepProps) {
     };
   });
 
-  const missing = REQUIRED_IMPORT_FIELDS.filter((field) => mapping[field] === null);
+  const missing = required.filter((field) => mapping[field] === null);
   const { suggestion } = table;
   const intro =
     suggestion.missing.length > 0
@@ -70,19 +67,19 @@ export function MappingStep({ table, onConfirm }: MappingStepProps) {
   return (
     <>
       <Text>{intro}</Text>
-      {FIELD_ORDER.map((field) => {
-        const required = REQUIRED_IMPORT_FIELDS.includes(field);
+      {fields.map((field) => {
+        const isRequired = required.includes(field);
         const value = mapping[field];
         return (
           <ChoiceList
             key={field}
-            label={`${FIELD_LABELS[field]}${required ? ' (obrigatória)' : ''}`}
+            label={`${FIELD_LABELS[field]}${isRequired ? ' (obrigatória)' : ''}`}
             options={
-              required
+              isRequired
                 ? columnOptions
                 : [...columnOptions, { value: NONE, title: 'A planilha não tem' }]
             }
-            value={value === null ? (required ? null : NONE) : String(value)}
+            value={value === null ? (isRequired ? null : NONE) : String(value)}
             onChange={(next) =>
               setMapping((current) => ({
                 ...current,

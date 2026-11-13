@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Button, Card, ConfirmCard, Screen, Text, FrameHeader } from '../../../../components';
 import { StudentStreakCard } from '../../../../attendance/StudentStreakCard';
+import { TuitionCard } from '../../../../tuition/TuitionCard';
 import { useAuth } from '../../../../auth/AuthProvider';
 import { usePermissions } from '../../../../auth/usePermissions';
 import { useStudentCount } from '../../../../frame/StudentCountProvider';
@@ -33,7 +34,7 @@ export default function StudentScreen() {
   const theme = useTheme();
   const { school } = useAuth();
   const schoolId = school?.id;
-  const { manageStudents } = usePermissions();
+  const { manageStudents, viewFinance } = usePermissions();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
@@ -210,6 +211,8 @@ export default function StudentScreen() {
           </Text>
         )}
         <StudentStreakCard studentId={student.id} />
+        {/* O treinador não lê mensalidades: o cartão nem monta (não consulta o banco). */}
+        {viewFinance ? <TuitionCard studentId={student.id} studentActive={student.active} /> : null}
         {manageStudents && guardian ? (
           <StudentForm
             key={student.id}

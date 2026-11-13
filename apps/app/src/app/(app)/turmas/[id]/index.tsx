@@ -2,7 +2,7 @@ import { formatSchedule, sortByName } from '@futfuture/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { Pencil, Plus } from 'lucide-react-native';
+import { Pencil, Plus, Wallet } from 'lucide-react-native';
 import { Button, FrameHeader, Screen, Text } from '../../../../components';
 import { useAuth } from '../../../../auth/AuthProvider';
 import { usePermissions } from '../../../../auth/usePermissions';
@@ -26,7 +26,7 @@ export default function ClassGroupScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { school } = useAuth();
-  const { manageClassGroups, manageStudents, viewGuardians } = usePermissions();
+  const { manageClassGroups, manageStudents, viewFinance, viewGuardians } = usePermissions();
   const schoolId = school?.id;
   const { id } = useLocalSearchParams<{ id: string }>();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -103,6 +103,16 @@ export default function ClassGroupScreen() {
                   Icon={Pencil}
                   variant="ghostOnFrame"
                   onPress={() => router.push({ pathname: '/turmas/[id]/editar', params: { id } })}
+                />
+              ) : null}
+              {group.active && viewFinance ? (
+                <Button
+                  label="Mensalidade da turma"
+                  Icon={Wallet}
+                  variant="ghostOnFrame"
+                  onPress={() =>
+                    router.push({ pathname: '/turmas/[id]/mensalidade', params: { id } })
+                  }
                 />
               ) : null}
               {group.active && manageStudents ? (
