@@ -5,6 +5,7 @@ export { Card } from './Card';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { ConfirmCard, type ConfirmAction } from './ConfirmCard';
 export { DataHeader, DataRow, visibleColumns, type DataColumn } from './DataRow';
+export { DateField } from './DateField';
 export { DayPicker } from './DayPicker';
 export { Dialog, type DialogProps } from './Dialog';
 export { EmptyState } from './EmptyState';

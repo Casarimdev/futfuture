@@ -26,7 +26,7 @@ interface TimeFieldProps {
  * Celular: o `TextField` com máscara ("1830" vira "18:30") e teclado numérico.
  */
 export function TimeField(props: TimeFieldProps) {
-  if (Platform.OS === 'web') return <WebTimeField {...props} />;
+  if (Platform.OS === 'web') return <WebNativeInput type="time" {...props} />;
   const { label, value, onChange, error, hint, testID } = props;
   return (
     <TextField
@@ -41,7 +41,34 @@ export function TimeField(props: TimeFieldProps) {
   );
 }
 
-function WebTimeField({ label, value, onChange, error, name, testID }: TimeFieldProps) {
+interface WebNativeInputProps {
+  type: 'time' | 'date';
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  name?: string;
+  /** Só `date`: "YYYY-MM-DD". */
+  min?: string;
+  max?: string;
+  testID?: string;
+}
+
+/**
+ * Campo nativo do navegador (`input type="time"` ou `"date"`) com a cara do `TextField`. Usado
+ * pelo `TimeField` e pelo `DateField` na web.
+ */
+export function WebNativeInput({
+  type,
+  label,
+  value,
+  onChange,
+  error,
+  name,
+  min,
+  max,
+  testID,
+}: WebNativeInputProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const id = useId();
@@ -65,7 +92,7 @@ function WebTimeField({ label, value, onChange, error, name, testID }: TimeField
     paddingLeft: theme.space[3],
     paddingRight: theme.space[3],
     margin: 0,
-    // O relógio e o menu do navegador seguem o tema (no escuro, ícone claro).
+    // O relógio, o calendário e o menu do navegador seguem o tema (no escuro, ícone claro).
     colorScheme: theme.scheme,
     // Anel de foco do tema (2px `focus`, afastado 2px), igual ao do TextField.
     outlineStyle: 'solid',
@@ -80,10 +107,12 @@ function WebTimeField({ label, value, onChange, error, name, testID }: TimeField
         <Text variant="label">{label}</Text>
       </label>
       <input
-        type="time"
+        type={type}
         id={id}
+        min={min}
+        max={max}
         name={name}
-        // Campo de turma, não de login: o gerenciador de senhas não tem o que sugerir.
+        // Campo de hora ou data, não de login: o gerenciador de senhas não tem o que sugerir.
         autoComplete="off"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}

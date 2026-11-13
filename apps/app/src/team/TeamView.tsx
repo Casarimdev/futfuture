@@ -458,7 +458,9 @@ export function TeamView({ school, api = DEFAULT_API }: TeamViewProps) {
       width="page"
       top={
         <FrameHeader
-          back={false}
+          // No celular a Equipe abre do fim do Início (não está na barra de baixo): volta para lá.
+          back={!wide}
+          fallbackHref="/inicio"
           title="Equipe"
           actions={
             // Com o convite aberto, o botão principal é o dele (um principal por vez).
