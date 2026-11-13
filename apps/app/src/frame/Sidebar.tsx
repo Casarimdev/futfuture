@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from 'expo-router';
-import { LogOut } from 'lucide-react-native';
+import { LogOut, UserRound } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useAuth } from '../auth/AuthProvider';
@@ -129,9 +129,10 @@ function SidebarItem({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
-/** Rodapé do menu: iniciais, nome, cidade e número de alunos. Tocar abre "Sair da conta". */
+/** Rodapé do menu: iniciais, nome, cidade e número de alunos. Tocar abre "Meus dados" e "Sair da conta". */
 function SchoolCard() {
   const theme = useTheme();
+  const router = useRouter();
   const { school, signOut } = useAuth();
   const { count } = useStudentCount();
   const anchorRef = useRef<ComponentRef<typeof View>>(null);
@@ -147,7 +148,7 @@ function SchoolCard() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={detail ? `${school.name}, ${detail}` : school.name}
-        accessibilityHint="Abre a opção de sair da conta"
+        accessibilityHint="Abre Meus dados e Sair da conta"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(true)}
         onFocus={onFocus}
@@ -184,6 +185,22 @@ function SchoolCard() {
         accessibilityLabel="Conta"
         testID="school-menu"
       >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Meus dados"
+          onPress={() => {
+            setOpen(false);
+            router.push('/meus-dados');
+          }}
+          style={[styles.row, { minHeight: theme.size.touch, gap: theme.space[3] }]}
+        >
+          <UserRound
+            color={theme.colors.ink}
+            size={theme.size.icon}
+            strokeWidth={theme.line.icon}
+          />
+          <Text variant="bodyStrong">Meus dados</Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Sair da conta"

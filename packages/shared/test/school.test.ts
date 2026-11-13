@@ -38,12 +38,14 @@ describe('createSchoolSchema', () => {
   it('normaliza os campos', () => {
     expect(
       createSchoolSchema.parse({
+        ownerFullName: '  Carla   Mendes ',
         name: '  Escolinha Bola de Ouro ',
         phone: '(12) 99123-4567',
         city: ' Taubaté ',
         state: 'sp',
       }),
     ).toEqual({
+      ownerFullName: 'Carla Mendes',
       name: 'Escolinha Bola de Ouro',
       phone: '+5512991234567',
       city: 'Taubaté',
@@ -53,6 +55,7 @@ describe('createSchoolSchema', () => {
 
   it('cidade e estado vazios viram null', () => {
     const data = createSchoolSchema.parse({
+      ownerFullName: 'Carla Mendes',
       name: 'Escola',
       phone: '12991234567',
       city: '  ',
@@ -64,6 +67,7 @@ describe('createSchoolSchema', () => {
 
   it('mostra o erro de cada campo', () => {
     const result = createSchoolSchema.safeParse({
+      ownerFullName: 'Carla',
       name: ' ',
       phone: '9123',
       city: '',
@@ -72,6 +76,7 @@ describe('createSchoolSchema', () => {
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(fieldErrors(result.error)).toEqual({
+      ownerFullName: 'Digite nome e sobrenome.',
       name: 'Digite o nome da escola.',
       phone: PHONE_INVALID_MESSAGE,
       state: 'Digite a sigla do estado com 2 letras, ex.: SP.',
@@ -79,7 +84,13 @@ describe('createSchoolSchema', () => {
   });
 
   it('pede o telefone quando está vazio', () => {
-    const result = createSchoolSchema.safeParse({ name: 'Escola', phone: '', city: '', state: '' });
+    const result = createSchoolSchema.safeParse({
+      ownerFullName: 'Carla Mendes',
+      name: 'Escola',
+      phone: '',
+      city: '',
+      state: '',
+    });
     expect(result.success).toBe(false);
     if (result.success) return;
     expect(fieldErrors(result.error).phone).toBe('Digite o telefone ou WhatsApp da escola.');
