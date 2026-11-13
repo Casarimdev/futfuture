@@ -15,6 +15,7 @@ const FIELD_LABELS: Record<ImportField, string> = {
   guardianPhone: 'Telefone do responsável (WhatsApp)',
   classGroup: 'Turma',
   birthDate: 'Data de nascimento',
+  tuition: 'Valor da mensalidade',
 };
 
 const FIELD_ORDER: readonly ImportField[] = [

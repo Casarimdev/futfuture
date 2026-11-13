@@ -1,5 +1,5 @@
 import { parsePastedList } from './paste';
-import { prepareTable, type PreparedTable, type RawStudentRow } from './columns';
+import { prepareTable, type ImportMode, type PreparedTable, type RawStudentRow } from './columns';
 import { detectDelimiter, parseCsv } from './csv';
 import { decodeText } from './decode';
 import { IMPORT_MAX_FILE_BYTES, ImportFileError } from './errors';
@@ -32,15 +32,25 @@ function tableOrEmpty(table: PreparedTable | null): PreparedTable {
 /**
  * Lê o arquivo escolhido, inteiro no aparelho: .xlsx pelo conteúdo (não pelo nome), .xls e
  * outros binários recusados com mensagem clara, o resto como texto. Um .txt sem as colunas
- * obrigatórias no cabeçalho é lido como lista colada.
+ * obrigatórias no cabeçalho é lido como lista colada (só no modo de alunos: a mensalidade vem
+ * sempre de uma planilha).
  */
-export function readImportFile(bytes: Uint8Array, fileName: string): ReadImportResult {
+export function readImportFile(
+  bytes: Uint8Array,
+  fileName: string,
+  mode: ImportMode = 'students',
+): ReadImportResult {
   if (bytes.length === 0) throw new ImportFileError('file_empty');
   if (bytes.length > IMPORT_MAX_FILE_BYTES) throw new ImportFileError('file_too_large');
 
   if (startsWith(bytes, ZIP)) {
     const { rows, date1904 } = readXlsx(bytes);
-    return { kind: 'table', source: 'xlsx', table: tableOrEmpty(prepareTable(rows)), date1904 };
+    return {
+      kind: 'table',
+      source: 'xlsx',
+      table: tableOrEmpty(prepareTable(rows, mode)),
+      date1904,
+    };
   }
   if (startsWith(bytes, OLE) || startsWith(bytes, PDF) || /\.(xlsx?|ods)$/i.test(fileName)) {
     throw new ImportFileError('not_a_spreadsheet');
@@ -49,8 +59,12 @@ export function readImportFile(bytes: Uint8Array, fileName: string): ReadImportR
   const { text } = decodeText(bytes);
   if (looksBinary(text)) throw new ImportFileError('not_a_spreadsheet');
 
-  const table = prepareTable(parseCsv(text, detectDelimiter(text)));
-  if (/\.txt$/i.test(fileName) && (!table || table.suggestion.missing.length > 0)) {
+  const table = prepareTable(parseCsv(text, detectDelimiter(text)), mode);
+  if (
+    mode === 'students' &&
+    /\.txt$/i.test(fileName) &&
+    (!table || table.suggestion.missing.length > 0)
+  ) {
     return { kind: 'list', source: 'paste', rows: readPastedText(text) };
   }
   return { kind: 'table', source: 'csv', table: tableOrEmpty(table), date1904: false };
