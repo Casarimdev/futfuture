@@ -247,7 +247,9 @@ describe('importar alunos', () => {
     await screen.findByLabelText('1 aluno para entrar');
     expect(screen.getByText('As linhas de exemplo do modelo foram ignoradas.')).toBeTruthy();
     expect(
-      screen.getByText('Os valores de mensalidade ficam para quando você configurar a cobrança.'),
+      screen.getByText(
+        'Os valores de mensalidade não entram aqui. Depois de importar os alunos, use Importar mensalidades com a mesma planilha.',
+      ),
     ).toBeTruthy();
   });
 

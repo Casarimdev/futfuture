@@ -19,6 +19,9 @@ import NewStudentScreen from '../src/app/(app)/alunos/novo';
 import ImportStudentsScreen from '../src/app/(app)/alunos/importar';
 import StudentScreen from '../src/app/(app)/alunos/[id]/index';
 import StudentClassGroupScreen from '../src/app/(app)/alunos/[id]/turma';
+import StudentTuitionScreen from '../src/app/(app)/alunos/[id]/mensalidade';
+import ImportTuitionScreen from '../src/app/(app)/alunos/importar-mensalidades';
+import ClassGroupTuitionScreen from '../src/app/(app)/turmas/[id]/mensalidade';
 import TeamScreen from '../src/app/(app)/equipe';
 import MyDataScreen from '../src/app/(app)/meus-dados';
 import AttendanceHomeScreen from '../src/app/(app)/chamada/index';
@@ -67,6 +70,9 @@ export function renderApp(initialUrl = '/') {
       '(app)/alunos/importar': ImportStudentsScreen,
       '(app)/alunos/[id]/index': StudentScreen,
       '(app)/alunos/[id]/turma': StudentClassGroupScreen,
+      '(app)/alunos/[id]/mensalidade': StudentTuitionScreen,
+      '(app)/alunos/importar-mensalidades': ImportTuitionScreen,
+      '(app)/turmas/[id]/mensalidade': ClassGroupTuitionScreen,
       '(app)/equipe': TeamScreen,
       '(app)/meus-dados': MyDataScreen,
       '(app)/chamada/index': AttendanceHomeScreen,

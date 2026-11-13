@@ -1,6 +1,9 @@
 import {
   addDays,
+  addMonths,
+  monthStart,
   schoolToday,
+  validateTuitionRows,
   sortByName,
   sortTeamMembers,
   weekStart,
@@ -32,6 +35,9 @@ import type { PendingInvite, SelfMember } from '../../team/api';
 import { MyDataView, type MyDataApi } from '../../team/MyDataView';
 import { TeamView, type TeamApi } from '../../team/TeamView';
 import { useTheme } from '../../theme';
+import { TuitionForm } from '../../tuition/TuitionForm';
+import { TuitionPreviewStep } from '../../tuition/import/TuitionPreviewStep';
+import { TuitionSummary } from '../../tuition/TuitionSummary';
 import SearchScreen from '../(app)/busca';
 
 // Telas de verdade com dados FICTÍCIOS, sem login, numa moldura do tamanho do celular (390 × 844)
@@ -202,6 +208,9 @@ const SCREENS = {
   editarTurma: 'Editar turma (horário 18:10 a 19:30: mude o início e veja o fim)',
   inicioTreinador: 'Início do treinador (grade sem "Nova turma")',
   semanaEstados: 'Treinos da semana: carregando, erro e vazio (dono e treinador)',
+  mensalidadeAluno: 'Mensalidade do aluno (cartão da ficha e formulário com desconto)',
+  mensalidadeTurma: 'Mensalidade da turma (sem desconto, escolha do mês)',
+  importarMensalidades: 'Importar mensalidades: prévia com problemas e alunos sem mensalidade',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
 
@@ -503,6 +512,125 @@ function DevScreens() {
         )}
         {card({ status: 'ready', groups: [] }, true)}
         {card({ status: 'ready', groups: [] }, false)}
+      </Screen>
+    );
+  } else if (screen === 'mensalidadeAluno') {
+    const month = monthStart(today);
+    const versions = [
+      {
+        id: 'v1',
+        studentId: 'a1',
+        startMonth: addMonths(month, -2),
+        amountCents: 15000,
+        dueDay: 31,
+        discountPercent: 15,
+        discountReason: 'sibling' as const,
+      },
+      {
+        id: 'v2',
+        studentId: 'a1',
+        startMonth: addMonths(month, 1),
+        amountCents: 125050,
+        dueDay: 31,
+        discountPercent: 15,
+        discountReason: 'sibling' as const,
+      },
+    ];
+    content = (
+      <Screen
+        width="form"
+        top={<FrameHeader eyebrow="Aluno" title="Mensalidade" fallbackHref="/dev/telas" />}
+      >
+        <TuitionSummary versions={versions} month={month} studentActive onEdit={() => undefined} />
+        <Text variant="title">Maria Eduarda Albuquerque de Souza Bittencourt</Text>
+        <TuitionForm
+          initial={null}
+          rule={{ kind: 'choice', options: [month, addMonths(month, 1)] }}
+          today={today}
+          withDiscount
+          submitLabel="Salvar mensalidade"
+          onSubmit={async () => null}
+        />
+      </Screen>
+    );
+  } else if (screen === 'mensalidadeTurma') {
+    const month = monthStart(today);
+    content = (
+      <Screen
+        width="form"
+        top={
+          <FrameHeader
+            eyebrow="Turma"
+            title="Mensalidade da turma"
+            subtitle={sub9.name}
+            fallbackHref="/dev/telas"
+          />
+        }
+      >
+        <Text>{`O valor vale para 18 alunos ativos de ${sub9.name}.`}</Text>
+        <TuitionForm
+          initial={null}
+          rule={{ kind: 'choice', options: [month, addMonths(month, 1)] }}
+          today={today}
+          withDiscount={false}
+          submitLabel="Aplicar à turma"
+          startNote="Quem já recebeu a cobrança deste mês muda só a partir do mês que vem. O desconto de cada aluno continua."
+          onSubmit={async () => null}
+        />
+      </Screen>
+    );
+  } else if (screen === 'importarMensalidades') {
+    const preview = validateTuitionRows(
+      [
+        {
+          line: 2,
+          name: 'Maria Eduarda Albuquerque de Souza',
+          guardianPhone: '(12) 99999-0101',
+          amount: '1.250,00',
+        },
+        { line: 3, name: 'Pedro Henrique Lima', guardianPhone: '12999990102', amount: '150' },
+        { line: 4, name: 'Aluno que não existe', guardianPhone: '12999990103', amount: '150' },
+        { line: 5, name: 'Joana Prado', guardianPhone: '12999990104', amount: 'cento e cinquenta' },
+        { line: 6, name: 'Pedro Henrique Lima', guardianPhone: '12999990102', amount: '150' },
+      ],
+      {
+        students: [
+          {
+            id: 's1',
+            name: 'Maria Eduarda Albuquerque de Souza',
+            guardianPhone: '+5512999990101',
+            active: true,
+            latestAmountCents: null,
+          },
+          {
+            id: 's2',
+            name: 'Pedro Henrique Lima',
+            guardianPhone: '+5512999990102',
+            active: true,
+            latestAmountCents: 15000,
+          },
+          {
+            id: 's4',
+            name: 'Joana Prado',
+            guardianPhone: '+5512999990104',
+            active: true,
+            latestAmountCents: 15000,
+          },
+        ],
+      },
+    );
+    content = (
+      <Screen top={<FrameHeader title="Importar mensalidades" fallbackHref="/dev/telas" />}>
+        <TuitionPreviewStep
+          preview={preview}
+          newPlans={1}
+          today={today}
+          sending={false}
+          message={null}
+          onConfirm={() => undefined}
+          onRestart={() => undefined}
+          onSeeStudents={() => undefined}
+        />
       </Screen>
     );
   } else if (screen === 'editarTurma') {

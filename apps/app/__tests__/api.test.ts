@@ -1,4 +1,4 @@
-import { postApi } from '../src/lib/api';
+import { postApi, putApi } from '../src/lib/api';
 import { readApiUrl } from '../src/lib/env';
 import { supabaseMock } from '../test/supabaseMock';
 
@@ -54,6 +54,31 @@ describe('postApi', () => {
     expect(await postApi('/x', {})).toEqual({
       data: null,
       error: { status: 403, code: 'forbidden' },
+    });
+  });
+});
+
+describe('putApi', () => {
+  it('manda PUT com o token do usuário e o corpo em JSON', async () => {
+    mockSetSession(mockSession());
+    fetchMock.mockResolvedValueOnce(response(200, { id: 'plano-1' }));
+    expect(await putApi('/students/a/tuition-plan', { amountCents: 15000 })).toEqual({
+      data: { id: 'plano-1' },
+      error: null,
+    });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('http://api.test/students/a/tuition-plan');
+    expect(init.method).toBe('PUT');
+    expect(init.body).toBe(JSON.stringify({ amountCents: 15000 }));
+    expect((init.headers as Record<string, string>).authorization).toMatch(/^Bearer /);
+  });
+
+  it('erro da API vira status e código', async () => {
+    mockSetSession(mockSession());
+    fetchMock.mockResolvedValueOnce(response(400, { error: 'student_inactive' }));
+    expect(await putApi('/x', {})).toEqual({
+      data: null,
+      error: { status: 400, code: 'student_inactive' },
     });
   });
 });
