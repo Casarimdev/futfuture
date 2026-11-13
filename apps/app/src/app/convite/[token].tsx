@@ -1,18 +1,22 @@
 import {
   INVITE_DEAD_HINTS,
+  MEMBER_NAME_FIELD_HINTS,
+  fieldErrors,
   inviteExpiryLabel,
   invitePath,
   isInviteToken,
+  memberNameSchema,
   roleInSentence,
   teamErrorMessage,
   type InviteRole,
+  type MemberNameInput,
 } from '@futfuture/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { useAuth } from '../../auth/AuthProvider';
 import { FormMessage } from '../../auth/FormMessage';
-import { Button, Text } from '../../components';
+import { Button, Text, TextField } from '../../components';
 import { AuthFrame } from '../../frame/AuthFrame';
 import { setPendingHref } from '../../lib/pendingHref';
 import { acceptInvite, previewInvite, type InvitePreview } from '../../team/api';
@@ -47,6 +51,10 @@ export default function InviteRoute() {
   const [state, setState] = useState<{ key: string; view: InviteView } | null>(null);
   const view: InviteView = state?.key === key ? state.view : { status: 'loading' };
   const setView = (next: InviteView) => setState({ key, view: next });
+  // Nome e apelido de quem aceita: ficam guardados se a pessoa voltar de um erro de rede.
+  const [fullName, setFullName] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [nameErrors, setNameErrors] = useState<Partial<Record<keyof MemberNameInput, string>>>({});
 
   // Logado: busca a prévia (de novo a cada conta e a cada "Tentar de novo").
   useEffect(() => {
@@ -170,12 +178,46 @@ export default function InviteRoute() {
         {`O convite vale até ${inviteExpiryLabel(preview.expiresAt)}.`}
         {email ? ` Você vai entrar com ${email}.` : ''}
       </Text>
+      <TextField
+        label="Nome completo"
+        value={fullName}
+        onChangeText={setFullName}
+        error={nameErrors.fullName}
+        hint="Nome e sobrenome."
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+      />
+      <TextField
+        label="Apelido (opcional)"
+        value={nickname}
+        onChangeText={setNickname}
+        error={nameErrors.nickname}
+        hint="Como você aparece para a equipe. Ex.: Prof. Léo"
+        autoCapitalize="words"
+        autoComplete="off"
+        textContentType="nickname"
+      />
       <Button
         label="Entrar na equipe"
         loading={view.status === 'accepting'}
         onPress={async () => {
+          const parsed = memberNameSchema.safeParse({ fullName, nickname });
+          if (!parsed.success) {
+            setNameErrors(fieldErrors<keyof MemberNameInput>(parsed.error));
+            return;
+          }
+          setNameErrors({});
           setView({ status: 'accepting', preview });
-          const result = await acceptInvite(token);
+          const result = await acceptInvite(token, parsed.data);
+          // O banco confere o nome com as mesmas regras; se recusar, o erro vai no campo.
+          const nameField =
+            result.error !== null && result.hint ? MEMBER_NAME_FIELD_HINTS[result.hint] : undefined;
+          if (result.error !== null && nameField) {
+            setNameErrors({ [nameField]: result.error });
+            setView({ status: 'ready', preview });
+            return;
+          }
           if (result.error !== null) {
             setView({
               status: 'error',

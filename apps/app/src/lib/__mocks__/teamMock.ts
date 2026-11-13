@@ -1,13 +1,26 @@
+import { cleanMemberText } from '@futfuture/shared';
+
 // Equipe e convites no mock do Supabase: list_school_members, create_school_invite,
-// revoke_school_invite, select de school_invites e update/delete de school_members, com as
-// regras do banco que a tela usa (só owner; papel só entre admin e coach; linha do owner fixa).
+// revoke_school_invite, set_member_name, select de school_invites e update/delete de
+// school_members, com as regras do banco que a tela usa (só owner; papel só entre admin e coach;
+// linha do owner fixa; nome só pelo próprio membro ou pelo dono).
 
 export interface TeamMemberRow {
   member_id: string;
   role: 'owner' | 'admin' | 'coach';
   email: string;
+  /** Sem nome: membro antigo, que aparece pelo e-mail. */
+  full_name?: string | null;
+  nickname?: string | null;
   created_at: string;
   is_me: boolean;
+}
+
+/** A linha do próprio usuário em school_members (para "Meus dados"). */
+export interface SelfMemberRow {
+  id: string;
+  full_name: string | null;
+  nickname: string | null;
 }
 
 export interface InviteRow {
@@ -44,10 +57,25 @@ interface TeamMockOptions {
   /** Há alguém logado. */
   signedIn: () => boolean;
   /** O aceite deu certo: a escola passa a aparecer para o usuário (school_members). */
-  onAccept: (school: { id: string; name: string }, role: 'admin' | 'coach') => void;
+  onAccept: (
+    school: { id: string; name: string },
+    role: 'admin' | 'coach',
+    names: { full_name: string | null; nickname: string | null },
+  ) => void;
+  /** A linha do próprio usuário, ou `null` sem escola. */
+  getSelf: () => SelfMemberRow | null;
+  /** O set_member_name mudou a linha do próprio usuário. */
+  onSelfName: (names: { full_name: string; nickname: string | null }) => void;
 }
 
-export function createTeamMock({ getRole, getSchoolId, signedIn, onAccept }: TeamMockOptions) {
+export function createTeamMock({
+  getRole,
+  getSchoolId,
+  signedIn,
+  onAccept,
+  getSelf,
+  onSelfName,
+}: TeamMockOptions) {
   let members: TeamMemberRow[] = [];
   let invites: InviteRow[] = [];
   let fails = false;
@@ -71,6 +99,7 @@ export function createTeamMock({ getRole, getSchoolId, signedIn, onAccept }: Tea
       members = rows;
     },
     getMembers: () => members,
+    getSelf,
     setInvites(rows: InviteRow[]) {
       invites = rows;
     },
@@ -88,11 +117,31 @@ export function createTeamMock({ getRole, getSchoolId, signedIn, onAccept }: Tea
           'revoke_school_invite',
           'school_invite_preview',
           'accept_school_invite',
+          'set_member_name',
         ].includes(fn)
       ) {
         return null;
       }
       if (fails) return { data: null, error: networkError, status: 0 };
+      if (fn === 'set_member_name') {
+        // As conferências do banco, na mesma ordem. O formato do nome a tela já conferiu.
+        if (!signedIn()) return error('42501');
+        const names = {
+          full_name: cleanMemberText(String(args.p_full_name ?? '')),
+          nickname: cleanMemberText(String(args.p_nickname ?? '')) || null,
+        };
+        if (!names.full_name) return error('22023', 'member_full_name_missing');
+        const self = getSelf();
+        const isSelf = self !== null && self.id === args.p_member_id;
+        const target = members.find((row) => row.member_id === args.p_member_id);
+        if (!isSelf && !target) return error('P0002', 'member_not_found');
+        if (!isSelf && !isOwner()) return error('42501', 'member_name_forbidden');
+        if (isSelf) onSelfName(names);
+        members = members.map((row) =>
+          row.member_id === args.p_member_id || (isSelf && row.is_me) ? { ...row, ...names } : row,
+        );
+        return { data: [names], error: null, status: 200 };
+      }
       if (fn === 'school_invite_preview' || fn === 'accept_school_invite') {
         // As mesmas conferências do school_invite_check, na mesma ordem.
         if (!signedIn()) return error('42501');
@@ -122,7 +171,10 @@ export function createTeamMock({ getRole, getSchoolId, signedIn, onAccept }: Tea
         invites = invites.map((row) =>
           row.id === invite.id ? { ...row, accepted_at: new Date().toISOString() } : row,
         );
-        onAccept({ id: invite.school_id, name: schoolName }, invite.role);
+        onAccept({ id: invite.school_id, name: schoolName }, invite.role, {
+          full_name: cleanMemberText(String(args.p_full_name ?? '')) || null,
+          nickname: cleanMemberText(String(args.p_nickname ?? '')) || null,
+        });
         return {
           data: [{ school_id: invite.school_id, role: invite.role }],
           error: null,
