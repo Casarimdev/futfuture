@@ -164,7 +164,34 @@ export {
   type TodaySession,
   type TopStreak,
 } from './home';
-export { latestPastDueDate, overdueMessage } from './finance';
+export {
+  latestPastDueDate,
+  overdueMessage,
+  INVOICE_STATUS_LABELS,
+  effectiveStatus,
+  daysOverdue,
+  daysOverdueLabel,
+  summarizeMonth,
+  FINANCE_STATUS_FILTERS,
+  FINANCE_STATUS_FILTER_LABELS,
+  FINANCE_CLASS_ALL,
+  FINANCE_CLASS_NONE,
+  filterInvoices,
+  isOpenInvoice,
+  PAID_ON_MAX_DAYS_BACK,
+  FINANCE_MESSAGES,
+  paidOnRange,
+  paidOnError,
+  financeErrorMessage,
+  type InvoiceStatus,
+  type InvoiceMethod,
+  type FinanceInvoice,
+  type FinanceTotals,
+  type MonthSummary,
+  type FinanceStatusFilter,
+  type FinanceFilter,
+} from './finance';
+export * from './export';
 export {
   SEARCH_MAX_RESULTS,
   searchSchool,
