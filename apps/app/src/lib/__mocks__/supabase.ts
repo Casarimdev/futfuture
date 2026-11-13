@@ -13,8 +13,12 @@ type AuthListener = (event: string, session: Session | null) => void;
 let listeners: AuthListener[] = [];
 let currentSession: Session | null = null;
 type MemberRow = {
+  /** Id da linha em school_members. Padrão: "membro-eu". */
+  id?: string;
   school_id: string;
   role?: 'owner' | 'admin' | 'coach';
+  full_name?: string | null;
+  nickname?: string | null;
   schools: { id: string; name: string; city?: string | null } | null;
 };
 
@@ -328,10 +332,27 @@ const teamMock = createTeamMock({
   getRole: () => memberRows[0]?.role ?? null,
   getSchoolId: () => memberRows[0]?.school_id ?? null,
   signedIn: () => currentSession !== null,
-  onAccept: (school, role) => {
-    memberRows = [{ school_id: school.id, role, schools: school }];
+  onAccept: (school, role, names) => {
+    memberRows = [{ id: 'membro-eu', school_id: school.id, role, schools: school, ...names }];
+  },
+  getSelf: () => {
+    const row = memberRows[0];
+    if (!row) return null;
+    return {
+      id: row.id ?? 'membro-eu',
+      full_name: row.full_name ?? null,
+      nickname: row.nickname ?? null,
+    };
+  },
+  onSelfName: (names) => {
+    memberRows = memberRows.map((row, index) => (index === 0 ? { ...row, ...names } : row));
   },
 });
+
+/** A linha do próprio usuário em school_members, como "Meus dados" lê. */
+export function mockGetSelfMember() {
+  return teamMock.getSelf();
+}
 
 /** Membros que o list_school_members devolve (só para o owner). */
 export function mockSetTeamMembers(rows: TeamMemberRow[]) {
@@ -518,11 +539,18 @@ function query(table: string) {
       return Promise.resolve(teamMock.writeMember(op, payload, filters) as QueryResult);
     }
     if (table === 'school_members') {
-      return Promise.resolve(
-        schoolCheckFails
-          ? { data: null, error: networkError, status: 0 }
-          : { data: memberRows, error: null, status: 200 },
-      );
+      if (schoolCheckFails) return Promise.resolve({ data: null, error: networkError, status: 0 });
+      const rows = memberRows.map((row) => ({
+        id: 'membro-eu',
+        full_name: null,
+        nickname: null,
+        ...row,
+      }));
+      return Promise.resolve({
+        data: mode === 'many' ? rows : (rows[0] ?? null),
+        error: null,
+        status: 200,
+      });
     }
     if (classGroupsFail) {
       return Promise.resolve({ data: null, error: networkError, status: 0 });

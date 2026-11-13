@@ -2,6 +2,7 @@ import {
   sortTeamMembers,
   teamErrorMessage,
   type InviteRole,
+  type MemberNameData,
   type TeamMember,
 } from '@futfuture/shared';
 import type { Result } from '../classGroups/api';
@@ -168,11 +169,16 @@ export async function previewInvite(token: string): Promise<InviteResult<InviteP
   };
 }
 
-/** Vira membro da escola do convite, com a função dele. */
+/** Vira membro da escola do convite, com a função dele e o nome informado. */
 export async function acceptInvite(
   token: string,
+  names: MemberNameData,
 ): Promise<InviteResult<{ schoolId: string; role: InviteRole }>> {
-  const response = await supabase.rpc('accept_school_invite', { p_token: token });
+  const response = await supabase.rpc('accept_school_invite', {
+    p_token: token,
+    p_full_name: names.fullName,
+    p_nickname: names.nickname,
+  });
   if (response.error) return inviteFailure(response);
   const row = ((response.data ?? []) as { school_id: string; role: InviteRole }[])[0];
   if (!row) return inviteFailure({ data: null, error: {}, status: 500 });
