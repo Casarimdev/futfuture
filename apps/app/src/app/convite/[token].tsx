@@ -185,6 +185,8 @@ export default function InviteRoute() {
         error={nameErrors.fullName}
         hint="Nome e sobrenome."
         autoCapitalize="words"
+        autoCorrect={false}
+        spellCheck={false}
         autoComplete="name"
         textContentType="name"
       />
@@ -195,6 +197,8 @@ export default function InviteRoute() {
         error={nameErrors.nickname}
         hint="Como você aparece para a equipe. Ex.: Prof. Léo"
         autoCapitalize="words"
+        autoCorrect={false}
+        spellCheck={false}
         autoComplete="off"
         textContentType="nickname"
       />
