@@ -59,7 +59,7 @@ Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at tim
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
 | `schools` | `name`, `document` (CPF ou CNPJ, só dígitos, opcional no início), `document_type` (`cpf`/`cnpj`), `phone`, `city`, `state`, `timezone` (padrão `America/Sao_Paulo`), `brand_color` (hex, opcional), `logo_path` (Storage, opcional), `payment_account_id` (conta no provedor, nulo até ativar) | Criada no passo 1 do onboarding, por `create_school`. Na Fase 1, cada usuário é owner de no máximo uma escola: a função recusa a segunda (erro com `hint` `already_owner`), com trava por usuário contra chamadas simultâneas. Revisar quando entrarem as várias unidades (fase 3) |
-| `school_members` | `school_id`, `user_id` (auth.users), `role` (`owner`/`admin`/`coach`) | Base de todas as políticas RLS. Único por (`school_id`, `user_id`) |
+| `school_members` | `school_id`, `user_id` (auth.users), `role` (`owner`/`admin`/`coach`), `full_name` (nome e sobrenome; nulo em membro antigo), `nickname` (apelido, opcional) | Base de todas as políticas RLS. Único por (`school_id`, `user_id`). Nome e apelido só se gravam por função: `create_school` (nome do dono), `accept_school_invite` (nome de quem aceita) e `set_member_name` (o próprio membro ou o dono). Sem grant de update nessas colunas; o update direto continua só em `role`. Mesmas regras de texto em `packages/shared` (`memberNameSchema`) e no banco (`member_names`) |
 
 ### Turmas, alunos e responsáveis
 
