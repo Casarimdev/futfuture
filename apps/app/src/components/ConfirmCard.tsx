@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { useTheme } from '../theme';
 import { Button } from './Button';
@@ -18,13 +18,15 @@ interface ConfirmCardProps {
   message: string;
   /** Na ordem da tela; todas como botão secundário (o principal da tela continua sendo um só). */
   actions: readonly ConfirmAction[];
+  /** Entre o texto e as ações (ex.: a lista das cobranças em aberto ao inativar). */
+  children?: ReactNode;
 }
 
 /**
  * Confirmação dentro da tela, no lugar de um diálogo (o Alert do React Native não funciona na
  * web). Ao aparecer, o leitor de tela vai para o título e o texto é anunciado.
  */
-export function ConfirmCard({ title, message, actions }: ConfirmCardProps) {
+export function ConfirmCard({ title, message, actions, children }: ConfirmCardProps) {
   const theme = useTheme();
   const titleRef = useRef<ComponentRef<typeof View>>(null);
 
@@ -52,6 +54,7 @@ export function ConfirmCard({ title, message, actions }: ConfirmCardProps) {
         <Text variant="heading">{title}</Text>
       </View>
       <Text>{message}</Text>
+      {children}
       {actions.map((action) => (
         <Button
           key={action.label}

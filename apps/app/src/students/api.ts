@@ -315,9 +315,54 @@ export function removeStudentFromClassGroup(
   );
 }
 
-/** Inativar (`false`) encerra as matrículas no banco; reativar (`true`) não reabre. */
-export function setStudentActive(id: string, active: boolean): Promise<Result<true>> {
-  return voidResult(supabase.from('students').update({ active }).eq('id', id));
+/** Reativar. Não reabre as matrículas (a turma é escolhida de novo). */
+export function reactivateStudent(id: string): Promise<Result<true>> {
+  return voidResult(supabase.from('students').update({ active: true }).eq('id', id));
+}
+
+/**
+ * Inativar pela função do banco (tarefa 10): encerra as matrículas e, se `cancelOpenInvoices`,
+ * cancela as cobranças pendentes e atrasadas do aluno, tudo numa transação. Devolve quantas
+ * foram canceladas.
+ */
+export async function deactivateStudent(
+  id: string,
+  cancelOpenInvoices: boolean,
+): Promise<Result<{ cancelled: number }>> {
+  const { data, error, status } = await supabase.rpc('deactivate_student', {
+    p_student_id: id,
+    p_cancel_open_invoices: cancelOpenInvoices,
+  });
+  if (error || data === null) {
+    return { data: null, error: studentErrorMessage(error ?? {}, status) };
+  }
+  return { data: data as { cancelled: number }, error: null };
+}
+
+/** Cobrança em aberto do aluno, para a escolha ao inativar. */
+export interface OpenInvoice {
+  id: string;
+  reference_month: string;
+  due_date: string;
+  amount_cents: number;
+  status: 'pending' | 'overdue';
+}
+
+/** Pendentes e atrasadas do aluno, da mais antiga para a mais nova. Só dono e admin leem (RLS). */
+export async function listOpenInvoices(studentId: string): Promise<Result<OpenInvoice[]>> {
+  const { data, error, status } = await supabase
+    .from('invoices')
+    .select('id, reference_month, due_date, amount_cents, status')
+    .eq('student_id', studentId)
+    .in('status', ['pending', 'overdue'])
+    .order('due_date')
+    .order('id');
+  if (error) return { data: null, error: studentErrorMessage(error, status) };
+  const rows = (data ?? []) as OpenInvoice[];
+  return {
+    data: [...rows].sort((a, b) => a.due_date.localeCompare(b.due_date)),
+    error: null,
+  };
 }
 
 /** Aluno com o responsável, para a mensagem aos pais. */

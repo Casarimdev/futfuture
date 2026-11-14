@@ -1,5 +1,7 @@
 import {
   addMonths,
+  buildSchoolExport,
+  exportFileName,
   filterInvoices,
   FINANCE_CLASS_ALL,
   FINANCE_CLASS_NONE,
@@ -12,9 +14,10 @@ import {
   summarizeMonth,
   type FinanceInvoice,
   type FinanceStatusFilter,
+  type SchoolExportData,
 } from '@futfuture/shared';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronLeft, ChevronRight, Wallet } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Download, Wallet } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { SchoolSummary } from '../auth/AuthProvider';
@@ -34,16 +37,31 @@ import {
 } from '../components';
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
-import { getFinanceInvoices, type FinanceMonth } from './api';
+import { getFinanceInvoices, getSchoolExport, type FinanceMonth } from './api';
+import { downloadExport } from './downloadExport';
 import { FinanceSummaryCard } from './FinanceSummaryCard';
 import { InvoiceRows } from './InvoiceRows';
 
 export interface FinanceViewApi {
   getFinanceInvoices: (schoolId: string, month: string) => Promise<Result<FinanceMonth>>;
   listClassGroups: (schoolId: string) => Promise<Result<ClassGroup[]>>;
+  getSchoolExport: (schoolId: string) => Promise<Result<SchoolExportData>>;
+  /** Entrega o arquivo (baixa na web, compartilhar no celular); devolve a frase de erro ou null. */
+  downloadExport: (bytes: Uint8Array, fileName: string) => Promise<string | null>;
 }
 
-const DEFAULT_API: FinanceViewApi = { getFinanceInvoices, listClassGroups };
+const DEFAULT_API: FinanceViewApi = {
+  getFinanceInvoices,
+  listClassGroups,
+  getSchoolExport,
+  downloadExport,
+};
+
+type ExportState =
+  | { status: 'idle' }
+  | { status: 'busy' }
+  | { status: 'done'; message: string }
+  | { status: 'error'; message: string };
 
 /** "Novembro de 2026". */
 export function monthTitle(month: string): string {
@@ -101,6 +119,7 @@ export function FinanceView({ school, api = DEFAULT_API, now }: FinanceViewProps
   const [status, setStatus] = useState<FinanceStatusFilter>('all');
   const [classGroupId, setClassGroupId] = useState(FINANCE_CLASS_ALL);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const [exportState, setExportState] = useState<ExportState>({ status: 'idle' });
 
   const fetchAll = useCallback(async () => {
     const [finance, groups] = await Promise.all([
@@ -118,6 +137,34 @@ export function FinanceView({ school, api = DEFAULT_API, now }: FinanceViewProps
       void fetchAll();
     }, [fetchAll]),
   );
+
+  /**
+   * "Exportar dados": a planilha com alunos, responsáveis, turmas e cobranças (todas, não só o
+   * mês da tela). Os valores saem dos centavos, sem conta com float (packages/shared/src/export).
+   */
+  async function exportData() {
+    if (exportState.status === 'busy') return;
+    setExportState({ status: 'busy' });
+    const result = await api.getSchoolExport(school.id);
+    if (result.error !== null) {
+      setExportState({ status: 'error', message: result.error });
+      return;
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = buildSchoolExport(result.data, school.timezone);
+    } catch {
+      setExportState({ status: 'error', message: 'Não deu para gerar o arquivo. Tente de novo.' });
+      return;
+    }
+    const fileName = exportFileName(school.name, result.data.today);
+    const error = await api.downloadExport(bytes, fileName);
+    setExportState(
+      error
+        ? { status: 'error', message: error }
+        : { status: 'done', message: `Planilha pronta: ${fileName}.` },
+    );
+  }
 
   function changeMonth(next: string) {
     setMonth(next);
@@ -263,7 +310,32 @@ export function FinanceView({ school, api = DEFAULT_API, now }: FinanceViewProps
   }
 
   return (
-    <Screen width="page" top={<FrameHeader back={false} title="Financeiro" />}>
+    <Screen
+      width="page"
+      top={
+        <FrameHeader
+          back={false}
+          title="Financeiro"
+          actions={
+            <Button
+              label="Exportar dados"
+              accessibilityLabel="Exportar dados da escola em planilha"
+              Icon={Download}
+              variant="ghostOnFrame"
+              loading={exportState.status === 'busy'}
+              onPress={() => void exportData()}
+              testID="export-data"
+            />
+          }
+        />
+      }
+    >
+      {exportState.status === 'done' || exportState.status === 'error' ? (
+        <FormMessage
+          message={exportState.message}
+          tone={exportState.status === 'error' ? 'error' : 'info'}
+        />
+      ) : null}
       {monthBar}
       {content}
     </Screen>
