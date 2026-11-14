@@ -1,12 +1,20 @@
-import { formatBRL } from '@futfuture/shared';
+import {
+  EXPORT_SHEET_HEADERS,
+  formatBRL,
+  NETWORK_ERROR_MESSAGE,
+  readXlsx,
+} from '@futfuture/shared';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
+import { downloadExport } from '../src/finance/downloadExport';
 import { useLayoutMode } from '../src/frame/useLayoutMode';
 import { isDemoMode } from '../src/lib/env';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
 jest.mock('../src/lib/supabase');
+// O arquivo não é baixado de verdade: o teste lê os bytes que iriam para o download.
+jest.mock('../src/finance/downloadExport', () => ({ downloadExport: jest.fn() }));
 jest.mock('../src/frame/useLayoutMode', () => ({ useLayoutMode: jest.fn(() => 'narrow') }));
 jest.mock('../src/lib/env', () => ({
   ...jest.requireActual('../src/lib/env'),
@@ -337,7 +345,8 @@ describe('detalhe: desfazer e cancelar', () => {
     expect(supabase.rpc).toHaveBeenCalledWith('cancel_invoice', { p_invoice_id: 'c-bia' });
     expect(await screen.findByText('Cobrança cancelada.')).toBeOnTheScreen();
     expect(await screen.findByLabelText('Status: Cancelada')).toBeOnTheScreen();
-    expect(screen.getByText('Cobrança cancelada. Ela não muda mais.')).toBeOnTheScreen();
+    // A frase de sucesso já diz que foi cancelada: a nota de baixo não repete.
+    expect(screen.queryByText('Cobrança cancelada. Ela não muda mais.')).toBeNull();
     for (const name of [/Marcar/, /Cancelar cobrança/, /Desfazer/]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
@@ -389,5 +398,76 @@ describe('cartões do início', () => {
     expect(within(card).getByText(`${brl('150,00')}`)).toBeOnTheScreen();
     expect(within(card).queryByTestId('demo-tag')).toBeNull();
     expect(await screen.findByTestId('card-overdue')).toBeOnTheScreen();
+  });
+});
+
+describe('exportar dados', () => {
+  const download = jest.mocked(downloadExport);
+  beforeEach(() => download.mockReset().mockResolvedValue(null));
+
+  it('gera a planilha sem CPF e entrega com o nome da escola e a data', async () => {
+    // CPF guardado no aluno e no responsável: nada disso pode ir para o arquivo.
+    mockSetStudents([
+      {
+        id: 'ana',
+        name: 'Ana Teste',
+        document: '52998224725',
+        classGroupIds: ['sub9'],
+        guardian: { name: 'Maria Teste', phone: '+5512991234567', document: '11144477735' },
+      },
+    ]);
+    mockSetInvoices([
+      { id: 'c-ana', student_id: 'ana', reference_month: month, amount_cents: 15000 },
+    ]);
+    await openFinance();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Exportar dados da escola em planilha' }),
+    );
+
+    const fileName = `futfuture-escolinha-bola-de-ouro-${today}.xlsx`;
+    expect(await screen.findByText(`Planilha pronta: ${fileName}.`)).toBeOnTheScreen();
+    expect(download).toHaveBeenCalledTimes(1);
+    const [bytes, name] = download.mock.calls[0]!;
+    expect(name).toBe(fileName);
+
+    // A primeira aba (Alunos) volta pela leitura da tarefa 8.
+    const students = readXlsx(bytes).rows.map((row) => row.cells);
+    expect(students[0]).toEqual([...EXPORT_SHEET_HEADERS.students]);
+    expect(students[1]?.slice(0, 5)).toEqual([
+      'Ana Teste',
+      'Ativo',
+      'Sub-9',
+      'Maria Teste',
+      '(12) 99123-4567',
+    ]);
+    // Nem o CPF do aluno nem o do responsável vão para a planilha (as 4 abas, o formato e o
+    // dinheiro a partir dos centavos estão nos testes do shared, packages/shared/test/export).
+    const cells = students.flat().map(String);
+    expect(cells).not.toContain('52998224725');
+    expect(cells).not.toContain('11144477735');
+    expect(cells.some((cell) => cell.includes('CPF'))).toBe(false);
+  });
+
+  it('erro na leitura: a frase, e nenhum arquivo', async () => {
+    await openFinance();
+    jest
+      .mocked(supabase.rpc)
+      .mockResolvedValueOnce({ data: null, error: { message: 'x' }, status: 0 } as never);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Exportar dados da escola em planilha' }),
+    );
+    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeOnTheScreen();
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it('o aparelho não entrega o arquivo: a frase que o download devolve', async () => {
+    download.mockResolvedValueOnce('Não deu para gerar o arquivo. Tente de novo.');
+    await openFinance();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Exportar dados da escola em planilha' }),
+    );
+    expect(
+      await screen.findByText('Não deu para gerar o arquivo. Tente de novo.'),
+    ).toBeOnTheScreen();
   });
 });

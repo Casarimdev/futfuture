@@ -3,6 +3,7 @@ import {
   type FinanceInvoice,
   type InvoiceMethod,
   type InvoiceStatus,
+  type SchoolExportData,
 } from '@futfuture/shared';
 import type { Result } from '../classGroups/api';
 import { supabase } from '../lib/supabase';
@@ -109,6 +110,16 @@ export function undoManualPayment(invoiceId: string): Promise<Result<InvoiceReco
 
 export function cancelInvoice(invoiceId: string): Promise<Result<InvoiceRecord>> {
   return invoiceAction('cancel_invoice', { p_invoice_id: invoiceId });
+}
+
+/**
+ * Os dados da escola para a planilha (`school_export`, só dono e admin). A função lê só as
+ * colunas aprovadas: sem CPF, observações nem quem deu baixa.
+ */
+export async function getSchoolExport(schoolId: string): Promise<Result<SchoolExportData>> {
+  const response = await supabase.rpc('school_export', { p_school_id: schoolId });
+  if (response.error || response.data === null) return failure(response);
+  return { data: response.data as SchoolExportData, error: null };
 }
 
 export const INVOICE_NOT_FOUND_MESSAGE =

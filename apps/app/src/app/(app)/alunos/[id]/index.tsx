@@ -1,4 +1,4 @@
-import { formatSchedule, joinPtBr, sortByName } from '@futfuture/shared';
+import { formatSchedule, joinPtBr, schoolToday, sortByName } from '@futfuture/shared';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -12,12 +12,16 @@ import { FormMessage } from '../../../../auth/FormMessage';
 import { listClassGroups, type ClassGroup } from '../../../../classGroups/api';
 import { backTo } from '../../../../lib/backTo';
 import {
+  deactivateStudent,
   getStudent,
+  listOpenInvoices,
+  reactivateStudent,
   removeStudentFromClassGroup,
-  setStudentActive,
   updateStudent,
+  type OpenInvoice,
   type StudentDetail,
 } from '../../../../students/api';
+import { OpenInvoiceList, openInvoicesMessage } from '../../../../students/OpenInvoiceList';
 import { StudentForm } from '../../../../students/StudentForm';
 import { useTheme } from '../../../../theme';
 
@@ -26,8 +30,16 @@ type Load =
   | { status: 'error'; message: string }
   | { status: 'ready'; student: StudentDetail; groups: ClassGroup[] };
 
-/** Confirmação aberta: inativar, ou tirar da última turma. */
-type Confirm = null | { kind: 'inactivate' } | { kind: 'lastClassGroup'; classGroupId: string };
+/** Confirmação aberta: inativar (com as cobranças em aberto do aluno), ou tirar da última turma. */
+type Confirm =
+  | null
+  | { kind: 'inactivate'; invoices: OpenInvoice[] }
+  | { kind: 'lastClassGroup'; classGroupId: string };
+
+/** "1 cobrança cancelada", "2 cobranças canceladas". */
+function cancelledText(count: number): string {
+  return count === 1 ? '1 cobrança cancelada' : `${count} cobranças canceladas`;
+}
 
 export default function StudentScreen() {
   const router = useRouter();
@@ -40,6 +52,9 @@ export default function StudentScreen() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
+  // Lendo as cobranças em aberto antes de abrir a confirmação de inativar.
+  const [checking, setChecking] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
     if (!schoolId) return;
@@ -74,6 +89,7 @@ export default function StudentScreen() {
   async function run(action: () => Promise<{ error: string | null }>) {
     if (busy) return;
     setActionError(null);
+    setDone(null);
     setBusy(true);
     try {
       const { error } = await action();
@@ -92,12 +108,59 @@ export default function StudentScreen() {
     router.push({ pathname: '/alunos/[id]/turma', params: { id, trocar: from } });
   const addClassGroup = () => router.push({ pathname: '/alunos/[id]/turma', params: { id } });
   // Inativar e reativar mudam o número de alunos do cartão da escola.
-  async function setActive(active: boolean) {
-    const result = await setStudentActive(id, active);
+  async function reactivate() {
+    const result = await reactivateStudent(id);
     if (!result.error) refreshStudentCount();
     return result;
   }
-  const inactivate = () => run(() => setActive(false));
+
+  /**
+   * Inativa pela função do banco. `cancelInvoices`: cancela junto as cobranças em aberto
+   * (pendentes e atrasadas); `kept`: quantas ficam em aberto quando o dono escolhe manter.
+   */
+  function inactivate(cancelInvoices: boolean, kept = 0) {
+    return run(async () => {
+      const result = await deactivateStudent(id, cancelInvoices);
+      if (result.error !== null) return result;
+      refreshStudentCount();
+      const { cancelled } = result.data;
+      setDone(
+        cancelled > 0
+          ? `Aluno inativado. ${cancelledText(cancelled)}.`
+          : kept > 0
+            ? 'Aluno inativado. As cobranças em aberto continuam no Financeiro.'
+            : 'Aluno inativado.',
+      );
+      return result;
+    });
+  }
+
+  /**
+   * Antes de inativar, lê as cobranças em aberto (só quem vê o financeiro; o RLS também só deixa
+   * o dono e o admin). Com cobrança em aberto, a confirmação pede a escolha. `fromLastClassGroup`:
+   * o dono já confirmou no cartão da última turma; sem cobrança em aberto, inativa direto.
+   */
+  async function startInactivate(fromLastClassGroup: boolean) {
+    if (busy || checking) return;
+    setActionError(null);
+    setDone(null);
+    let invoices: OpenInvoice[] = [];
+    if (viewFinance) {
+      setChecking(true);
+      const result = await listOpenInvoices(id);
+      setChecking(false);
+      if (result.error !== null) {
+        setActionError(result.error);
+        return;
+      }
+      invoices = result.data;
+    }
+    if (fromLastClassGroup && invoices.length === 0) {
+      await inactivate(false);
+      return;
+    }
+    setConfirm({ kind: 'inactivate', invoices });
+  }
 
   let content;
   if (load.status === 'loading') {
@@ -113,6 +176,7 @@ export default function StudentScreen() {
     );
   } else {
     const { student } = load;
+    const today = schoolToday(school?.timezone ?? 'America/Sao_Paulo');
     const groups = sortByName(
       load.groups.filter((group) => student.classGroupIds.includes(group.id)),
     );
@@ -137,7 +201,11 @@ export default function StudentScreen() {
                 message={`${student.name} vai ficar sem turma. Troque de turma ou, se saiu da escola, inative o aluno.`}
                 actions={[
                   { label: 'Trocar de turma', onPress: () => changeClassGroup(group.id) },
-                  { label: 'Inativar aluno', loading: busy, onPress: inactivate },
+                  {
+                    label: 'Inativar aluno',
+                    loading: busy || checking,
+                    onPress: () => void startInactivate(true),
+                  },
                   { label: 'Cancelar', onPress: () => setConfirm(null) },
                 ]}
               />
@@ -175,12 +243,33 @@ export default function StudentScreen() {
     const activeActions = student.active ? (
       <>
         {classGroupsCard}
-        {confirm?.kind === 'inactivate' ? (
+        {confirm?.kind === 'inactivate' && confirm.invoices.length > 0 ? (
+          <ConfirmCard
+            title={`Inativar ${student.name}?`}
+            message={openInvoicesMessage(confirm.invoices)}
+            actions={[
+              {
+                label: 'Inativar e cancelar as cobranças',
+                loading: busy,
+                onPress: () => void inactivate(true),
+              },
+              {
+                label: 'Inativar e manter',
+                loading: busy,
+                onPress: () => void inactivate(false, confirm.invoices.length),
+              },
+              // "Cancelar" aqui confundiria com cancelar as cobranças.
+              { label: 'Não inativar', onPress: () => setConfirm(null) },
+            ]}
+          >
+            <OpenInvoiceList invoices={confirm.invoices} today={today} />
+          </ConfirmCard>
+        ) : confirm?.kind === 'inactivate' ? (
           <ConfirmCard
             title={`Inativar ${student.name}?`}
             message="O aluno sai de todas as turmas. Para voltar, reative e escolha a turma de novo."
             actions={[
-              { label: 'Inativar aluno', loading: busy, onPress: inactivate },
+              { label: 'Inativar aluno', loading: busy, onPress: () => void inactivate(false) },
               { label: 'Cancelar', onPress: () => setConfirm(null) },
             ]}
           />
@@ -189,7 +278,8 @@ export default function StudentScreen() {
           <Button
             label="Inativar aluno"
             variant="secondary"
-            onPress={() => setConfirm({ kind: 'inactivate' })}
+            loading={checking}
+            onPress={() => void startInactivate(false)}
           />
         ) : null}
       </>
@@ -198,13 +288,19 @@ export default function StudentScreen() {
         label="Reativar aluno"
         variant="secondary"
         loading={busy}
-        onPress={() => run(() => setActive(true))}
+        onPress={() => run(reactivate)}
       />
     );
 
     const { guardian } = student;
     content = (
       <>
+        {done ? (
+          // Região viva: o leitor de tela anuncia que o aluno foi inativado (e as cobranças).
+          <Text accessibilityLiveRegion="polite" accessibilityRole="alert" testID="action-done">
+            {done}
+          </Text>
+        ) : null}
         {student.active ? null : (
           <Text accessibilityLiveRegion="polite">
             Aluno inativo: não aparece nas turmas nem na chamada.

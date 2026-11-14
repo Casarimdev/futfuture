@@ -141,7 +141,7 @@ export function InvoiceView({ school, invoiceId, api = DEFAULT_API }: InvoiceVie
     }
   }
 
-  const back = <FrameHeader title="Cobrança" fallbackHref="/financeiro" />;
+  const back = <FrameHeader eyebrow="Financeiro" title="Cobrança" fallbackHref="/financeiro" />;
 
   if (load.status === 'loading') {
     return (
@@ -201,7 +201,14 @@ export function InvoiceView({ school, invoiceId, api = DEFAULT_API }: InvoiceVie
 
   return (
     <Screen
-      top={<FrameHeader title={name} subtitle={monthText(invoice)} fallbackHref="/financeiro" />}
+      top={
+        <FrameHeader
+          eyebrow="Financeiro"
+          title={name}
+          subtitle={monthText(invoice)}
+          fallbackHref="/financeiro"
+        />
+      }
       footer={footer}
     >
       {done ? (
@@ -320,7 +327,8 @@ export function InvoiceView({ school, invoiceId, api = DEFAULT_API }: InvoiceVie
       {invoice.status === 'paid' ? (
         <Text color="inkMuted">Paga pelo app. Esta cobrança não muda mais.</Text>
       ) : null}
-      {invoice.status === 'cancelled' ? (
+      {/* Logo depois de cancelar, a mensagem de sucesso já diz isso. */}
+      {invoice.status === 'cancelled' && !done ? (
         <Text color="inkMuted">Cobrança cancelada. Ela não muda mais.</Text>
       ) : null}
     </Screen>

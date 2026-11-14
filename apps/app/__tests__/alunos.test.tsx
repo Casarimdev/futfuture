@@ -593,6 +593,177 @@ describe('Tela do aluno', () => {
     expect(screen.getByRole('button', { name: 'Adicionar a uma turma' })).toBeOnTheScreen();
   });
 
+  describe('inativar com cobranças em aberto', () => {
+    const today = supabaseMock.mockToday();
+    /** Pendente vencida (aparece como atrasada), atrasada, paga e cancelada. */
+    function withInvoices() {
+      mockSetStudents([{ id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9'] }]);
+      supabaseMock.mockSetInvoices([
+        {
+          id: 'out',
+          student_id: 'pedro',
+          reference_month: '2026-10-01',
+          due_date: '2026-10-10',
+          status: 'overdue',
+          amount_cents: 15000,
+        },
+        {
+          id: 'nov',
+          student_id: 'pedro',
+          reference_month: '2026-11-01',
+          due_date: '2026-11-10',
+          status: 'pending',
+          amount_cents: 12750,
+        },
+        {
+          id: 'set',
+          student_id: 'pedro',
+          reference_month: '2026-09-01',
+          due_date: '2026-09-10',
+          status: 'paid_manual',
+          method: 'manual',
+          paid_at: '2026-09-10T15:00:00Z',
+          paid_amount_cents: 15000,
+        },
+        {
+          id: 'ago',
+          student_id: 'pedro',
+          reference_month: '2026-08-01',
+          due_date: '2026-08-10',
+          status: 'cancelled',
+          cancelled_at: '2026-08-11T15:00:00Z',
+        },
+        // De outro aluno: não entra na lista nem é cancelada.
+        { id: 'outro', student_id: 'ana', status: 'pending' },
+      ]);
+    }
+    const statusOf = (id: string) =>
+      supabaseMock.mockGetInvoices().find((row) => row.id === id)?.status;
+    const deactivateCalls = () =>
+      jest
+        .mocked(supabaseMock.supabase.rpc)
+        .mock.calls.filter(([fn]) => fn === 'deactivate_student');
+
+    it('lista só as em aberto, com mês, vencimento, valor e situação', async () => {
+      withInvoices();
+      await openStudent('Pedro Souza');
+      await fireEvent.press(screen.getByRole('button', { name: 'Inativar aluno' }));
+
+      const card = await screen.findByTestId('confirm-card');
+      expect(within(card).getByRole('header', { name: 'Inativar Pedro Souza?' })).toBeOnTheScreen();
+      expect(
+        within(card).getByText(
+          /^O aluno sai de todas as turmas e tem 2 cobranças em aberto \(R\$\s277,50 no total\)\./,
+        ),
+      ).toBeOnTheScreen();
+      const rows = within(card).getByTestId('open-invoices');
+      // Da mais antiga para a mais nova; a pendente vencida já aparece como atrasada.
+      const novStatus = '2026-11-10' < today ? 'Atrasado' : 'Pendente';
+      expect(
+        within(rows)
+          .getAllByLabelText(/^Mensalidade/)
+          .map((row) => String(row.props.accessibilityLabel)),
+      ).toEqual([
+        expect.stringMatching(
+          /^Mensalidade de outubro de 2026, Vence 10\/10, R\$\s150,00, Atrasado$/,
+        ),
+        expect.stringMatching(
+          new RegExp(`^Mensalidade de novembro de 2026, Vence 10/11, R\\$\\s127,50, ${novStatus}$`),
+        ),
+      ]);
+      expect(within(card).getByRole('button', { name: 'Não inativar' })).toBeOnTheScreen();
+
+      await fireEvent.press(within(card).getByRole('button', { name: 'Não inativar' }));
+      expect(screen.queryByTestId('confirm-card')).toBeNull();
+      expect(mockGetStudents()[0]?.active).toBe(true);
+      expect(deactivateCalls()).toHaveLength(0);
+    });
+
+    it('"Inativar e cancelar as cobranças": inativa e cancela só as em aberto, numa chamada', async () => {
+      withInvoices();
+      await openStudent('Pedro Souza');
+      await fireEvent.press(screen.getByRole('button', { name: 'Inativar aluno' }));
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Inativar e cancelar as cobranças' }),
+      );
+
+      expect(await screen.findByText('Aluno inativado. 2 cobranças canceladas.')).toBeOnTheScreen();
+      expect(deactivateCalls()).toEqual([
+        ['deactivate_student', { p_student_id: 'pedro', p_cancel_open_invoices: true }],
+      ]);
+      expect(mockGetStudents()[0]?.active).toBe(false);
+      expect(mockOpenClassGroupIds('pedro')).toEqual([]);
+      expect(['out', 'nov', 'set', 'ago', 'outro'].map(statusOf)).toEqual([
+        'cancelled',
+        'cancelled',
+        'paid_manual',
+        'cancelled',
+        'pending',
+      ]);
+    });
+
+    it('"Inativar e manter": inativa e as cobranças continuam em aberto', async () => {
+      withInvoices();
+      await openStudent('Pedro Souza');
+      await fireEvent.press(screen.getByRole('button', { name: 'Inativar aluno' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Inativar e manter' }));
+
+      expect(
+        await screen.findByText('Aluno inativado. As cobranças em aberto continuam no Financeiro.'),
+      ).toBeOnTheScreen();
+      expect(deactivateCalls()).toEqual([
+        ['deactivate_student', { p_student_id: 'pedro', p_cancel_open_invoices: false }],
+      ]);
+      expect(mockGetStudents()[0]?.active).toBe(false);
+      expect(['out', 'nov'].map(statusOf)).toEqual(['overdue', 'pending']);
+    });
+
+    it('pela última turma: com cobrança em aberto, abre a escolha em vez de inativar direto', async () => {
+      withInvoices();
+      await openStudent('Pedro Souza');
+      await fireEvent.press(screen.getByRole('button', { name: 'Tirar da turma Sub-9 manhã' }));
+      await fireEvent.press(
+        within(screen.getByTestId('confirm-card')).getByRole('button', { name: 'Inativar aluno' }),
+      );
+      expect(
+        await screen.findByRole('button', { name: 'Inativar e cancelar as cobranças' }),
+      ).toBeOnTheScreen();
+      expect(mockGetStudents()[0]?.active).toBe(true);
+      expect(deactivateCalls()).toHaveLength(0);
+    });
+
+    it('sem cobrança em aberto: a confirmação de sempre, também pela função do banco', async () => {
+      mockSetStudents([{ id: 'pedro', name: 'Pedro Souza', classGroupIds: ['sub9'] }]);
+      supabaseMock.mockSetInvoices([{ student_id: 'pedro', status: 'cancelled' }]);
+      await openStudent('Pedro Souza');
+      await fireEvent.press(screen.getByRole('button', { name: 'Inativar aluno' }));
+      const card = await screen.findByTestId('confirm-card');
+      expect(within(card).queryByTestId('open-invoices')).toBeNull();
+      await fireEvent.press(within(card).getByRole('button', { name: 'Inativar aluno' }));
+      expect(await screen.findByText('Aluno inativado.')).toBeOnTheScreen();
+      expect(deactivateCalls()).toEqual([
+        ['deactivate_student', { p_student_id: 'pedro', p_cancel_open_invoices: false }],
+      ]);
+    });
+
+    it('erro ao inativar: avisa, o aluno continua ativo e a escolha continua aberta', async () => {
+      withInvoices();
+      await openStudent('Pedro Souza');
+      await fireEvent.press(screen.getByRole('button', { name: 'Inativar aluno' }));
+      await screen.findByTestId('open-invoices');
+      jest
+        .mocked(supabaseMock.supabase.rpc)
+        .mockResolvedValueOnce({ data: null, error: { message: 'x' }, status: 0 } as never);
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Inativar e cancelar as cobranças' }),
+      );
+      expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeOnTheScreen();
+      expect(mockGetStudents()[0]?.active).toBe(true);
+      expect(statusOf('out')).toBe('overdue');
+      expect(screen.getByTestId('open-invoices')).toBeOnTheScreen();
+    });
+  });
+
   it('aluno que não existe (ou de outra escola): avisa e oferece tentar de novo', async () => {
     await openList();
     await act(() => router.push('/alunos/nao-existe'));
