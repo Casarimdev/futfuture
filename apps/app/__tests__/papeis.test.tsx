@@ -14,6 +14,7 @@ const {
   mockSession,
   mockSetClassGroups,
   mockSetSchool,
+  mockSetInvoices,
   mockSetSession,
   mockSetStudents,
 } = supabaseMock;
@@ -88,13 +89,20 @@ describe.each<Role>(['owner', 'admin'])('%s vê as ações de alunos e turmas', 
     expect(screen.queryByTestId('not-allowed')).toBeNull();
   });
 
-  it('menu lateral com Financeiro', async () => {
+  it('menu lateral com Financeiro, que abre o painel', async () => {
     jest.mocked(useLayoutMode).mockReturnValue('wide');
-    await openAt('/inicio');
+    const app = await openAt('/inicio');
     const sidebar = await screen.findByTestId('sidebar');
-    expect(
-      within(sidebar).getByRole('menuitem', { name: 'Financeiro, em breve' }),
-    ).toBeOnTheScreen();
+    const item = within(sidebar).getByRole('menuitem', { name: 'Financeiro' });
+    expect(item).toBeEnabled();
+    await fireEvent.press(item);
+    expect(app.getPathname()).toBe('/financeiro');
+  });
+
+  it('Financeiro na barra de baixo do celular', async () => {
+    await openAt('/inicio');
+    const nav = await screen.findByTestId('bottom-nav');
+    expect(within(nav).getByRole('tab', { name: 'Financeiro' })).toBeOnTheScreen();
   });
 });
 
@@ -168,6 +176,35 @@ describe('coach: sem as ações que o banco recusaria', () => {
     expect(mockGetSelects().slice(before)).toEqual([]);
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar para a turma' }));
     expect(app.getPathname()).toBe('/turmas/sub9');
+  });
+
+  it.each(['/financeiro', '/financeiro/cobranca-1'])(
+    'link direto para %s: aviso, sem ler cobrança nenhuma',
+    async (path) => {
+      mockSetInvoices([{ id: 'cobranca-1', student_id: 'pedro' }]);
+      const app = await openAt('/inicio');
+      const selects = mockGetSelects().length;
+      const rpcs = supabaseMock.supabase.rpc.mock.calls.length;
+      await act(async () => router.push(path as never));
+      const notice = await screen.findByTestId('not-allowed');
+      expect(
+        within(notice).getByText(
+          'Só o dono ou um administrador da escola pode ver o financeiro. Se precisar, fale com o dono.',
+        ),
+      ).toBeOnTheScreen();
+      // A tela de verdade nem montou: nada de invoices nem de finance_invoices.
+      expect(mockGetSelects().slice(selects)).toEqual([]);
+      expect(supabaseMock.supabase.rpc.mock.calls.slice(rpcs)).toEqual([]);
+      await fireEvent.press(within(notice).getByRole('button', { name: 'Voltar para o início' }));
+      expect(app.getPathname()).toBe('/inicio');
+    },
+  );
+
+  it('barra de baixo do celular sem Financeiro', async () => {
+    await openAt('/inicio');
+    const nav = await screen.findByTestId('bottom-nav');
+    expect(within(nav).queryByRole('tab', { name: 'Financeiro' })).toBeNull();
+    expect(within(nav).getAllByRole('tab')).toHaveLength(4);
   });
 
   it('menu lateral sem Financeiro', async () => {

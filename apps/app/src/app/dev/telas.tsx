@@ -10,6 +10,8 @@ import {
   weekdayOf,
   type AttendanceEntry,
   type AttendanceStatus,
+  type FinanceInvoice,
+  type SchoolExportData,
   type TeamMember,
 } from '@futfuture/shared';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -21,15 +23,24 @@ import { AuthContext, type AuthState, type SchoolSummary } from '../../auth/Auth
 import type { ClassGroup } from '../../classGroups/api';
 import { ClassGroupForm } from '../../classGroups/ClassGroupForm';
 import { ClassGroupStudents } from '../../classGroups/ClassGroupStudents';
-import { Button, FrameHeader, Screen, Text } from '../../components';
+import { Button, ConfirmCard, FrameHeader, Screen, Text } from '../../components';
 import { demoFinanceSummary } from '../../finance/demoFinance';
+import { downloadExport } from '../../finance/downloadExport';
+import { FinanceView, type FinanceViewApi } from '../../finance/FinanceView';
+import { InvoiceView, type InvoiceViewApi } from '../../finance/InvoiceView';
 import { AppFrame } from '../../frame/AppFrame';
 import { LayoutModeOverride } from '../../frame/useLayoutMode';
 import { HomeView } from '../../home/HomeView';
 import { WeekScheduleCard } from '../../home/WeekScheduleCard';
 import { now } from '../../lib/clock';
 import { SearchContext } from '../../search/searchContext';
-import type { ActiveStudent, StudentContact, StudentListItem } from '../../students/api';
+import type {
+  ActiveStudent,
+  OpenInvoice,
+  StudentContact,
+  StudentListItem,
+} from '../../students/api';
+import { OpenInvoiceList, openInvoicesMessage } from '../../students/OpenInvoiceList';
 import { StudentsList } from '../../students/StudentsList';
 import type { PendingInvite, SelfMember } from '../../team/api';
 import { MyDataView, type MyDataApi } from '../../team/MyDataView';
@@ -211,10 +222,198 @@ const SCREENS = {
   mensalidadeAluno: 'Mensalidade do aluno (cartão da ficha e formulário com desconto)',
   mensalidadeTurma: 'Mensalidade da turma (sem desconto, escolha do mês)',
   importarMensalidades: 'Importar mensalidades: prévia com problemas e alunos sem mensalidade',
+  financeiro: 'Financeiro: números do mês, atrasadas de outros meses e lista',
+  financeiroVazio: 'Financeiro sem cobrança no mês',
+  cobranca: 'Cobrança atrasada (baixa por fora e cancelar)',
+  cobrancaPaga: 'Cobrança paga por fora (desfazer)',
+  inativarComCobrancas: 'Inativar aluno com cobranças em aberto (a escolha)',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
 
 const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Cobranças fictícias do Financeiro: as do mês (pagas, pagas por fora, pendentes, uma
+ * cancelada, uma pendente já vencida) e duas atrasadas do mês passado. Nomes longos de
+ * propósito. Baixa, desfazer e cancelar mudam só a memória desta tela.
+ */
+function devFinanceInvoices(today: string): FinanceInvoice[] {
+  const month = monthStart(today);
+  const lastMonth = addMonths(month, -1);
+  const statuses: FinanceInvoice['status'][] = [
+    'paid',
+    'paid_manual',
+    'pending',
+    'pending',
+    'paid',
+    'pending',
+    'cancelled',
+    'paid',
+    'paid_manual',
+    'pending',
+    'paid',
+  ];
+  const active = PEOPLE.filter(([, , , isActive]) => isActive);
+  const rows: FinanceInvoice[] = active.map(([name, guardianName, classGroupIds], i) => {
+    const status = statuses[i % statuses.length]!;
+    // A quarta pendente venceu ontem (atrasada de fato, antes do mark-overdue rodar).
+    const dueDate =
+      i === 3 && today.slice(8) !== '01' ? addDays(today, -1) : addDays(addMonths(month, 1), -1);
+    const paid = status === 'paid' || status === 'paid_manual';
+    return {
+      id: `cobranca-${i}`,
+      studentId: `aluno-${i}`,
+      studentName: name,
+      studentActive: true,
+      guardianName,
+      guardianPhone: `+5512990000${String(i).padStart(3, '0')}`,
+      classGroupIds,
+      referenceMonth: month,
+      dueDate,
+      amountCents: i === 4 ? 13500 : 15000,
+      status,
+      method: status === 'paid_manual' ? 'manual' : status === 'paid' ? 'pix' : null,
+      paidAt: paid ? `${today}T15:00:00Z` : null,
+      paidAmountCents: paid ? (i === 4 ? 13500 : 15000) : null,
+      cancelledAt: status === 'cancelled' ? `${today}T15:00:00Z` : null,
+    };
+  });
+  for (const [i, index] of [2, 3].entries()) {
+    const [name, guardianName, classGroupIds] = active[index]!;
+    rows.push({
+      id: `atrasada-${i}`,
+      studentId: `aluno-${index}`,
+      studentName: name,
+      studentActive: true,
+      guardianName,
+      guardianPhone: `+5512990000${String(index).padStart(3, '0')}`,
+      classGroupIds,
+      referenceMonth: lastMonth,
+      dueDate: `${lastMonth.slice(0, 8)}10`,
+      amountCents: 15000,
+      status: 'overdue',
+      method: null,
+      paidAt: null,
+      paidAmountCents: null,
+      cancelledAt: null,
+    });
+  }
+  return rows;
+}
+
+/**
+ * Exportação fictícia com as mesmas pessoas, turmas e cobranças da tela (acentos, apóstrofo,
+ * nome longo, inativo, desconto e sem mensalidade), para conferir o .xlsx no Excel e no Sheets.
+ */
+function devSchoolExport(today: string, rows: readonly FinanceInvoice[]): SchoolExportData {
+  const people: [string, string, string[], boolean][] = [
+    ...PEOPLE,
+    ["Joana D'Ávila Conceição", "Lúcia D'Ávila", [], false],
+  ];
+  return {
+    today,
+    students: people.map(([name], i) => ({
+      id: `aluno-${i}`,
+      name,
+      guardian_id: `resp-${i}`,
+      active: people[i]![3],
+      created_at: '2026-02-03T13:00:00Z',
+      birth_date: i % 3 === 0 ? `201${i % 10}-0${(i % 9) + 1}-15` : null,
+      tuition_amount_cents: i === people.length - 1 ? null : 15000,
+      tuition_due_day: i === people.length - 1 ? null : 10,
+      tuition_discount_percent: i === 4 ? 10 : i === people.length - 1 ? null : 0,
+      tuition_discount_reason: i === 4 ? 'sibling' : null,
+    })),
+    guardians: people.map(([, guardianName], i) => ({
+      id: `resp-${i}`,
+      name: guardianName,
+      phone: `+5512990000${String(i).padStart(3, '0')}`,
+      email: i % 2 === 0 ? `responsavel${i}@exemplo.test` : null,
+    })),
+    class_groups: GROUPS.map(
+      ({ id, name, weekdays, start_time, end_time, category, capacity, active }) => ({
+        id,
+        name,
+        weekdays,
+        start_time,
+        end_time,
+        category,
+        capacity,
+        active,
+      }),
+    ),
+    enrollments: people.flatMap(([, , classGroupIds, active], i) =>
+      active
+        ? classGroupIds.map((class_group_id) => ({ student_id: `aluno-${i}`, class_group_id }))
+        : [],
+    ),
+    invoices: rows.map((row) => ({
+      student_id: row.studentId,
+      guardian_id: row.studentId.replace('aluno-', 'resp-'),
+      reference_month: row.referenceMonth,
+      due_date: row.dueDate,
+      amount_cents: row.amountCents,
+      status: row.status,
+      method: row.method,
+      paid_at: row.paidAt,
+      paid_amount_cents: row.paidAmountCents,
+      cancelled_at: row.cancelledAt,
+    })),
+  };
+}
+
+/** Financeiro e cobrança fictícios em memória (`empty`: escola sem cobrança no mês). */
+function devFinanceApi(today: string, empty = false): FinanceViewApi & InvoiceViewApi {
+  let rows = empty ? [] : devFinanceInvoices(today);
+  const update = (id: string, patch: Partial<FinanceInvoice>) => {
+    rows = rows.map((row) => (row.id === id ? { ...row, ...patch } : row));
+    const row = rows.find((candidate) => candidate.id === id)!;
+    return { data: { id, status: row.status, paid_at: row.paidAt }, error: null };
+  };
+  return {
+    getFinanceInvoices: async (_schoolId, month) => ({
+      data: {
+        today,
+        month,
+        invoices: rows.filter(
+          (row) =>
+            row.referenceMonth === month ||
+            row.status === 'overdue' ||
+            (row.status === 'pending' && row.dueDate < today),
+        ),
+      },
+      error: null,
+    }),
+    listClassGroups: async () => ({ data: GROUPS, error: null }),
+    getSchoolExport: async () => ({ data: devSchoolExport(today, rows), error: null }),
+    // De verdade: na web baixa o .xlsx fictício (para abrir no Excel e no Google Sheets).
+    downloadExport,
+    getInvoice: async (_schoolId, id) => {
+      const invoice = rows.find((row) => row.id === id);
+      return invoice
+        ? { data: { today, invoice }, error: null }
+        : { data: null, error: 'Não encontramos essa cobrança.' };
+    },
+    markPaidManual: async (id, paidOn) =>
+      update(id, {
+        status: 'paid_manual',
+        method: 'manual',
+        paidAt: `${paidOn}T15:00:00Z`,
+        paidAmountCents: rows.find((row) => row.id === id)?.amountCents ?? null,
+      }),
+    undoManualPayment: async (id) => {
+      const row = rows.find((candidate) => candidate.id === id)!;
+      return update(id, {
+        status: row.dueDate < today ? 'overdue' : 'pending',
+        method: null,
+        paidAt: null,
+        paidAmountCents: null,
+      });
+    },
+    cancelInvoice: async (id) =>
+      update(id, { status: 'cancelled', cancelledAt: `${today}T15:00:00Z` }),
+  };
+}
 
 /** Equipe fictícia em memória: convidar, trocar e remover funcionam só nesta tela. */
 function devTeamApi(): TeamApi {
@@ -342,6 +541,8 @@ function DevScreens() {
   const [filter, setFilter] = useState('all');
   const teamApi = useMemo(() => devTeamApi(), []);
   const myDataApi = useMemo(() => devMyDataApi(), []);
+  const financeApi = useMemo(() => devFinanceApi(today), [today]);
+  const emptyFinanceApi = useMemo(() => devFinanceApi(today, true), [today]);
 
   const auth = {
     initializing: false,
@@ -461,6 +662,16 @@ function DevScreens() {
         />
       </Screen>
     );
+  } else if (screen === 'financeiro') {
+    content = <FinanceView school={SCHOOL} api={financeApi} now={at} />;
+  } else if (screen === 'financeiroVazio') {
+    content = <FinanceView school={SCHOOL} api={emptyFinanceApi} now={at} />;
+  } else if (screen === 'cobranca') {
+    content = <InvoiceView school={SCHOOL} invoiceId="atrasada-0" api={financeApi} />;
+  } else if (screen === 'cobrancaPaga') {
+    content = <InvoiceView school={SCHOOL} invoiceId="cobranca-1" api={financeApi} />;
+  } else if (screen === 'inativarComCobrancas') {
+    content = <DevDeactivateChoice today={today} />;
   } else if (screen === 'equipe') {
     content = <TeamView school={SCHOOL} api={teamApi} />;
   } else if (screen === 'meusDados') {
@@ -711,7 +922,12 @@ function DevScreens() {
           <SearchContext.Provider value={search}>
             <LayoutModeOverride.Provider value={size.mode}>
               <AppFrame
-                bottomNav={screen === 'inicio' || screen === 'alunos' || screen === 'equipe'}
+                bottomNav={
+                  screen === 'inicio' ||
+                  screen === 'alunos' ||
+                  screen === 'financeiro' ||
+                  screen === 'financeiroVazio'
+                }
               >
                 {content}
               </AppFrame>
@@ -726,3 +942,59 @@ function DevScreens() {
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
 });
+
+/**
+ * A confirmação de inativar da ficha do aluno, com três cobranças em aberto (uma atrasada de
+ * outro mês, a do mês e uma pendente). Os botões só mudam a mensagem desta tela.
+ */
+function DevDeactivateChoice({ today }: { today: string }) {
+  const [done, setDone] = useState<string | null>(null);
+  const month = monthStart(today);
+  const invoices: OpenInvoice[] = [
+    {
+      id: 'aberta-1',
+      reference_month: addMonths(month, -2),
+      due_date: addDays(addMonths(month, -2), 9),
+      amount_cents: 15000,
+      status: 'overdue',
+    },
+    {
+      id: 'aberta-2',
+      reference_month: addMonths(month, -1),
+      due_date: addDays(addMonths(month, -1), 9),
+      amount_cents: 12750,
+      status: 'pending',
+    },
+    {
+      id: 'aberta-3',
+      reference_month: month,
+      due_date: addDays(month, 27),
+      amount_cents: 12750,
+      status: 'pending',
+    },
+  ];
+  const name = 'Maria Eduarda Albuquerque de Oliveira Santos';
+  return (
+    <Screen top={<FrameHeader eyebrow="Alunos" title="Aluno" fallbackHref="/dev/telas" />}>
+      {done ? <Text accessibilityLiveRegion="polite">{done}</Text> : null}
+      <ConfirmCard
+        title={`Inativar ${name}?`}
+        message={openInvoicesMessage(invoices)}
+        actions={[
+          {
+            label: 'Inativar e cancelar as cobranças',
+            onPress: () => setDone('Aluno inativado. 3 cobranças canceladas.'),
+          },
+          {
+            label: 'Inativar e manter',
+            onPress: () =>
+              setDone('Aluno inativado. As cobranças em aberto continuam no Financeiro.'),
+          },
+          { label: 'Não inativar', onPress: () => setDone(null) },
+        ]}
+      >
+        <OpenInvoiceList invoices={invoices} today={today} />
+      </ConfirmCard>
+    </Screen>
+  );
+}

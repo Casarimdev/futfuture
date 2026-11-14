@@ -139,12 +139,21 @@ export interface TuitionPlanRow {
   discount_reason: 'sibling' | 'scholarship' | 'other' | null;
 }
 
-/** Cobrança (invoices): só o que as telas leem nesta fase. */
+/** Cobrança (invoices), como o banco devolve. */
 export interface InvoiceRow {
   id: string;
   school_id: string;
   student_id: string;
+  /** Padrão: o responsável atual do aluno. */
+  guardian_id: string | null;
   reference_month: string;
+  due_date: string;
+  amount_cents: number;
+  status: 'pending' | 'overdue' | 'paid' | 'paid_manual' | 'cancelled';
+  method: 'pix_automatic' | 'pix' | 'manual' | null;
+  paid_at: string | null;
+  paid_amount_cents: number | null;
+  cancelled_at: string | null;
 }
 
 let tuitionPlans: TuitionPlanRow[] = [];
@@ -170,9 +179,21 @@ export function mockSetInvoices(rows: Partial<InvoiceRow>[]) {
     id: `cobranca-${index + 1}`,
     school_id: 'escola-a',
     student_id: 'aluno-1',
+    guardian_id: null,
     reference_month: '2026-11-01',
+    due_date: '2026-11-10',
+    amount_cents: 15000,
+    status: 'pending' as const,
+    method: null,
+    paid_at: null,
+    paid_amount_cents: null,
+    cancelled_at: null,
     ...row,
   }));
+}
+
+export function mockGetInvoices(): InvoiceRow[] {
+  return invoices;
 }
 
 /** O papel do usuário na escola (para imitar o RLS das tabelas de dinheiro). */
@@ -599,9 +620,10 @@ function query(table: string) {
       const rows = seesFinance()
         ? source
             .filter((row) =>
-              filters.every(
-                ([column, value]) => (row as Record<string, unknown>)[column] === value,
-              ),
+              filters.every(([column, value]) => {
+                const cell = (row as Record<string, unknown>)[column];
+                return value instanceof InList ? value.values.includes(cell) : cell === value;
+              }),
             )
             .sort((a, b) =>
               String((a as TuitionPlanRow).start_month ?? '').localeCompare(
@@ -854,6 +876,202 @@ const STUDENT_FUNCTIONS = [
   'remove_student_from_class_group',
 ];
 
+// ---------------------------------------------------------------------------
+// Financeiro (tarefa 10): as funções do banco com as mesmas regras que a tela usa
+// ---------------------------------------------------------------------------
+
+/** Hoje no fuso das escolas de teste (America/Sao_Paulo). */
+export function mockToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+}
+
+function financeRow(invoice: InvoiceRow) {
+  const student = students.find((row) => row.id === invoice.student_id);
+  const guardianId = invoice.guardian_id ?? student?.guardian_id ?? null;
+  const guardian = guardians.find((row) => row.id === guardianId);
+  return {
+    id: invoice.id,
+    student_id: invoice.student_id,
+    student_name: student?.name ?? null,
+    student_active: student?.active ?? null,
+    guardian_name: guardian?.name ?? null,
+    guardian_phone: guardian?.phone ?? null,
+    class_group_ids: mockOpenClassGroupIds(invoice.student_id),
+    reference_month: invoice.reference_month,
+    due_date: invoice.due_date,
+    amount_cents: invoice.amount_cents,
+    status: invoice.status,
+    method: invoice.method,
+    paid_at: invoice.paid_at,
+    paid_amount_cents: invoice.paid_amount_cents,
+    cancelled_at: invoice.cancelled_at,
+  };
+}
+
+/** Linha devolvida pelas funções de baixa, desfazer e cancelamento. */
+function updateInvoice(id: string, patch: Partial<InvoiceRow>): InvoiceRow {
+  let updated: InvoiceRow | undefined;
+  invoices = invoices.map((row) => {
+    if (row.id !== id) return row;
+    updated = { ...row, ...patch };
+    return updated;
+  });
+  return updated!;
+}
+
+function editableInvoice(id: unknown): InvoiceRow | RpcResult {
+  const invoice = invoices.find((row) => row.id === id);
+  if (!invoice) return rpcError('P0002', 'invoice_not_found');
+  if (!seesFinance()) return rpcError('42501');
+  return invoice;
+}
+
+function financeRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
+  switch (fn) {
+    case 'finance_invoices': {
+      if (!seesFinance()) return rpcError('42501');
+      const today = mockToday();
+      const month = String(args.p_month);
+      const rows = invoices.filter(
+        (row) =>
+          row.school_id === args.p_school_id &&
+          (row.reference_month === month ||
+            row.status === 'overdue' ||
+            (row.status === 'pending' && row.due_date < today)),
+      );
+      return rpcOk({ today, month, invoices: rows.map(financeRow) });
+    }
+    case 'mark_invoice_paid_manual': {
+      const invoice = editableInvoice(args.p_invoice_id);
+      if ('error' in invoice) return invoice;
+      if (invoice.status !== 'pending' && invoice.status !== 'overdue') {
+        return rpcError('P0001', 'invoice_closed');
+      }
+      const today = mockToday();
+      const paidOn = typeof args.p_paid_on === 'string' ? args.p_paid_on : today;
+      if (paidOn > today) return rpcError('22023', 'invoice_paid_on_future');
+      return rpcOk(
+        updateInvoice(invoice.id, {
+          status: 'paid_manual',
+          method: 'manual',
+          paid_at: `${paidOn}T15:00:00Z`,
+          paid_amount_cents: invoice.amount_cents,
+        }),
+      );
+    }
+    case 'undo_manual_payment': {
+      const invoice = editableInvoice(args.p_invoice_id);
+      if ('error' in invoice) return invoice;
+      if (invoice.status !== 'paid_manual') return rpcError('P0001', 'invoice_not_manual');
+      return rpcOk(
+        updateInvoice(invoice.id, {
+          status: invoice.due_date < mockToday() ? 'overdue' : 'pending',
+          method: null,
+          paid_at: null,
+          paid_amount_cents: null,
+        }),
+      );
+    }
+    case 'school_export': {
+      // Como a função: só as colunas aprovadas (o document dos alunos e dos responsáveis nunca
+      // sai) e a mensalidade que vale neste mês.
+      if (!seesFinance()) return rpcError('42501');
+      const school = args.p_school_id;
+      const today = mockToday();
+      const currentMonth = `${today.slice(0, 8)}01`;
+      const plan = (studentId: string) =>
+        tuitionPlans
+          .filter((row) => row.student_id === studentId && row.start_month <= currentMonth)
+          .sort((a, b) => b.start_month.localeCompare(a.start_month))[0];
+      return rpcOk({
+        today,
+        students: students
+          .filter((row) => row.school_id === school)
+          .map((row) => {
+            const current = plan(row.id);
+            return {
+              id: row.id,
+              name: row.name,
+              guardian_id: row.guardian_id,
+              active: row.active,
+              created_at: row.created_at,
+              birth_date: row.birth_date,
+              tuition_amount_cents: current?.amount_cents ?? null,
+              tuition_due_day: current?.due_day ?? null,
+              tuition_discount_percent: current?.discount_percent ?? null,
+              tuition_discount_reason: current?.discount_reason ?? null,
+            };
+          }),
+        guardians: guardians
+          .filter((row) => row.school_id === school)
+          .map(({ id, name, phone, email }) => ({ id, name, phone, email })),
+        class_groups: classGroups.map(
+          ({ id, name, weekdays, start_time, end_time, category, capacity, active }) => ({
+            id,
+            name,
+            weekdays,
+            start_time,
+            end_time,
+            category,
+            capacity,
+            active,
+          }),
+        ),
+        enrollments: enrollments
+          .filter((row) => row.end_date === null)
+          .map(({ student_id, class_group_id }) => ({ student_id, class_group_id })),
+        invoices: invoices
+          .filter((row) => row.school_id === school)
+          .map((row) => ({
+            student_id: row.student_id,
+            guardian_id:
+              row.guardian_id ??
+              students.find((student) => student.id === row.student_id)?.guardian_id,
+            reference_month: row.reference_month,
+            due_date: row.due_date,
+            amount_cents: row.amount_cents,
+            status: row.status,
+            method: row.method,
+            paid_at: row.paid_at,
+            paid_amount_cents: row.paid_amount_cents,
+            cancelled_at: row.cancelled_at,
+          })),
+      });
+    }
+    case 'deactivate_student': {
+      const student = students.find((row) => row.id === args.p_student_id);
+      if (!student) return rpcError('P0002', 'student_not_found');
+      if (!seesFinance()) return rpcError('42501');
+      if (student.active) {
+        students = students.map((row) => (row.id === student.id ? { ...row, active: false } : row));
+        closeEnrollments((e) => e.student_id === student.id);
+      }
+      let cancelled = 0;
+      if (args.p_cancel_open_invoices === true) {
+        invoices = invoices.map((row) => {
+          if (row.student_id !== student.id) return row;
+          if (row.status !== 'pending' && row.status !== 'overdue') return row;
+          cancelled++;
+          return { ...row, status: 'cancelled', cancelled_at: new Date().toISOString() };
+        });
+      }
+      return rpcOk({ cancelled });
+    }
+    case 'cancel_invoice': {
+      const invoice = editableInvoice(args.p_invoice_id);
+      if ('error' in invoice) return invoice;
+      if (invoice.status !== 'pending' && invoice.status !== 'overdue') {
+        return rpcError('P0001', 'invoice_closed');
+      }
+      return rpcOk(
+        updateInvoice(invoice.id, { status: 'cancelled', cancelled_at: new Date().toISOString() }),
+      );
+    }
+    default:
+      return null;
+  }
+}
+
 /**
  * Versão em memória das funções de alunos e de archive_class_group (migração
  * 20261104180000_students), com os mesmos hints. Um teste ainda pode trocar a resposta de uma
@@ -867,6 +1085,8 @@ async function rpcImplementation(fn: string, args: Record<string, unknown>): Pro
   if (teamResult) return teamResult;
   const attendanceResult = attendanceMock.rpc(fn, args);
   if (attendanceResult) return attendanceResult;
+  const financeResult = financeRpc(fn, args);
+  if (financeResult) return financeResult;
   if (fn === 'attendance_history' || fn === 'student_attendance_history') {
     return attendanceHistory(fn, args);
   }

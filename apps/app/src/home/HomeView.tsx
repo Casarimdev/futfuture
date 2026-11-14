@@ -330,7 +330,12 @@ export function HomeView({
           </View>
         </View>
       ) : null}
-      {/* Na web larga, "Meus dados" e sair ficam no cartão da escola, no rodapé do menu. */}
+      {/* Na web larga, "Meus dados" e sair ficam no cartão da escola, no rodapé do menu, e a
+          Equipe no menu lateral. No celular, a Equipe saiu da barra de baixo para dar lugar ao
+          Financeiro e fica aqui, com "Meus dados" (só o dono gerencia a equipe). */}
+      {wide || !permissions.manageTeam ? null : (
+        <Button label="Equipe" variant="secondary" onPress={() => router.push('/equipe')} />
+      )}
       {wide ? null : (
         <Button label="Meus dados" variant="secondary" onPress={() => router.push('/meus-dados')} />
       )}

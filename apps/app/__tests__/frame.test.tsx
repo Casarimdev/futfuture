@@ -53,15 +53,13 @@ afterEach(() => jest.mocked(useLayoutMode).mockReturnValue('narrow'));
 describe('web larga: menu lateral', () => {
   beforeEach(() => jest.mocked(useLayoutMode).mockReturnValue('wide'));
 
-  it('mostra os 6 itens; Financeiro e Comunicados desabilitados com "Em breve"', async () => {
+  it('mostra os itens; só Comunicados desabilitado com "Em breve"', async () => {
     await openAt('/inicio');
     const sidebar = await screen.findByTestId('sidebar');
-    for (const label of ['Início', 'Chamada', 'Turmas', 'Alunos']) {
+    for (const label of ['Início', 'Chamada', 'Turmas', 'Alunos', 'Financeiro', 'Equipe']) {
       expect(within(sidebar).getByRole('menuitem', { name: label })).toBeEnabled();
     }
-    for (const label of ['Financeiro', 'Comunicados']) {
-      expect(within(sidebar).getByRole('menuitem', { name: `${label}, em breve` })).toBeDisabled();
-    }
+    expect(within(sidebar).getByRole('menuitem', { name: 'Comunicados, em breve' })).toBeDisabled();
     expect(screen.queryByTestId('bottom-nav')).not.toBeOnTheScreen();
   });
 
@@ -91,18 +89,22 @@ describe('web larga: menu lateral', () => {
 });
 
 describe('celular: barra inferior', () => {
-  it.each(['/inicio', '/chamada', '/turmas', '/alunos', '/equipe'])(
+  it.each(['/inicio', '/chamada', '/turmas', '/alunos', '/financeiro'])(
     'aparece na tela raiz %s',
     async (path) => {
       await openAt(path);
       const nav = await screen.findByTestId('bottom-nav');
-      // O dono também tem a Equipe (admin e coach, 4 itens).
+      // Dono e admin: Início, Chamada, Turmas, Alunos e Financeiro (a Equipe fica no Início).
       expect(within(nav).getAllByRole('tab')).toHaveLength(5);
+      for (const name of ['Início', 'Chamada', 'Turmas', 'Alunos', 'Financeiro']) {
+        expect(within(nav).getByRole('tab', { name })).toBeOnTheScreen();
+      }
+      expect(within(nav).queryByRole('tab', { name: 'Equipe' })).toBeNull();
       expect(screen.queryByTestId('sidebar')).not.toBeOnTheScreen();
     },
   );
 
-  it.each(['/turmas/nova', '/turmas/sub9', '/alunos/novo'])(
+  it.each(['/turmas/nova', '/turmas/sub9', '/alunos/novo', '/equipe', '/financeiro/cobranca-1'])(
     'não aparece na tela interna %s',
     async (path) => {
       await openAt(path);

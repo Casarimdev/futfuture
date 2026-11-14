@@ -18,6 +18,11 @@ export interface NavItem {
   href?: Href & string;
   /** Só aparece para quem tem esta permissão (ex.: o coach não vê o Financeiro). */
   requires?: keyof RolePermissions;
+  /**
+   * `false`: fica só no menu lateral da web, fora da barra inferior do celular (a Equipe, que no
+   * celular fica no fim do Início, junto de "Meus dados"). A barra tem no máximo 5 itens.
+   */
+  bottomNav?: boolean;
 }
 
 /** Menu lateral da web, na ordem do desenho. */
@@ -26,9 +31,9 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
   { label: 'Chamada', Icon: CalendarCheck, href: '/chamada' },
   { label: 'Turmas', Icon: Layers, href: '/turmas' },
   { label: 'Alunos', Icon: Users, href: '/alunos' },
-  { label: 'Financeiro', Icon: Wallet, requires: 'viewFinance' },
+  { label: 'Financeiro', Icon: Wallet, href: '/financeiro', requires: 'viewFinance' },
   { label: 'Comunicados', Icon: Megaphone },
-  { label: 'Equipe', Icon: UserCog, href: '/equipe', requires: 'manageTeam' },
+  { label: 'Equipe', Icon: UserCog, href: '/equipe', requires: 'manageTeam', bottomNav: false },
 ];
 
 /** Itens do menu lateral que o papel do usuário vê. */
@@ -36,9 +41,13 @@ export function sidebarItemsFor(permissions: RolePermissions): readonly NavItem[
   return SIDEBAR_ITEMS.filter((item) => !item.requires || permissions[item.requires]);
 }
 
-/** Barra inferior do celular: só o que já existe (no máximo 5 itens). */
+/**
+ * Barra inferior do celular: o que já existe e é de uso semanal (no máximo 5 itens: Início,
+ * Chamada, Turmas, Alunos e Financeiro; a Equipe fica no fim do Início).
+ */
 export const BOTTOM_NAV_ITEMS = SIDEBAR_ITEMS.filter(
-  (item): item is NavItem & { href: Href & string } => item.href !== undefined,
+  (item): item is NavItem & { href: Href & string } =>
+    item.href !== undefined && item.bottomNav !== false,
 );
 
 /** Itens da barra inferior que o papel do usuário vê. */
@@ -53,7 +62,8 @@ export function isRootPath(pathname: string): boolean {
 
 /** Item ativo: o da seção da tela (ex.: `/turmas/123` → Turmas). */
 export function activeHref(pathname: string): string | undefined {
-  return BOTTOM_NAV_ITEMS.find(
+  // Todos os itens com endereço (a Equipe não está na barra, mas fica marcada no menu lateral).
+  return SIDEBAR_ITEMS.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   )?.href;
 }
