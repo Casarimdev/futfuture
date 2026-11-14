@@ -272,7 +272,11 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Escopo:** implementar `PaymentProvider` para o provedor escolhido em sandbox: conta por escola, cobrança Pix, webhook, split da nossa taxa.
 
-**Pronto quando:** o fluxo da tarefa 11 funciona contra o sandbox do provedor, com testes de contrato.
+**Pronto quando:**
+- O fluxo da tarefa 11 funciona contra o sandbox do provedor, com testes de contrato.
+- **Antes do provedor real** (decisão do Lucas na tarefa 11):
+  - O dono é avisado no Financeiro dos eventos `invoice_closed` e `amount_mismatch` de `payment_events` (dinheiro recebido por cobrança paga por fora, cancelada ou com valor diferente), com o que fazer: devolver o valor ao responsável ou conferir a cobrança.
+  - "Cancelar cobrança" e "Marcar como pago por fora" cancelam também o Pix no provedor (`cancelCharge`), para o responsável não pagar uma cobrança já encerrada.
 
 ## 13. ⚠️ Pix Automático
 
