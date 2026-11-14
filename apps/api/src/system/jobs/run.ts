@@ -1,8 +1,13 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createPaymentProvider } from '../../payments/config';
+import { CREATE_PIX_CHARGES, createPixCharges } from '../payments/createPixCharges';
+import { supabaseChargeStore } from '../payments/store';
 import { createAdminClient } from '../supabaseAdmin';
 import {
   GENERATE_MONTHLY_INVOICES,
   generateMonthlyInvoices,
   type JobLog,
+  type JobSummary,
 } from './generateMonthlyInvoices';
 import { MARK_OVERDUE, markOverdue } from './markOverdue';
 import { supabaseJobStore } from './store';
@@ -10,14 +15,36 @@ import { supabaseJobStore } from './store';
 // Roda um job à mão (o agendamento fica para a tarefa 25):
 //   pnpm --filter @futfuture/api job generate-monthly-invoices --school <id> [--school <id>]
 //   pnpm --filter @futfuture/api job mark-overdue --all
+//   pnpm --filter @futfuture/api job create-pix-charges --school <id>
+// O generate-monthly-invoices cria também o Pix das cobranças (create-pix-charges, nas mesmas
+// escolas); o create-pix-charges sozinho repete o que falhou.
 // Sem --school é preciso dizer --all, para ninguém mexer em todas as escolas do banco sem querer.
 
-const JOBS = {
-  [GENERATE_MONTHLY_INVOICES]: generateMonthlyInvoices,
-  [MARK_OVERDUE]: markOverdue,
-} as const;
+interface JobContext {
+  admin: SupabaseClient;
+  schoolIds: string[] | null;
+  log: JobLog;
+}
 
-type JobName = keyof typeof JOBS;
+/** Pix das cobranças em aberto sem Pix, no provedor do .env. */
+function runPixCharges({ admin, schoolIds, log }: JobContext): Promise<JobSummary> {
+  return createPixCharges(supabaseChargeStore(admin), createPaymentProvider(), { schoolIds, log });
+}
+
+/** Cada job devolve um resumo por etapa; qualquer escola com erro faz o comando falhar. */
+const JOBS: Record<string, (ctx: JobContext) => Promise<JobSummary[]>> = {
+  [GENERATE_MONTHLY_INVOICES]: async (ctx) => {
+    // O provedor é lido antes: .env errado não deixa cobrança criada sem tentar o Pix.
+    createPaymentProvider();
+    const store = supabaseJobStore(ctx.admin);
+    const generated = await generateMonthlyInvoices(store, ctx);
+    return [generated, await runPixCharges(ctx)];
+  },
+  [MARK_OVERDUE]: async (ctx) => [await markOverdue(supabaseJobStore(ctx.admin), ctx)],
+  [CREATE_PIX_CHARGES]: async (ctx) => [await runPixCharges(ctx)],
+};
+
+type JobName = typeof GENERATE_MONTHLY_INVOICES | typeof MARK_OVERDUE | typeof CREATE_PIX_CHARGES;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,9 +82,12 @@ async function main() {
     console.error(args);
     process.exit(2);
   }
-  const store = supabaseJobStore(createAdminClient());
-  const summary = await JOBS[args.job](store, { schoolIds: args.schoolIds, log });
-  if (summary.schoolsFailed > 0) process.exit(1);
+  const summaries = await JOBS[args.job]!({
+    admin: createAdminClient(),
+    schoolIds: args.schoolIds,
+    log,
+  });
+  if (summaries.some((summary) => summary.schoolsFailed > 0)) process.exit(1);
 }
 
 // Só roda quando chamado pela linha de comando (os testes importam parseJobArgs).
