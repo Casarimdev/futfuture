@@ -927,6 +927,7 @@ describe('invoices_guard_update e tuition_plans_guard_update', () => {
       .from('invoices')
       .update({
         status: 'paid_manual',
+        method: 'manual',
         paid_at: new Date().toISOString(),
         paid_amount_cents: 15000,
       })
@@ -949,7 +950,7 @@ describe('invoices_guard_update e tuition_plans_guard_update', () => {
     const { invoice } = await freshInvoice();
     const cancel = await admin
       .from('invoices')
-      .update({ status: 'cancelled' })
+      .update({ status: 'cancelled', cancelled_at: new Date().toISOString() })
       .eq('id', invoice.id);
     expect(cancel.error).toBeNull();
     const reopen = await admin.from('invoices').update({ status: 'pending' }).eq('id', invoice.id);

@@ -87,10 +87,24 @@ function memberRows() {
 }
 
 describe('Equipe: quem vê', () => {
-  it('o dono tem o item Equipe na barra de baixo e no menu lateral', async () => {
-    await renderApp('/inicio');
+  it('celular: a Equipe saiu da barra de baixo e fica no fim do Início, com o voltar', async () => {
+    const app = await renderApp('/inicio');
     const bar = await screen.findByTestId('bottom-nav');
-    expect(within(bar).getByText('Equipe')).toBeOnTheScreen();
+    expect(within(bar).queryByText('Equipe')).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Equipe' }));
+    expect(app.getPathname()).toBe('/equipe');
+    expect(await screen.findByRole('header', { name: 'Equipe' })).toBeOnTheScreen();
+    // No celular não é tela raiz: sem a barra, com o voltar para o Início.
+    expect(screen.queryByTestId('bottom-nav')).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(app.getPathname()).toBe('/inicio');
+  });
+
+  it.each(['admin', 'coach'] as const)('%s: sem o botão Equipe no Início', async (role) => {
+    setup(role);
+    await renderApp('/inicio');
+    await screen.findByRole('button', { name: 'Meus dados' });
+    expect(screen.queryByRole('button', { name: 'Equipe' })).toBeNull();
   });
 
   it('menu lateral do dono', async () => {
