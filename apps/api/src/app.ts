@@ -31,6 +31,8 @@ export interface BuildAppOptions extends FastifyServerOptions {
   notificationSender?: NotificationSender;
   /** Store dos comunicados com o cliente do usuário. Nos testes, um em memória. */
   announcementStore?: AnnouncementRouteDeps['store'];
+  /** Cada envio de comunicado em segundo plano, quando começa. Só os testes usam. */
+  onAnnouncementBackground?: AnnouncementRouteDeps['onBackground'];
 }
 
 export function buildApp({
@@ -39,6 +41,7 @@ export function buildApp({
   paymentWebhook,
   notificationSender,
   announcementStore,
+  onAnnouncementBackground,
   ...options
 }: BuildAppOptions = {}) {
   const app = Fastify(options);
@@ -48,6 +51,7 @@ export function buildApp({
   const announcements: AnnouncementRouteDeps = {
     sender: () => (sender ??= createNotificationSender()),
     store: announcementStore ?? supabaseAnnouncementStore,
+    ...(onAnnouncementBackground ? { onBackground: onAnnouncementBackground } : {}),
   };
 
   registerErrorHandler(app);
