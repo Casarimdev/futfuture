@@ -113,7 +113,7 @@ pnpm db:migrate       # aplica supabase/migrations no projeto de dev linkado (su
 pnpm supabase db push --remote --include-seed   # carrega o supabase/seed.sql (dados fictícios) no projeto de dev
 pnpm db:test          # testes de RLS em supabase/tests contra o projeto de dev (lê o .env; fora do CI)
 pnpm supabase ...     # Supabase CLI do projeto (ex.: pnpm supabase link --project-ref <id>)
-pnpm --filter @futfuture/api job generate-monthly-invoices --school <id>   # roda um job à mão (ou mark-overdue, create-pix-charges; --all para todas as escolas). Usa a service role do .env; ver apps/api/src/system/README.md
+pnpm --filter @futfuture/api job generate-monthly-invoices --school <id>   # roda um job à mão (ou mark-overdue, create-pix-charges, send-reminders; --all para todas as escolas). Usa a service role do .env; ver apps/api/src/system/README.md
 pnpm --filter @futfuture/api payment:simulate --invoice <id>   # só dev: o provedor fake paga a cobrança pelo webhook local (--amount, --event, --repeat). Precisa do pnpm dev rodando
 pnpm --filter @futfuture/app theme:generate   # regenera apps/app/src/theme/tokens.ts depois de mudar o design/tokens.json
 # Dados de demonstração (só dev): supabase/demo/demo-seed.sql e demo-clear.sql, rodados à mão no SQL Editor; ver supabase/demo/README.md
