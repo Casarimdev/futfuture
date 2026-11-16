@@ -28,6 +28,7 @@ describe('rolePermissions', () => {
       viewFinance: true,
       viewGuardians: true,
       manageTeam: true,
+      writeAnnouncements: true,
     });
   });
 
@@ -38,10 +39,11 @@ describe('rolePermissions', () => {
       viewFinance: true,
       viewGuardians: true,
       manageTeam: false,
+      writeAnnouncements: true,
     });
   });
 
-  it('o coach não mexe em alunos, turmas, financeiro, responsáveis nem equipe', () => {
+  it('o coach não mexe em alunos, turmas, financeiro, responsáveis, equipe nem escreve comunicados', () => {
     expect(Object.values(rolePermissions('coach')).every((allowed) => !allowed)).toBe(true);
   });
 });
