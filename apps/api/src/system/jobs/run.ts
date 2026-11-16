@@ -1,5 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createNotificationSender } from '../../notifications/config';
 import { createPaymentProvider } from '../../payments/config';
+import { SEND_REMINDERS, sendReminders } from '../notifications/sendReminders';
+import { supabaseNotificationStore } from '../notifications/store';
 import { CREATE_PIX_CHARGES, createPixCharges } from '../payments/createPixCharges';
 import { supabaseChargeStore } from '../payments/store';
 import { createAdminClient } from '../supabaseAdmin';
@@ -16,6 +19,7 @@ import { supabaseJobStore } from './store';
 //   pnpm --filter @futfuture/api job generate-monthly-invoices --school <id> [--school <id>]
 //   pnpm --filter @futfuture/api job mark-overdue --all
 //   pnpm --filter @futfuture/api job create-pix-charges --school <id>
+//   pnpm --filter @futfuture/api job send-reminders --all
 // O generate-monthly-invoices cria também o Pix das cobranças (create-pix-charges, nas mesmas
 // escolas); o create-pix-charges sozinho repete o que falhou.
 // Sem --school é preciso dizer --all, para ninguém mexer em todas as escolas do banco sem querer.
@@ -42,9 +46,16 @@ const JOBS: Record<string, (ctx: JobContext) => Promise<JobSummary[]>> = {
   },
   [MARK_OVERDUE]: async (ctx) => [await markOverdue(supabaseJobStore(ctx.admin), ctx)],
   [CREATE_PIX_CHARGES]: async (ctx) => [await runPixCharges(ctx)],
+  [SEND_REMINDERS]: async (ctx) => [
+    await sendReminders(supabaseNotificationStore(ctx.admin), createNotificationSender(), ctx),
+  ],
 };
 
-type JobName = typeof GENERATE_MONTHLY_INVOICES | typeof MARK_OVERDUE | typeof CREATE_PIX_CHARGES;
+type JobName =
+  | typeof GENERATE_MONTHLY_INVOICES
+  | typeof MARK_OVERDUE
+  | typeof CREATE_PIX_CHARGES
+  | typeof SEND_REMINDERS;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

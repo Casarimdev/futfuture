@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { FakeNotificationSender } from '../../apps/api/src/notifications/fakeSender';
+import type { JobLogEntry } from '../../apps/api/src/system/jobs/generateMonthlyInvoices';
+import { notifyPaid, sendReminders } from '../../apps/api/src/system/notifications/sendReminders';
+import { supabaseNotificationStore } from '../../apps/api/src/system/notifications/store';
 import {
   PERMISSION_DENIED,
   addMember,
@@ -634,6 +638,155 @@ describe('painel "quem não recebeu"', () => {
       (await failures(painelOwner, school.id)).map((i) => i.invoice_id),
     );
     expect(items.some((i) => otherInvoices.has(i.invoice_id))).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// O job send-reminders contra o banco (store de verdade, sender fake)
+// ---------------------------------------------------------------------------
+
+describe('send-reminders no banco', () => {
+  const store = supabaseNotificationStore(admin);
+  let jobOwner: TestUser;
+  let school: School;
+  let group: ClassGroup;
+  const EMAIL = 'job.ntf@example.test';
+
+  beforeAll(async () => {
+    jobOwner = await createTestUser('ntf-job');
+    school = await createSchool(jobOwner, 'Escola job notificações (teste)');
+    schoolIds.push(school.id);
+    group = await createClassGroup(jobOwner, school.id, { name: 'Job (teste)' });
+  });
+
+  const fresh = (email?: string) =>
+    freshInvoice({ owner: jobOwner, school, group, name: 'Aluno job (teste)', email });
+
+  function run(sender: FakeNotificationSender, entries: JobLogEntry[] = []) {
+    return sendReminders(store, sender, {
+      schoolIds: [school.id],
+      log: (entry) => void entries.push(entry),
+    });
+  }
+
+  it('dois jobs ao mesmo tempo: cada mensagem sai uma vez', async () => {
+    const first = await fresh(EMAIL);
+    const second = await fresh();
+    const sender = new FakeNotificationSender();
+    const summaries = await Promise.all([run(sender), run(sender), run(sender)]);
+
+    expect(summaries.reduce((sum, s) => sum + s.changed, 0)).toBe(3);
+    expect(sender.sent).toHaveLength(3);
+    const firstRows = await logsOf(first.invoice.id);
+    expect(firstRows.map((r) => `${r.channel}/${r.status}`)).toEqual([
+      'email/sent',
+      'whatsapp/sent',
+    ]);
+    expect((await logsOf(second.invoice.id)).map((r) => r.status)).toEqual(['sent']);
+    expect(new Set(sender.sent.map((m) => m.notificationId)).size).toBe(3);
+
+    // E rodando de novo depois, nada sai.
+    expect((await run(sender)).changed).toBe(0);
+    expect(sender.sent).toHaveLength(3);
+  });
+
+  it('o texto sai com os dados certos e o log não leva nenhum deles', async () => {
+    const { invoice } = await fresh(EMAIL);
+    const sender = new FakeNotificationSender();
+    const entries: JobLogEntry[] = [];
+    await run(sender, entries);
+    const mine = sender.sent.filter((m) => m.channel === 'whatsapp');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.text).toMatch(
+      /^Oi, Responsável! Aqui é da Escola job notificações \(teste\)\. /,
+    );
+    expect(mine[0]!.to).toMatch(/^\+55\d{10,11}$/);
+
+    const logged = JSON.stringify(entries);
+    expect(logged).toContain(school.id);
+    for (const secret of [
+      mine[0]!.to,
+      EMAIL,
+      'Responsável',
+      'Aluno job',
+      'Escola job',
+      'mensalidade',
+    ]) {
+      expect(logged).not.toContain(secret);
+    }
+    expect((await logsOf(invoice.id)).every((r) => r.status === 'sent')).toBe(true);
+  });
+
+  it('paga por fora: o lembrete não sai e o aviso de pago sai uma vez', async () => {
+    const { invoice } = await fresh();
+    const paid = await jobOwner.client.rpc('mark_invoice_paid_manual', {
+      p_invoice_id: invoice.id,
+    });
+    expect(paid.error).toBeNull();
+    const sender = new FakeNotificationSender();
+    await Promise.all([run(sender), run(sender)]);
+    await run(sender);
+    expect((await logsOf(invoice.id)).map((r) => `${r.kind}/${r.status}`)).toEqual(['paid/sent']);
+    expect(sender.sent.filter((m) => m.text.includes('Recebemos o pagamento'))).toHaveLength(1);
+  });
+
+  it('cancelada: nada sai', async () => {
+    const { invoice } = await fresh();
+    expect(
+      (await jobOwner.client.rpc('cancel_invoice', { p_invoice_id: invoice.id })).error,
+    ).toBeNull();
+    await run(new FakeNotificationSender());
+    expect(await logsOf(invoice.id)).toEqual([]);
+  });
+
+  it('aviso do webhook dentro do horário, e o job depois não repete', async () => {
+    const { invoice } = await fresh();
+    expect(
+      (await jobOwner.client.rpc('mark_invoice_paid_manual', { p_invoice_id: invoice.id })).error,
+    ).toBeNull();
+    const sender = new FakeNotificationSender();
+    const log = () => undefined;
+    // 15:00 UTC = 12:00 em São Paulo (o fuso padrão da escola).
+    const noon = new Date();
+    noon.setUTCHours(15, 0, 0, 0);
+    const result = await notifyPaid(store, sender, {
+      schoolId: school.id,
+      invoiceId: invoice.id,
+      now: noon,
+      log,
+    });
+    expect(result).toBe('sent');
+    await run(sender);
+    expect((await logsOf(invoice.id)).map((r) => r.kind)).toEqual(['paid']);
+    expect(sender.sent.filter((m) => m.text.includes('Recebemos o pagamento'))).toHaveLength(1);
+  });
+
+  it('aviso do webhook fora do horário não reserva nada', async () => {
+    const { invoice } = await fresh();
+    expect(
+      (await jobOwner.client.rpc('mark_invoice_paid_manual', { p_invoice_id: invoice.id })).error,
+    ).toBeNull();
+    // 05:00 UTC = 02:00 em São Paulo.
+    const night = new Date();
+    night.setUTCHours(5, 0, 0, 0);
+    const result = await notifyPaid(store, new FakeNotificationSender(), {
+      schoolId: school.id,
+      invoiceId: invoice.id,
+      now: night,
+      log: () => undefined,
+    });
+    expect(result).toBe('outside_hours');
+    expect(await logsOf(invoice.id)).toEqual([]);
+  });
+
+  it('envio que falha fica failed, não é repetido e aparece no painel', async () => {
+    const { invoice, student } = await fresh();
+    const failing = new FakeNotificationSender({ failChannels: ['whatsapp'] });
+    await run(failing);
+    await run(new FakeNotificationSender());
+    expect((await logsOf(invoice.id)).map((r) => r.status)).toEqual(['failed']);
+    const items = await failures(jobOwner, school.id);
+    expect(items.map((i) => i.guardian_id)).toContain(student.guardian_id);
   });
 });
 
