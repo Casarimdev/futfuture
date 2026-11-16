@@ -338,9 +338,12 @@ describe('desfazer pagamento por fora', () => {
 
   it('paga pelo provedor não se desfaz', async () => {
     const { invoice } = await freshInvoice();
+    // Paga pelo provedor precisa da cobrança no provedor (check invoices_provider_paid, tarefa 11).
     const paid = await admin
       .from('invoices')
       .update({
+        provider: 'fake',
+        provider_charge_id: `fake_${invoice.id}`,
         status: 'paid',
         method: 'pix',
         paid_at: new Date().toISOString(),

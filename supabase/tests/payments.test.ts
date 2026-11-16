@@ -275,7 +275,9 @@ describe('baixa pelo provedor', () => {
   it('pendente vira paga, por Pix, com o valor exato e a data do evento', async () => {
     const invoice = await chargedInvoice();
     const event = paid(invoice);
-    event.occurredAt = new Date(Date.now() - 60_000);
+    // 1 hora atrás: no passado para o banco mesmo com o relógio local adiantado (no dev chegou a
+    // 149 s à frente).
+    event.occurredAt = new Date(Date.now() - 3_600_000);
 
     const result = await eventStore.record(event);
     expect(result).toEqual({ outcome: 'paid', invoiceId: invoice.id, schoolId: schoolA.id });
@@ -325,8 +327,10 @@ describe('baixa pelo provedor', () => {
     const event = paid(invoice);
     event.occurredAt = new Date(Date.now() + 86_400_000);
     await eventStore.record(event);
+    // Margem de horas, sem depender do relógio local bater com o do banco: gravou o now() do
+    // banco, não o dia seguinte.
     const paidAt = new Date((await getInvoice(invoice.id)).paid_at!).getTime();
-    expect(paidAt).toBeLessThanOrEqual(Date.now() + 5_000);
+    expect(paidAt).toBeLessThan(event.occurredAt.getTime() - 12 * 3_600_000);
   });
 
   it('o mesmo evento duas vezes: paid e duplicate, uma linha, a cobrança paga uma vez', async () => {
@@ -480,34 +484,50 @@ describe('gatilho e checks da cobrança no provedor', () => {
     expect(await chargeStore.attachCharge(schoolA.id, invoice.id, 'fake', again)).toBe(false);
   });
 
-  it('paid exige Pix, cobrança no provedor e o valor exato', async () => {
-    const invoice = await chargedInvoice();
-    const paidFields = {
+  /** Manda a mudança e confere a recusa pelo check e a linha igual, lida de novo. */
+  async function expectCheckRefused(invoice: ChargedInvoice, change: Record<string, unknown>) {
+    const before = await getInvoice(invoice.id);
+    const { error } = await admin.from('invoices').update(change).eq('id', invoice.id);
+    expect(error?.code, JSON.stringify(change)).toBe(CHECK_VIOLATION);
+    expect(await getInvoice(invoice.id), JSON.stringify(change)).toEqual(before);
+  }
+
+  function paidFields(invoice: ChargedInvoice) {
+    return {
       status: 'paid',
       paid_at: new Date().toISOString(),
       paid_amount_cents: invoice.amount_cents,
     };
+  }
+
+  it('paid exige Pix, cobrança no provedor e o valor exato', async () => {
+    const invoice = await chargedInvoice();
     for (const change of [
-      { ...paidFields, method: 'manual' },
-      { ...paidFields, method: null },
-      { ...paidFields, method: 'pix', paid_amount_cents: invoice.amount_cents - 1 },
+      { ...paidFields(invoice), method: 'manual' },
+      { ...paidFields(invoice), method: 'pix', paid_amount_cents: invoice.amount_cents - 1 },
+      { ...paidFields(invoice), method: 'pix', paid_amount_cents: invoice.amount_cents + 1 },
     ]) {
-      const { error } = await admin.from('invoices').update(change).eq('id', invoice.id);
-      expect(error?.code).toBe(CHECK_VIOLATION);
+      await expectCheckRefused(invoice, change);
     }
+    expect((await getInvoice(invoice.id)).status).toBe('pending');
+
     // Sem cobrança no provedor.
     const student = await createStudent(userA, schoolA.id, groupA.id, {
       p_name: 'Sem Pix (teste)',
     });
     const plan = await adminInsertPlan(student, { start_month: lastMonth, due_day: 28 });
-    const bare = await adminInsertInvoice(
+    const bare = (await adminInsertInvoice(
       invoiceRow(student, plan, { reference_month: month, due_date: lastDayOf(month) }),
-    );
-    const { error } = await admin
-      .from('invoices')
-      .update({ ...paidFields, paid_amount_cents: bare.amount_cents, method: 'pix' })
-      .eq('id', bare.id);
-    expect(error?.code).toBe(CHECK_VIOLATION);
+    )) as ChargedInvoice;
+    await expectCheckRefused(bare, { ...paidFields(bare), method: 'pix' });
+  });
+
+  // O buraco da migração 20261114120000: um check que dá NULL passa, e method nulo fazia
+  // "method in (...)" dar NULL. Corrigido em 20261116120000.
+  it('paid com method nulo é recusado (cobrança nova, com Pix)', async () => {
+    const invoice = await chargedInvoice();
+    await expectCheckRefused(invoice, { ...paidFields(invoice), method: null });
+    expect((await getInvoice(invoice.id)).status).toBe('pending');
   });
 
   it('paga pelo provedor não volta: nem para pendente, nem pelo desfazer da baixa por fora', async () => {
