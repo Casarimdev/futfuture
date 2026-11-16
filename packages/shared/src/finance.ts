@@ -1,7 +1,6 @@
-import { addDays, monthName } from './attendance';
-import { firstName } from './attendanceStreak';
+import { addDays } from './attendance';
 import { NETWORK_ERROR_MESSAGE, UNKNOWN_ERROR_MESSAGE } from './authErrors';
-import { formatBRL } from './money';
+import { renderNotification } from './notifications';
 import type { DbErrorLike } from './schoolErrors';
 import { isOverdue } from './tuition';
 
@@ -23,7 +22,7 @@ export function latestPastDueDate(today: string, dueDay: number): string {
 
 /**
  * Mensagem de cobrança pelo WhatsApp (texto aprovado pelo Lucas). Sem "do(a)": o gênero do aluno
- * não é conhecido, então "de {nome}".
+ * não é conhecido, então "de {nome}". É o template de atraso da tarefa 14, sem link.
  */
 export function overdueMessage(input: {
   guardianName: string;
@@ -33,12 +32,7 @@ export function overdueMessage(input: {
   dueDate: string;
   amountCents: number;
 }): string {
-  return (
-    `Oi, ${firstName(input.guardianName)}! Aqui é da ${input.schoolName.trim()}. ` +
-    `A mensalidade de ${monthName(input.dueDate)} de ${firstName(input.studentName)} ` +
-    `venceu no dia ${Number(input.dueDate.slice(8, 10))}, no valor de ${formatBRL(input.amountCents)}. ` +
-    'Se já pagou, pode desconsiderar. Qualquer dúvida, é só falar.'
-  );
+  return renderNotification('overdue_1', input, null).text;
 }
 
 // ---------------------------------------------------------------------------
