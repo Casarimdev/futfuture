@@ -627,14 +627,14 @@ describe('criar: texto, turmas e destinatários', () => {
   });
 
   it('turma repetida vira uma só; no horário, nasce agendado para agora', async () => {
-    const before = Date.now();
     const created = await create(userE, schoolA.id, { p_class_group_ids: [g1.id, g1.id] });
     expect(created).toMatchObject({ status: 'scheduled', duplicate: false });
     const row = (await adminGetAnnouncement(created.id))!;
     expect(row.class_group_ids).toEqual([g1.id]);
     expect(row.created_by).toBe(userE.id);
-    expect(new Date(row.send_at).getTime()).toBeGreaterThanOrEqual(before - 60_000);
-    expect(new Date(row.send_at).getTime()).toBeLessThanOrEqual(Date.now() + 60_000);
+    // Hora do banco dos dois lados (o relógio desta máquina pode estar adiantado): no horário,
+    // send_at é o mesmo now() da transação que gravou created_at.
+    expect(new Date(row.send_at).toISOString()).toBe(new Date(row.created_at).toISOString());
   });
 
   it('o mesmo pedido duas vezes devolve o mesmo comunicado', async () => {
