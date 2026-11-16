@@ -1,5 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BillingStudent, NewInvoice, TuitionPlanVersion } from '@futfuture/shared';
+import { StoreError, storeError, type DbError } from '../storeError';
+
+export { StoreError };
 
 /** Escola que o job percorre. */
 export interface JobSchool {
@@ -13,14 +16,6 @@ export interface MonthData {
   plans: TuitionPlanVersion[];
   /** Alunos que já têm a cobrança do mês. */
   invoicedStudentIds: string[];
-}
-
-/** Erro do banco reduzido ao que pode ir para o log: só códigos fixos. */
-export class StoreError extends Error {
-  constructor(readonly code: string) {
-    super(code);
-    this.name = 'StoreError';
-  }
 }
 
 /**
@@ -41,17 +36,6 @@ export interface JobStore {
 }
 
 const PAGE = 1000;
-
-interface DbError {
-  code?: string;
-  hint?: string;
-}
-
-/** Só `hint` (códigos fixos das nossas funções) ou SQLSTATE; `message` e `details` não. */
-function storeError(error: DbError): StoreError {
-  const hint = error.hint && /^[a-z_]{1,40}$/.test(error.hint) ? error.hint : null;
-  return new StoreError(hint ?? error.code ?? 'unknown');
-}
 
 /** Lê todas as páginas (o PostgREST corta em max_rows = 1000). */
 async function selectAll<T>(

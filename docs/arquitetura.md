@@ -83,9 +83,9 @@ Toda tabela tem `id uuid primary key default gen_random_uuid()`, `created_at tim
 | Tabela | Colunas principais | Observações |
 | --- | --- | --- |
 | `tuition_plans` | `student_id`, `start_month` (date, dia 1), `amount_cents` (R$ 1,00 a R$ 10.000,00), `due_day` (1 a 31), `discount_percent` (0 a 100), `discount_reason` (`sibling`, `scholarship`, `other`; obrigatório só com desconto), `created_by` | **Versões**: uma linha por aluno e mês de início, única por (`student_id`, `start_month`). Vale no mês M a versão de maior `start_month <= M`; não há coluna `active`. Em mês mais curto que o `due_day`, vence no último dia (31 vira 30, ou 28/29 em fevereiro). Versão que já gerou cobrança não muda nem se apaga |
-| `invoices` | `student_id`, `guardian_id`, `tuition_plan_id`, `reference_month` (date, dia 1), `amount_cents` (já com desconto), `due_date` (dentro do mês de referência), `status`, `method`, `provider`, `provider_charge_id`, `paid_at`, `paid_amount_cents`, `closed_by`, `cancelled_at`, `reopened_at`, `reopened_by` | Única por (`student_id`, `reference_month`): é a trava da geração, qualquer que seja o caminho. Na tarefa 9 nascem sem provedor (`provider`, `method` nulos). Não se apaga. `closed_by` (quem deu baixa por fora ou cancelou) e `cancelled_at` (tarefa 10) só nessas situações; `reopened_at`/`reopened_by` guardam o último "desfazer pagamento por fora". Checks: cancelada ⇔ `cancelled_at`; `paid_manual` ⇔ `method = 'manual'`. Ver estados abaixo |
+| `invoices` | `student_id`, `guardian_id`, `tuition_plan_id`, `reference_month` (date, dia 1), `amount_cents` (já com desconto), `due_date` (dentro do mês de referência), `status`, `method`, `provider`, `provider_charge_id`, `pix_copy_paste`, `pix_expires_at`, `paid_at`, `paid_amount_cents`, `closed_by`, `cancelled_at`, `reopened_at`, `reopened_by` | Única por (`student_id`, `reference_month`): é a trava da geração, qualquer que seja o caminho. Nascem sem provedor e ganham o Pix logo depois, no job (tarefa 11). Não se apaga. `closed_by` (quem deu baixa por fora ou cancelou) e `cancelled_at` (tarefa 10) só nessas situações; `reopened_at`/`reopened_by` guardam o último "desfazer pagamento por fora". O Pix (`provider`, `provider_charge_id`, `pix_copy_paste`, `pix_expires_at`) é gravado uma vez só, com a cobrança em aberto (`invoice_charge_immutable`); o QR Code é a imagem do próprio copia e cola, então não se guarda imagem. Única por (`provider`, `provider_charge_id`). Checks: cancelada ⇔ `cancelled_at`; `paid_manual` ⇔ `method = 'manual'`; `paid` só com `method` Pix, cobrança no provedor e `paid_amount_cents = amount_cents`. Todo check confere com `is not null` a coluna que pode estar vazia (um check que dá NULL passa). Ver estados abaixo |
 | `recurring_authorizations` | `guardian_id`, `provider`, `provider_authorization_id`, `status` (`pending`/`active`/`cancelled`/`rejected`), `max_amount_cents` | Uma autorização de Pix Automático por responsável e escola |
-| `payment_events` | `provider`, `provider_event_id` (único), `type`, `payload jsonb`, `processed_at` | Log de webhooks. A unicidade de `provider_event_id` garante idempotência |
+| `payment_events` | `provider`, `provider_event_id`, `type`, `provider_charge_id`, `amount_cents` (o que o provedor diz ter recebido), `occurred_at`, `body_sha256`, `school_id` e `invoice_id` (nulos se a cobrança não foi achada), `outcome`, `processed_at` | Registro dos webhooks (tarefa 11). **Único por (`provider`, `provider_event_id`)**: é a trava da idempotência. **Não guarda o corpo do provedor** (um Pix de verdade traz nome e CPF de quem pagou), só os campos que a baixa usa e o sha256 do corpo. `outcome`: `paid`, `already_paid`, `invoice_closed`, `amount_mismatch`, `invoice_not_found`, `ignored`. RLS ligado sem política: o app não lê nem escreve; a service role só lê, e a escrita é só pelo `record_payment_event`. Ninguém apaga (os eventos sem escola ficam no dev depois dos testes, só com ids fictícios) |
 
 **Estados de uma cobrança (`invoices.status`):**
 
@@ -198,12 +198,24 @@ interface PaymentProvider {
 - Depois: implementação do provedor escolhido (Asaas, Efí ou Woovi) **em sandbox**.
 - Cada escola recebe numa conta própria no provedor. Nossa taxa sai por split. **O FUTFuture nunca guarda saldo de escola.**
 
+- **Na tarefa 11** a interface tem só o que o fluxo usa: `createPixCharge`, `cancelCharge` e `parseWebhook` (`apps/api/src/payments/provider.ts`). `createSchoolAccount` entra na tarefa 12 e as de Pix Automático na 13. A entrada do Pix não leva nome, telefone nem CPF: só o id da cobrança (que serve de chave de idempotência no provedor), a conta da escola, o valor e o vencimento.
+- **Provedor fake** (`apps/api/src/payments/fakeProvider.ts`): o Pix é fictício (`FUTFUTURE-PIX-FICTICIO-<id>`, não paga em banco nenhum) e o mesmo para o mesmo id (`fake_<id da cobrança>`). O webhook é assinado com HMAC-SHA256 sobre `<timestamp>.<corpo>`, no cabeçalho `x-fake-signature: t=<s>,v1=<hex>`, com 5 minutos de tolerância e comparação em tempo constante. `PAYMENT_PROVIDER` só aceita `fake`, que nunca sobe em produção; o `PAYMENT_WEBHOOK_SECRET` precisa ter 32 caracteres ou mais.
+- **Pix no job:** o `generate-monthly-invoices` cria o Pix das cobranças logo depois de inseri-las; o job `create-pix-charges` faz só esse passo e repete o que falhou (ver "Jobs agendados").
+- **Simulador (só desenvolvimento):** `pnpm --filter @futfuture/api payment:simulate --invoice <id>` assina um `charge.paid` como o provedor fake e manda para o webhook local. `--amount` manda outro valor, `--event` repete um id de evento e `--repeat` manda o mesmo evento duas vezes.
+
 ### Webhook
 
-1. Validar assinatura (falhou → 401, nada é gravado).
-2. Inserir em `payment_events`; se `provider_event_id` já existe, responder 200 e parar (idempotência).
-3. Atualizar a cobrança numa transação.
-4. Enfileirar notificação "pagamento confirmado".
+`POST /webhooks/payments/:provider`, sem login, em `apps/api/src/system/webhooks/` (a service role só ali).
+
+1. Validar a assinatura sobre o corpo cru, antes de ler o JSON (falhou → 401, nada é gravado). O corpo como texto vale só nesta rota; o limite é de 64 KB. Assinatura certa com corpo num formato desconhecido → 400, nada é gravado.
+2. `record_payment_event` (`security definer`, só a service role tem `execute`), numa transação: insere o evento com `ON CONFLICT DO NOTHING` na trava (`provider`, `provider_event_id`). Evento repetido, mesmo chegando ao mesmo tempo, espera o primeiro terminar, não insere e devolve `duplicate`.
+3. Trava a cobrança (`for update`) e dá baixa só em `pending`/`overdue` com o valor exato: `paid`, `method = 'pix'`, `paid_at` do evento (nunca no futuro). Valor diferente (`amount_mismatch`), cobrança paga por fora ou cancelada (`invoice_closed`), já paga pelo provedor (`already_paid`) ou não achada (`invoice_not_found`): a cobrança não muda e o caso fica no evento. Tipo que não é pagamento: `ignored`.
+4. Responder 200 a todo evento gravado ou repetido; erro do banco → 500 (o provedor manda de novo).
+5. Enfileirar a notificação "pagamento confirmado" (tarefa 14).
+
+O log tem só ids, tipo, `outcome` e status: nunca o corpo, os cabeçalhos, nome, telefone ou CPF.
+
+**Fica para a tarefa 12, antes do provedor real:** avisar o dono no Financeiro dos eventos `invoice_closed` e `amount_mismatch`, e cancelar o Pix no provedor ao cancelar a cobrança ou dar baixa por fora. Até lá, `cancelCharge` não é chamado (no fake não faz nada).
 
 ## Jobs agendados
 
@@ -218,6 +230,8 @@ interface PaymentProvider {
 Na Fase 1, os jobs podem rodar com um agendador simples na API (ex.: `node-cron`) ou com Supabase Scheduled Functions. Todo job é idempotente e registra o que fez.
 
 **Implementados na tarefa 9:** `generate-monthly-invoices` e `mark-overdue`, em `apps/api/src/system/jobs/` (a service role só ali, por `createAdminClient`; ver `apps/api/src/system/README.md`). Rodam por escola, e uma escola com erro não impede as outras. O log é uma linha JSON por registro, só com ids, datas, códigos e contagens. Por enquanto rodam à mão: `pnpm --filter @futfuture/api job <nome> --school <id>` (uma ou mais escolas) ou `--all` (todas; sem `--school` é obrigatório dizer `--all`). O agendamento fica para a tarefa 25.
+
+**Tarefa 11:** `create-pix-charges` cria no provedor o Pix das cobranças `pending`/`overdue` que ainda não têm, até 500 por escola por rodada, e grava só se a cobrança continua em aberto e sem Pix. O erro de uma cobrança vai para o log com o id e o código (do provedor, só `provider_error`) e não para as outras. O `generate-monthly-invoices` roda esse passo nas mesmas escolas logo depois de inserir as cobranças.
 
 ## Notificações
 

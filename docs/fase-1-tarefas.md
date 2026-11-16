@@ -54,7 +54,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 8 | Importação de alunos por planilha ou lista colada | 7 | feita |
 | 9 | ⚠️ Mensalidade por aluno e geração mensal de cobranças | 7 | feita |
 | 10 | Painel financeiro, baixa manual e exportação de dados | 9 | feita |
-| 11 | ⚠️ Interface de pagamento, provedor fake e webhook | 9 | a fazer |
+| 11 | ⚠️ Interface de pagamento, provedor fake e webhook | 9 | feita |
 | 12 | ⚠️ Provedor real em sandbox: Pix comum | 11 + provedor escolhido | bloqueada |
 | 13 | ⚠️ Pix Automático | 12 | bloqueada |
 | 14 | Notificações e lembretes de cobrança | 9 | a fazer |
@@ -266,13 +266,19 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - O mesmo webhook enviado duas vezes não processa duas vezes (teste).
 - Webhook com assinatura inválida é recusado (teste).
 
+**Feito (16/11/2026):** migrações `20261114120000_payment_events_and_pix_charges` e `20261116120000_invoices_provider_paid_null_method` (revisadas linha a linha e aplicadas pelo Lucas). `invoices` ganhou `pix_copy_paste` e `pix_expires_at`, o Pix gravado uma vez só (`invoices_guard_update`, hint `invoice_charge_immutable`), única por (`provider`, `provider_charge_id`), e o check `invoices_provider_paid` (`paid` só com método Pix, cobrança no provedor e valor exato). A segunda migração corrige esse check, que deixava passar `paid` com `method` nulo: em SQL, um check que dá NULL passa. O buraco foi achado pelo teste de banco, e todos os checks de `invoices`, `tuition_plans` e `payment_events` foram revistos (só esse estava errado). `payment_events` sem o corpo do provedor (só os campos normalizados e o sha256 do corpo), única por (`provider`, `provider_event_id`), sem acesso para o app. `record_payment_event` (só service role) grava o evento e dá baixa numa transação: evento repetido devolve `duplicate`; valor diferente, cobrança encerrada, já paga ou não achada ficam registrados sem mudar a cobrança. API: interface `PaymentProvider` (`createPixCharge`, `cancelCharge`, `parseWebhook`) e `FakePaymentProvider` em `apps/api/src/payments/` (Pix fictício, HMAC-SHA256 com 5 min de tolerância, recusado em produção); `POST /webhooks/payments/:provider` em `apps/api/src/system/webhooks/` (assinatura validada sobre o corpo cru antes de tudo, 401 sem gravar nada, log só com ids e códigos); job `create-pix-charges`, que o `generate-monthly-invoices` chama logo depois de inserir; simulador `payment:simulate` (`--amount`, `--event`, `--repeat`). Nenhuma biblioteca nova. Testes: API (109 verdes: assinatura, rota, Pix no job, argumentos) e banco (`supabase/tests/payments.test.ts`: isolamento, baixa, o mesmo evento em sequência e 5 iguais ao mesmo tempo, dois eventos do mesmo pagamento e webhook contra baixa por fora ao mesmo tempo, valor diferente, cobrança encerrada e não achada, gatilho e checks relendo a linha depois de cada recusa, fluxo completo pelo `buildApp`). `pnpm db:test` verde. Teste manual do Lucas: Pix gerado, pagamento simulado virando pago, `--repeat` com `duplicate` no log, `--amount 1` com `amount_mismatch` e a cobrança aberta, log só com ids e códigos. **Ficou de fora:** provedor real e conta por escola (tarefa 12); aviso ao dono dos eventos `invoice_closed` e `amount_mismatch`, e o cancelamento do Pix no provedor ao cancelar ou dar baixa por fora (registrados no "Pronto quando" da tarefa 12, antes do provedor real); Pix Automático (13); notificação "pagamento confirmado" (14); mostrar o Pix ao responsável (17); agendar os jobs (25). Os eventos sem escola (`invoice_not_found`, `ignored`) que os testes criam ficam no dev, só com ids fictícios, porque ninguém apaga `payment_events`.
+
 ## 12. ⚠️ Provedor real em sandbox: Pix comum
 
 **Bloqueada até o provedor ser escolhido.**
 
 **Escopo:** implementar `PaymentProvider` para o provedor escolhido em sandbox: conta por escola, cobrança Pix, webhook, split da nossa taxa.
 
-**Pronto quando:** o fluxo da tarefa 11 funciona contra o sandbox do provedor, com testes de contrato.
+**Pronto quando:**
+- O fluxo da tarefa 11 funciona contra o sandbox do provedor, com testes de contrato.
+- **Antes do provedor real** (decisão do Lucas na tarefa 11):
+  - O dono é avisado no Financeiro dos eventos `invoice_closed` e `amount_mismatch` de `payment_events` (dinheiro recebido por cobrança paga por fora, cancelada ou com valor diferente), com o que fazer: devolver o valor ao responsável ou conferir a cobrança.
+  - "Cancelar cobrança" e "Marcar como pago por fora" cancelam também o Pix no provedor (`cancelCharge`), para o responsável não pagar uma cobrança já encerrada.
 
 ## 13. ⚠️ Pix Automático
 
