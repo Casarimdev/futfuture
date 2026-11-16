@@ -1,5 +1,7 @@
 import {
   financeErrorMessage,
+  type NotificationChannel,
+  type NotificationKind,
   type FinanceInvoice,
   type InvoiceMethod,
   type InvoiceStatus,
@@ -151,4 +153,65 @@ export async function getInvoice(
   const invoice = month.data.invoices.find((candidate) => candidate.id === invoiceId);
   if (!invoice) return { data: null, error: INVOICE_NOT_FOUND_MESSAGE };
   return { data: { today: month.data.today, invoice }, error: null };
+}
+
+/**
+ * Responsável cuja última mensagem automática não chegou (painel "quem não recebeu", tarefa 14).
+ * Valores em centavos.
+ */
+export interface NotificationFailure {
+  guardianId: string;
+  guardianName: string | null;
+  /** E.164. */
+  guardianPhone: string | null;
+  invoiceId: string;
+  studentName: string | null;
+  kind: NotificationKind;
+  channels: NotificationChannel[];
+  /** Quando a mensagem foi tentada (ISO). */
+  at: string;
+  /** "YYYY-MM-DD". */
+  dueDate: string;
+  /** No aviso de pago, o valor pago. */
+  amountCents: number;
+  invoiceStatus: InvoiceStatus;
+}
+
+interface NotificationFailureRow {
+  guardian_id: string;
+  guardian_name: string | null;
+  guardian_phone: string | null;
+  invoice_id: string;
+  student_name: string | null;
+  kind: NotificationKind;
+  channels: NotificationChannel[];
+  at: string;
+  due_date: string;
+  amount_cents: number;
+  invoice_status: InvoiceStatus;
+}
+
+/** `notification_failures` (security invoker, só dono e admin), com o token do usuário. */
+export async function getNotificationFailures(
+  schoolId: string,
+): Promise<Result<NotificationFailure[]>> {
+  const response = await supabase.rpc('notification_failures', { p_school_id: schoolId });
+  if (response.error || response.data === null) return failure(response);
+  const rows = (response.data as { items: NotificationFailureRow[] }).items;
+  return {
+    data: rows.map((row) => ({
+      guardianId: row.guardian_id,
+      guardianName: row.guardian_name,
+      guardianPhone: row.guardian_phone,
+      invoiceId: row.invoice_id,
+      studentName: row.student_name,
+      kind: row.kind,
+      channels: row.channels,
+      at: row.at,
+      dueDate: row.due_date,
+      amountCents: row.amount_cents,
+      invoiceStatus: row.invoice_status,
+    })),
+    error: null,
+  };
 }
