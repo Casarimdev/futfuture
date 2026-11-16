@@ -367,7 +367,31 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-function setup(results: Record<string, RpcResult>, store = newStore()) {
+/** Sender que só termina cada envio quando o teste libera (`release`). */
+class GatedSender extends FakeNotificationSender {
+  started = 0;
+  private gate: Promise<void>;
+  release!: () => void;
+
+  constructor() {
+    super();
+    this.gate = new Promise((resolve) => {
+      this.release = resolve;
+    });
+  }
+
+  override async send(message: Parameters<FakeNotificationSender['send']>[0]) {
+    this.started += 1;
+    await this.gate;
+    await super.send(message);
+  }
+}
+
+function setup(
+  results: Record<string, RpcResult>,
+  store = newStore(),
+  sender: FakeNotificationSender = new FakeNotificationSender(),
+) {
   const calls: { fn: string; args: unknown }[] = [];
   const client = {
     rpc: async (fn: string, args: unknown) => {
@@ -389,16 +413,17 @@ function setup(results: Record<string, RpcResult>, store = newStore()) {
       done();
     },
   });
-  const sender = new FakeNotificationSender();
+  const background: Promise<void>[] = [];
   const app = buildApp({
     auth: fakeAuth(client),
     corsOrigins: ['http://localhost:8081'],
     logger: { level: 'trace', stream },
     notificationSender: sender,
     announcementStore: () => store,
+    onAnnouncementBackground: (task) => background.push(task),
   });
   apps.push(app);
-  return { app, calls, logs, sender, store };
+  return { app, calls, logs, sender, store, background };
 }
 
 const body = {
@@ -424,8 +449,10 @@ describe('POST /announcements', () => {
     expect(calls).toEqual([]);
   });
 
-  it('no horário: grava com o texto limpo e manda na hora', async () => {
-    const { app, calls, sender, logs } = setup({ create_announcement: created() });
+  it('no horário: grava com o texto limpo, reserva, responde e manda em segundo plano', async () => {
+    const { app, calls, sender, logs, store, background } = setup({
+      create_announcement: created(),
+    });
     const res = await app.inject({
       method: 'POST',
       url: '/announcements',
@@ -438,8 +465,8 @@ describe('POST /announcements', () => {
       status: 'sent',
       sendAt: '2026-11-16T15:00:00.000Z',
       duplicate: false,
-      sent: 3,
-      failed: 0,
+      // G1 (WhatsApp e e-mail) e G2 (WhatsApp): 2 responsáveis, 3 envios.
+      recipients: 2,
     });
     expect(calls).toEqual([
       {
@@ -453,8 +480,95 @@ describe('POST /announcements', () => {
         },
       },
     ]);
+    expect(background).toHaveLength(1);
+    await Promise.all(background);
     expect(sender.sent).toHaveLength(3);
+    expect(store.deliveries.map((d) => d.status)).toEqual(['sent', 'sent', 'sent']);
     expectNoSecrets(logs);
+  });
+
+  it('responde antes de o sender terminar; depois, todos acabam sent', async () => {
+    const sender = new GatedSender();
+    const { app, store, background } = setup(
+      { create_announcement: created() },
+      newStore(),
+      sender,
+    );
+    const res = await app.inject({
+      method: 'POST',
+      url: '/announcements',
+      headers: auth,
+      payload: body,
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ status: 'sent', recipients: 2 });
+    // A resposta chegou com o primeiro envio ainda preso no sender.
+    expect(sender.started).toBe(1);
+    expect(sender.sent).toEqual([]);
+    expect(store.deliveries.map((d) => d.status)).toEqual(['queued', 'queued', 'queued']);
+
+    sender.release();
+    await Promise.all(background);
+    expect(sender.sent).toHaveLength(3);
+    expect(store.deliveries.every((d) => d.status === 'sent' || d.status === 'failed')).toBe(true);
+  });
+
+  it('canal que falha em segundo plano fica failed; os outros, sent', async () => {
+    const sender = new FakeNotificationSender({ failChannels: ['email'] });
+    const { app, store, background, logs } = setup(
+      { create_announcement: created() },
+      newStore(),
+      sender,
+    );
+    await app.inject({ method: 'POST', url: '/announcements', headers: auth, payload: body });
+    await Promise.all(background);
+    expect(store.deliveries.map((d) => `${d.channel}:${d.status}`).sort()).toEqual([
+      'email:failed',
+      'whatsapp:sent',
+      'whatsapp:sent',
+    ]);
+    expectNoSecrets(logs);
+  });
+
+  it('erro no segundo plano não derruba a API: vai para o log com id e código', async () => {
+    const store = newStore();
+    store.recipients = async () => {
+      throw new StoreError('57014');
+    };
+    const { app, background, logs, sender } = setup({ create_announcement: created() }, store);
+    const res = await app.inject({
+      method: 'POST',
+      url: '/announcements',
+      headers: auth,
+      payload: body,
+    });
+    expect(res.statusCode).toBe(201);
+    await Promise.all(background);
+    expect(sender.sent).toEqual([]);
+    // Ficaram queued: depois de 15 minutos aparecem como "não recebeu".
+    expect(store.deliveries.every((d) => d.status === 'queued')).toBe(true);
+    const failure = logs
+      .map((l) => JSON.parse(l))
+      .find((l) => l.msg === 'announcement_delivery_failed');
+    expect(failure).toMatchObject({ announcement_id: ANN, code: '57014' });
+    expectNoSecrets(logs);
+    const health = await app.inject({ method: 'GET', url: '/health' });
+    expect(health.statusCode).toBe(200);
+  });
+
+  it('ao desligar, a API espera o envio em segundo plano terminar', async () => {
+    const sender = new GatedSender();
+    const { app, store } = setup({ create_announcement: created() }, newStore(), sender);
+    await app.inject({ method: 'POST', url: '/announcements', headers: auth, payload: body });
+    let closed = false;
+    const closing = app.close().then(() => {
+      closed = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(closed).toBe(false);
+    sender.release();
+    await closing;
+    expect(store.deliveries.every((d) => d.status === 'sent')).toBe(true);
   });
 
   it('fora do horário: o banco diz "ainda não", fica agendado e nada sai', async () => {
@@ -468,7 +582,7 @@ describe('POST /announcements', () => {
       payload: body,
     });
     expect(res.statusCode).toBe(201);
-    expect(res.json()).toMatchObject({ status: 'scheduled', sent: 0, failed: 0 });
+    expect(res.json()).toMatchObject({ status: 'scheduled', recipients: 0 });
     expect(sender.sent).toEqual([]);
   });
 
@@ -483,7 +597,7 @@ describe('POST /announcements', () => {
       payload: body,
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ id: ANN, duplicate: true, status: 'sent', sent: 0 });
+    expect(res.json()).toMatchObject({ id: ANN, duplicate: true, status: 'sent', recipients: 0 });
     expect(sender.sent).toEqual([]);
   });
 

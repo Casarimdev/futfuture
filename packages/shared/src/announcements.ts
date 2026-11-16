@@ -108,15 +108,18 @@ export const announcementFormSchema = z
 
 export type AnnouncementFormInput = z.input<typeof announcementFormSchema>;
 
-/** Resposta do `POST /announcements`. `sent`/`failed` contam canais, só no envio na hora. */
+/**
+ * Resposta do `POST /announcements`. No horário, a API reserva o envio, responde e manda em
+ * segundo plano: `recipients` é quantos responsáveis entraram na reserva (0 no agendado e no
+ * toque duplo).
+ */
 export interface CreateAnnouncementResponse {
   id: string;
   status: AnnouncementStatus;
-  /** ISO: quando o aviso sai (ou saiu). */
+  /** ISO: quando o aviso sai (ou podia sair). */
   sendAt: string;
   duplicate: boolean;
-  sent: number;
-  failed: number;
+  recipients: number;
 }
 
 // ---------------------------------------------------------------------------

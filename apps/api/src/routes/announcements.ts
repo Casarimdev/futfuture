@@ -7,15 +7,21 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AnnouncementLinkFor } from '../announcements/announcementLink';
-import { deliverAnnouncement, errorCode } from '../announcements/deliver';
+import {
+  claimAnnouncement,
+  claimedGuardians,
+  errorCode,
+  sendClaimed,
+  type ClaimedAnnouncement,
+} from '../announcements/deliver';
 import { StoreError, type AnnouncementStore } from '../announcements/store';
 import { authedUser } from '../auth/requireUser';
 import type { NotificationSender } from '../notifications/sender';
 
 // Comunicados (tarefa 16). Tudo com o token do usuário: as funções do banco conferem escola e
 // papel (só dono e admin). Nada aqui usa a service role. No horário (08:00 às 21:00 no fuso
-// da escola) o aviso sai logo depois de gravar; fora dele fica agendado e o job
-// send-announcements manda às 08:00.
+// da escola) a rota reserva o envio, responde na hora e manda em segundo plano; fora dele fica
+// agendado e o job send-announcements manda às 08:00.
 
 export interface AnnouncementRouteDeps {
   /** Envio das mensagens; lido na primeira vez que precisa (o .env errado vira 500). */
@@ -23,6 +29,8 @@ export interface AnnouncementRouteDeps {
   /** Store com o cliente do usuário. */
   store: (client: SupabaseClient) => AnnouncementStore;
   linkFor?: AnnouncementLinkFor;
+  /** Cada envio em segundo plano, quando começa (os testes esperam por ele). */
+  onBackground?: (task: Promise<void>) => void;
 }
 
 const JOB = 'announcement-send';
@@ -80,6 +88,39 @@ const createdSchema = z.object({
 
 export function announcementRoutes(deps: AnnouncementRouteDeps) {
   return async function routes(app: FastifyInstance) {
+    // Envios em segundo plano ainda rodando: ao desligar, a API espera eles terminarem.
+    const pending = new Set<Promise<void>>();
+    app.addHook('onClose', async () => {
+      await Promise.allSettled([...pending]);
+    });
+
+    /**
+     * Manda o que foi reservado depois da resposta. Nenhum erro daqui derruba a API: vai só para
+     * o log, com ids e código. Se o processo cair no meio, as linhas que ficaram `queued`
+     * aparecem como "não recebeu" depois de 15 minutos (announcement_deliveries).
+     */
+    function sendInBackground(request: FastifyRequest, reserved: ClaimedAnnouncement) {
+      const log = (entry: Record<string, string | number>) =>
+        request.log.info(entry, 'announcement_delivery');
+      const task = (async () => {
+        try {
+          await sendClaimed(deps.store(request.supabase!), deps.sender(), reserved, {
+            job: JOB,
+            log,
+            ...(deps.linkFor ? { linkFor: deps.linkFor } : {}),
+          });
+        } catch (error) {
+          request.log.error(
+            { announcement_id: reserved.announcement.id, code: errorCode(error) },
+            'announcement_delivery_failed',
+          );
+        }
+      })();
+      pending.add(task);
+      void task.finally(() => pending.delete(task));
+      deps.onBackground?.(task);
+    }
+
     app.post('/announcements', { bodyLimit: BODY_LIMIT }, async (request, reply) => {
       authedUser(request);
       const body = announcementRequestSchema.safeParse(request.body);
@@ -101,27 +142,19 @@ export function announcementRoutes(deps: AnnouncementRouteDeps) {
       }
 
       let status: AnnouncementStatus = created.data.status;
-      let sent = 0;
-      let failed = 0;
+      let reserved: ClaimedAnnouncement | null = null;
       if (status === 'scheduled') {
-        // Quem decide se já pode sair é o banco (send_at <= now() dele): o relógio da API
-        // pode estar adiantado ou atrasado.
+        // Primeira parte, antes de responder: a reserva. Quem decide se já pode sair é o banco
+        // (send_at <= now() dele): o relógio da API pode estar adiantado ou atrasado.
         try {
-          const result = await deliverAnnouncement(deps.store(request.supabase!), deps.sender(), {
-            announcementId: created.data.id,
-            job: JOB,
-            log: (entry) => request.log.info(entry, 'announcement_delivery'),
-            ...(deps.linkFor ? { linkFor: deps.linkFor } : {}),
-          });
-          ({ status, sent, failed } = result);
-        } catch (deliverError) {
-          if (!(
-            deliverError instanceof StoreError && deliverError.code === 'announcement_not_due'
-          )) {
-            // Gravado e não enviado: o job send-announcements pega o que ficou agendado.
+          reserved = await claimAnnouncement(deps.store(request.supabase!), created.data.id);
+          status = reserved.status;
+        } catch (claimError) {
+          if (!(claimError instanceof StoreError && claimError.code === 'announcement_not_due')) {
+            // Gravado e não reservado: o job send-announcements pega o que ficou agendado.
             request.log.error(
-              { announcement_id: created.data.id, code: errorCode(deliverError) },
-              'announcement_delivery_failed',
+              { announcement_id: created.data.id, code: errorCode(claimError) },
+              'announcement_claim_failed',
             );
           }
         }
@@ -132,10 +165,15 @@ export function announcementRoutes(deps: AnnouncementRouteDeps) {
         status,
         sendAt: created.data.send_at,
         duplicate: created.data.duplicate,
-        sent,
-        failed,
+        recipients: reserved ? claimedGuardians(reserved.claimed) : 0,
       };
-      return reply.code(created.data.duplicate ? 200 : 201).send(response);
+      reply.code(created.data.duplicate ? 200 : 201).send(response);
+
+      // Segunda parte, depois da resposta: o envio, no mesmo processo, sem a tela esperar.
+      if (reserved && reserved.claimed.length > 0) {
+        sendInBackground(request, reserved);
+      }
+      return reply;
     });
 
     app.post('/announcements/:id/cancel', async (request, reply) => {
