@@ -59,7 +59,7 @@ function devItems(groups: readonly ClassGroup[], at: Date): Announcement[] {
 
 const DELIVERIES: Deliveries = {
   total: 23,
-  reached: 21,
+  reached: 20,
   inFlight: 0,
   notReceived: [
     { guardianId: 'r1', name: 'Juliana Rocha', phone: '+5512991230001' },
@@ -68,8 +68,16 @@ const DELIVERIES: Deliveries = {
       name: 'Maria Aparecida de Figueiredo Albuquerque',
       phone: '+5512991230002',
     },
+    {
+      guardianId: 'r3',
+      name: 'Carlos Eduardo Nascimento Pereira',
+      phone: '+5512991230003',
+    },
   ],
 };
+
+/** Logo depois de enviar: o segundo plano ainda manda para 18 dos 23. */
+const SENDING: Deliveries = { total: 23, reached: 5, inFlight: 18, notReceived: [] };
 
 export interface DevAnnouncementsApi {
   list: AnnouncementsListApi;
@@ -81,7 +89,7 @@ export interface DevAnnouncementsApi {
 export function devAnnouncementsApi(
   groups: readonly ClassGroup[],
   at: Date,
-  options: { empty?: boolean; coach?: boolean } = {},
+  options: { empty?: boolean; coach?: boolean; sending?: boolean } = {},
 ): DevAnnouncementsApi {
   let items = options.empty ? [] : devItems(groups, at);
   const visible = () => (options.coach ? items.filter((i) => i.status === 'sent') : items);
@@ -108,7 +116,10 @@ export function devAnnouncementsApi(
         const item = visible().find((i) => i.id === id);
         return item ? { data: item, error: null } : { data: null, error: 'Não encontrado.' };
       },
-      getDeliveries: async () => ({ data: DELIVERIES, error: null }),
+      getDeliveries: async () => ({
+        data: options.sending ? SENDING : DELIVERIES,
+        error: null,
+      }),
       listClassGroupNames: async () => ({ data: names, error: null }),
       cancelAnnouncement: async (id) => {
         items = items.map((i) => (i.id === id ? { ...i, status: 'cancelled' } : i));

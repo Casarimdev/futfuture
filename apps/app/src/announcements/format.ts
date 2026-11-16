@@ -85,3 +85,39 @@ export function sendingHoursNote(withinHours: boolean): string {
     ? 'O aviso sai agora para cada responsável.'
     : 'Fora do horário de envio (08:00 às 21:00), a mensagem sai às 08:00.';
 }
+
+/** Envio automático em andamento: "Enviando para 23 responsáveis. Pode sair desta tela, o envio continua." */
+export function sendingLabel(total: number): string {
+  return `Enviando para ${guardians(total)}. Pode sair desta tela, o envio continua.`;
+}
+
+export interface GuidedStep<T> {
+  /** O próximo a abrir: o primeiro da lista ainda não aberto. */
+  next: T;
+  /** Posição dele na lista, a partir de 1. */
+  position: number;
+  total: number;
+}
+
+/**
+ * Envio guiado no "não receberam": o próximo é sempre o primeiro da lista (na ordem da tela)
+ * que ainda não foi aberto no WhatsApp. `null` quando todos já foram abertos.
+ */
+export function guidedStep<T extends { guardianId: string }>(
+  list: readonly T[],
+  opened: ReadonlySet<string>,
+): GuidedStep<T> | null {
+  const index = list.findIndex((item) => !opened.has(item.guardianId));
+  if (index < 0) return null;
+  return { next: list[index]!, position: index + 1, total: list.length };
+}
+
+/** "Mandar para os 3 que não receberam". */
+export function guidedStartLabel(total: number): string {
+  return `Mandar para os ${total} que não receberam`;
+}
+
+/** "Todos os 3 foram abertos no WhatsApp." */
+export function guidedDoneLabel(total: number): string {
+  return `Todos os ${total} foram abertos no WhatsApp.`;
+}

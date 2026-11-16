@@ -1,6 +1,6 @@
-import { announcementCopyText, whatsAppLink } from '@futfuture/shared';
+import { announcementCopyText, firstName, whatsAppLink } from '@futfuture/shared';
 import { useFocusEffect } from 'expo-router';
-import { MessageCircleWarning } from 'lucide-react-native';
+import { Check, MessageCircleWarning } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import type { SchoolSummary } from '../auth/AuthProvider';
@@ -17,7 +17,17 @@ import {
 } from './api';
 import { listClassGroupNamesDefault } from './classGroupNames';
 import { COPIED_MESSAGE, COPY_FAILED_MESSAGE, COPY_LABEL, copyOrShareText } from './copyText';
-import { STATUS_TAG, audienceLabel, deliveriesLabel, whenLabel } from './format';
+import {
+  STATUS_TAG,
+  audienceLabel,
+  deliveriesLabel,
+  guidedDoneLabel,
+  guidedStartLabel,
+  guidedStep,
+  sendingLabel,
+  whenLabel,
+  type GuidedStep,
+} from './format';
 
 // Um comunicado (tarefa 16). Todos leem título, turmas, data e o texto, com "Copiar texto" para
 // colar no grupo da turma enquanto o WhatsApp automático não existe. Dono e admin veem também os
@@ -43,6 +53,8 @@ const DEFAULT_API: AnnouncementDetailApi = {
     await Linking.openURL(url);
   },
 };
+
+type NotReceived = Deliveries['notReceived'][number];
 
 const OPEN_FAILED_MESSAGE =
   'Não deu para abrir o WhatsApp. Confira se ele está instalado e tente de novo.';
@@ -76,6 +88,9 @@ export function AnnouncementDetailView({
   const theme = useTheme();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [message, setMessage] = useState<{ text: string; tone: 'error' | 'info' } | null>(null);
+  // Envio guiado: quem já foi aberto no WhatsApp (só nesta tela; reabrir recomeça).
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [guiding, setGuiding] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   // Nome e botão lado a lado só quando cabem; no celular, o botão vai para baixo.
@@ -159,10 +174,12 @@ export function AnnouncementDetailView({
     }
   }
 
-  async function sendByWhatsApp(phone: string) {
+  /** Abre o WhatsApp do próprio dono com o texto; deu certo, a linha fica "Aberto no WhatsApp". */
+  async function openWhatsApp(guardian: NotReceived) {
     setMessage(null);
     try {
-      await api.openUrl(whatsAppLink(phone, copyText));
+      await api.openUrl(whatsAppLink(guardian.phone, copyText));
+      setOpened((previous) => new Set(previous).add(guardian.guardianId));
     } catch {
       setMessage({ text: OPEN_FAILED_MESSAGE, tone: 'error' });
     }
@@ -215,53 +232,133 @@ export function AnnouncementDetailView({
           <Text variant="heading" accessibilityRole="header">
             Envios
           </Text>
-          <Text>{deliveriesLabel(deliveries)}</Text>
+          {/* Com envio a caminho, só o "Enviando" (o "Enviado para…" diria o contrário). */}
+          {deliveries.inFlight > 0 ? (
+            <Text testID="sending" accessibilityLiveRegion="polite">
+              {sendingLabel(deliveries.total)}
+            </Text>
+          ) : (
+            <Text>{deliveriesLabel(deliveries)}</Text>
+          )}
           {deliveries.notReceived.length > 0 ? (
             <>
               <Text color="inkMuted">
                 Mande o texto pelo seu WhatsApp para quem não recebeu o aviso.
               </Text>
+              {deliveries.notReceived.length >= 2 ? (
+                <GuidedSend
+                  step={guidedStep(deliveries.notReceived, opened)}
+                  total={deliveries.notReceived.length}
+                  started={opened.size > 0}
+                  guiding={guiding}
+                  onOpen={(guardian) => {
+                    setGuiding(true);
+                    void openWhatsApp(guardian);
+                  }}
+                  onStop={() => setGuiding(false)}
+                />
+              ) : null}
               <View onLayout={(event) => setListWidth(event.nativeEvent.layout.width)}>
-                {deliveries.notReceived.map((guardian, index) => (
-                  <View
-                    key={guardian.guardianId}
-                    testID={`not-received-${guardian.guardianId}`}
-                    style={[
-                      stacked ? styles.stacked : styles.row,
-                      {
-                        gap: stacked ? theme.space[2] : theme.space[3],
-                        paddingVertical: theme.space[3],
-                      },
-                      index < deliveries.notReceived.length - 1 && {
-                        borderBottomWidth: theme.line.border,
-                        borderBottomColor: theme.colors.border,
-                      },
-                    ]}
-                  >
+                {deliveries.notReceived.map((guardian, index) => {
+                  const isOpened = opened.has(guardian.guardianId);
+                  return (
                     <View
-                      accessible
-                      accessibilityLabel={`${guardian.name}, não recebeu o aviso`}
-                      style={[!stacked && styles.fill, { gap: theme.space[1] }]}
+                      key={guardian.guardianId}
+                      testID={`not-received-${guardian.guardianId}`}
+                      style={[
+                        stacked ? styles.stacked : styles.row,
+                        {
+                          gap: stacked ? theme.space[2] : theme.space[3],
+                          paddingVertical: theme.space[3],
+                        },
+                        index < deliveries.notReceived.length - 1 && {
+                          borderBottomWidth: theme.line.border,
+                          borderBottomColor: theme.colors.border,
+                        },
+                      ]}
                     >
-                      <Text variant="bodyStrong">{guardian.name}</Text>
-                      <View style={styles.tags}>
-                        <Tag label="Não chegou" tone="danger" Icon={MessageCircleWarning} />
+                      <View
+                        accessible
+                        // Depois de abrir o WhatsApp, o rótulo muda e é anunciado.
+                        accessibilityLabel={`${guardian.name}, ${isOpened ? 'aberto no WhatsApp' : 'não recebeu o aviso'}`}
+                        accessibilityLiveRegion="polite"
+                        style={[!stacked && styles.fill, { gap: theme.space[1] }]}
+                      >
+                        <Text variant="bodyStrong">{guardian.name}</Text>
+                        <View style={styles.tags}>
+                          {isOpened ? (
+                            <Tag label="Aberto no WhatsApp" Icon={Check} />
+                          ) : (
+                            <Tag label="Não chegou" tone="danger" Icon={MessageCircleWarning} />
+                          )}
+                        </View>
                       </View>
+                      <Button
+                        label="Mandar pelo WhatsApp"
+                        accessibilityLabel={`Mandar pelo WhatsApp para ${guardian.name}`}
+                        variant="secondary"
+                        onPress={() => void openWhatsApp(guardian)}
+                      />
                     </View>
-                    <Button
-                      label="Mandar pelo WhatsApp"
-                      accessibilityLabel={`Mandar pelo WhatsApp para ${guardian.name}`}
-                      variant="secondary"
-                      onPress={() => void sendByWhatsApp(guardian.phone)}
-                    />
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             </>
           ) : null}
         </Card>
       ) : null}
     </Screen>
+  );
+}
+
+interface GuidedSendProps {
+  step: GuidedStep<NotReceived> | null;
+  total: number;
+  /** Já abriu alguém (o botão vira "Continuar com…"). */
+  started: boolean;
+  /** Mostra o "Próximo" (depois de abrir, até parar). */
+  guiding: boolean;
+  onOpen: (guardian: NotReceived) => void;
+  onStop: () => void;
+}
+
+/**
+ * Envio guiado: abre o WhatsApp de um por vez. Ao voltar para o app, mostra quem é o próximo,
+ * com "Abrir o próximo" e "Parar"; parado, "Continuar com…". Fim: todos abertos.
+ */
+function GuidedSend({ step, total, started, guiding, onOpen, onStop }: GuidedSendProps) {
+  const theme = useTheme();
+  if (!step) {
+    return (
+      <Text testID="guided-done" accessibilityLiveRegion="polite">
+        {guidedDoneLabel(total)}
+      </Text>
+    );
+  }
+  const who = `${firstName(step.next.name)} (${step.position} de ${step.total})`;
+  if (guiding && started) {
+    return (
+      <View style={{ gap: theme.space[2] }} testID="guided-next">
+        <Text variant="bodyStrong" accessibilityLiveRegion="polite">
+          Próximo: {who}
+        </Text>
+        <Button
+          label="Abrir o próximo"
+          accessibilityLabel={`Abrir o próximo no WhatsApp: ${step.next.name}`}
+          variant="secondary"
+          onPress={() => onOpen(step.next)}
+        />
+        <Button label="Parar" variant="secondary" onPress={onStop} />
+      </View>
+    );
+  }
+  return (
+    <Button
+      label={started ? `Continuar com ${who}` : guidedStartLabel(step.total)}
+      variant="secondary"
+      onPress={() => onOpen(step.next)}
+      testID="guided-start"
+    />
   );
 }
 
