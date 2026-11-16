@@ -1,9 +1,13 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyServerOptions } from 'fastify';
+import { supabaseAnnouncementStore } from './announcements/store';
 import { requireUser } from './auth/requireUser';
 import { createSupabaseUserAuth, type UserAuth } from './auth/userAuth';
 import { readCorsOrigins, readSupabaseEnv } from './env';
 import { registerErrorHandler } from './errors';
+import { createNotificationSender } from './notifications/config';
+import type { NotificationSender } from './notifications/sender';
+import { announcementRoutes, type AnnouncementRouteDeps } from './routes/announcements';
 import { healthRoutes } from './routes/health';
 import { importRoutes } from './routes/imports';
 import { meRoutes } from './routes/me';
@@ -20,12 +24,35 @@ export interface BuildAppOptions extends FastifyServerOptions {
    * server.ts passa o do .env (createPaymentWebhookDeps), os testes passam um falso.
    */
   paymentWebhook?: PaymentWebhookDeps;
+  /**
+   * Envio das mensagens dos comunicados. Padrão: o do .env (NOTIFICATION_SENDER), lido na
+   * primeira vez que precisa. Nos testes, o fake.
+   */
+  notificationSender?: NotificationSender;
+  /** Store dos comunicados com o cliente do usuário. Nos testes, um em memória. */
+  announcementStore?: AnnouncementRouteDeps['store'];
+  /** Cada envio de comunicado em segundo plano, quando começa. Só os testes usam. */
+  onAnnouncementBackground?: AnnouncementRouteDeps['onBackground'];
 }
 
-export function buildApp({ auth, corsOrigins, paymentWebhook, ...options }: BuildAppOptions = {}) {
+export function buildApp({
+  auth,
+  corsOrigins,
+  paymentWebhook,
+  notificationSender,
+  announcementStore,
+  onAnnouncementBackground,
+  ...options
+}: BuildAppOptions = {}) {
   const app = Fastify(options);
   const userAuth = auth ?? createSupabaseUserAuth(readSupabaseEnv());
   const origins = corsOrigins ?? readCorsOrigins();
+  let sender = notificationSender;
+  const announcements: AnnouncementRouteDeps = {
+    sender: () => (sender ??= createNotificationSender()),
+    store: announcementStore ?? supabaseAnnouncementStore,
+    ...(onAnnouncementBackground ? { onBackground: onAnnouncementBackground } : {}),
+  };
 
   registerErrorHandler(app);
 
@@ -51,6 +78,7 @@ export function buildApp({ auth, corsOrigins, paymentWebhook, ...options }: Buil
     protectedRoutes.register(meRoutes);
     protectedRoutes.register(importRoutes);
     protectedRoutes.register(tuitionRoutes);
+    protectedRoutes.register(announcementRoutes(announcements));
   });
 
   return app;

@@ -32,7 +32,8 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
   { label: 'Turmas', Icon: Layers, href: '/turmas' },
   { label: 'Alunos', Icon: Users, href: '/alunos' },
   { label: 'Financeiro', Icon: Wallet, href: '/financeiro', requires: 'viewFinance' },
-  { label: 'Comunicados', Icon: Megaphone },
+  // Fora da barra do celular (já tem 5 itens): lá, o botão fica no fim do Início.
+  { label: 'Comunicados', Icon: Megaphone, href: '/comunicados', bottomNav: false },
   { label: 'Equipe', Icon: UserCog, href: '/equipe', requires: 'manageTeam', bottomNav: false },
 ];
 

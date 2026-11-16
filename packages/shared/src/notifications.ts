@@ -1,4 +1,4 @@
-import { monthName, schoolToday } from './attendance';
+import { addDays, monthName, schoolToday } from './attendance';
 import { firstName } from './attendanceStreak';
 import { schoolTime } from './home';
 import { formatBRL } from './money';
@@ -89,6 +89,53 @@ export const SENDING_HOURS = { start: '08:00', end: '21:00' } as const;
 export function withinSendingHours(timeZone: string, now: Date = new Date()): boolean {
   const time = schoolTime(timeZone, now).slice(0, 5);
   return time >= SENDING_HOURS.start && time <= SENDING_HOURS.end;
+}
+
+/** Milissegundos do relógio de parede de `timeZone` no instante `ms`, como se fosse UTC. */
+function wallClockMs(ms: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(ms));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+    get('second'),
+  );
+}
+
+/** O instante em que o relógio de `timeZone` marca `time` ("HH:MM") no dia `date` (YYYY-MM-DD). */
+export function zonedDateTime(date: string, time: string, timeZone: string): Date {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  const wall = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = wall;
+  // Duas voltas acertam o deslocamento do fuso (e a troca de horário de verão, onde houver).
+  for (let i = 0; i < 2; i += 1) guess = wall - (wallClockMs(guess, timeZone) - guess);
+  return new Date(guess);
+}
+
+/**
+ * Quando a mensagem automática de um comunicado pode sair (tarefa 16): agora, se está entre
+ * 08:00 e 21:00 no fuso da escola; antes das 08:00, hoje às 08:00; depois das 21:00, amanhã às
+ * 08:00. A mesma regra está no banco (`announcement_send_at`), testada com os mesmos casos
+ * (`test/fixtures/sendingTimeCases.ts`).
+ */
+export function nextSendingTime(timeZone: string, now: Date = new Date()): Date {
+  if (withinSendingHours(timeZone, now)) return now;
+  const today = schoolToday(timeZone, now);
+  const beforeStart = schoolTime(timeZone, now).slice(0, 5) < SENDING_HOURS.start;
+  return zonedDateTime(beforeStart ? today : addDays(today, 1), SENDING_HOURS.start, timeZone);
 }
 
 export type NotificationInvoiceStatus =
@@ -214,6 +261,8 @@ export const TEMPLATE_VARIABLES = [
   'mes',
   'dia',
   'valor',
+  'titulo',
+  'turma',
   'link',
 ] as const;
 export type TemplateVariable = (typeof TEMPLATE_VARIABLES)[number];
@@ -234,7 +283,7 @@ export function fillTemplate(
 }
 
 /** Junta espaços e quebras de linha (o WhatsApp recusa quebra de linha em variável). */
-function oneLine(text: string): string {
+export function oneLine(text: string): string {
   return text.trim().replace(/\s+/g, ' ');
 }
 
@@ -250,7 +299,7 @@ export interface NotificationData {
 
 export function templateValues(
   data: NotificationData,
-): Record<Exclude<TemplateVariable, 'link'>, string> {
+): Record<'responsavel' | 'escola' | 'aluno' | 'mes' | 'dia' | 'valor', string> {
   return {
     responsavel: oneLine(firstName(data.guardianName)),
     escola: oneLine(data.schoolName),
