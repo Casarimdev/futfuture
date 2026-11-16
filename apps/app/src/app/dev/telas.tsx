@@ -245,6 +245,7 @@ const SCREENS = {
   comunicadoEnviado: 'Comunicado enviado: texto, copiar e quem não recebeu',
   comunicadoAgendado: 'Comunicado agendado para as 08:00 (cancelar envio)',
   comunicadoTreinador: 'Comunicado visto pelo treinador (sem envios)',
+  comunicadoEnviando: 'Comunicado logo depois de enviar (o envio continua em segundo plano)',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
 
@@ -623,6 +624,10 @@ function DevScreens() {
     () => devAnnouncementsApi(announcementGroups, announcementsAt, { coach: true }),
     [announcementGroups, announcementsAt],
   );
+  const sendingAnnouncementsApi = useMemo(
+    () => devAnnouncementsApi(announcementGroups, announcementsAt, { sending: true }),
+    [announcementGroups, announcementsAt],
+  );
   const emptyAnnouncementsApi = useMemo(
     () => devAnnouncementsApi(announcementGroups, announcementsAt, { empty: true }),
     [announcementGroups, announcementsAt],
@@ -769,6 +774,15 @@ function DevScreens() {
         announcementId={screen === 'comunicadoEnviado' ? 'dev-enviado' : 'dev-agendado'}
         canWrite
         api={announcementsApi.detail}
+      />
+    );
+  } else if (screen === 'comunicadoEnviando') {
+    content = (
+      <AnnouncementDetailView
+        school={SCHOOL}
+        announcementId="dev-enviado"
+        canWrite
+        api={sendingAnnouncementsApi.detail}
       />
     );
   } else if (screen === 'comunicadoTreinador') {

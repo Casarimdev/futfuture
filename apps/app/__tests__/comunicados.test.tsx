@@ -14,7 +14,9 @@ import {
 import {
   audienceLabel,
   deliveriesLabel,
+  guidedStep,
   recipientsLabel,
+  sendingLabel,
   whenLabel,
 } from '../src/announcements/format';
 import {
@@ -194,8 +196,7 @@ describe('novo comunicado', () => {
         status: 'sent' as const,
         sendAt: NOON.toISOString(),
         duplicate: false,
-        sent: 3,
-        failed: 0,
+        recipients: 2,
       },
       error: null,
     }));
@@ -410,5 +411,173 @@ describe('detalhe', () => {
     ).toBeOnTheScreen();
     expect(await screen.findByText('Cancelado')).toBeOnTheScreen();
     expect(screen.queryByTestId('cancel-announcement')).toBeNull();
+  });
+});
+
+describe('envio em segundo plano e envio guiado', () => {
+  const three: Deliveries = {
+    total: 23,
+    reached: 20,
+    inFlight: 0,
+    notReceived: [
+      { guardianId: 'r1', name: 'Ana Souza', phone: '+5512991230001' },
+      { guardianId: 'r2', name: 'Bia Lima', phone: '+5512991230002' },
+      { guardianId: 'r3', name: 'Caio Rocha', phone: '+5512991230003' },
+    ],
+  };
+
+  function detailWith(deliveries: Deliveries) {
+    const item = announcement();
+    const openUrl = jest.fn<Promise<void>, [string]>(async () => undefined);
+    const api: AnnouncementDetailApi = {
+      getAnnouncement: async () => ({ data: item, error: null }),
+      getDeliveries: async () => ({ data: deliveries, error: null }),
+      listClassGroupNames: async () => ({ data: NAMES, error: null }),
+      cancelAnnouncement: async (id) => ({ data: { id }, error: null }),
+      copyText: async () => true,
+      openUrl,
+    };
+    return { item, api, openUrl };
+  }
+
+  const linkFor = (phone: string, item: Announcement) =>
+    whatsAppLink(phone, announcementCopyText(item.title, item.body));
+
+  it('textos: enviando e o próximo da lista', () => {
+    expect(sendingLabel(23)).toBe(
+      'Enviando para 23 responsáveis. Pode sair desta tela, o envio continua.',
+    );
+    expect(guidedStep(three.notReceived, new Set())).toMatchObject({ position: 1, total: 3 });
+    // O próximo é o primeiro ainda não aberto, mesmo que um do meio já tenha sido.
+    expect(guidedStep(three.notReceived, new Set(['r2']))?.next.guardianId).toBe('r1');
+    expect(guidedStep(three.notReceived, new Set(['r1', 'r2']))).toMatchObject({ position: 3 });
+    expect(guidedStep(three.notReceived, new Set(['r1', 'r2', 'r3']))).toBeNull();
+  });
+
+  it('enquanto há envio a caminho, o detalhe diz que pode sair da tela', async () => {
+    const { item, api } = detailWith({ ...three, inFlight: 5, notReceived: [] });
+    await renderView(() => (
+      <AnnouncementDetailView
+        school={school}
+        announcementId={item.id}
+        canWrite
+        api={api}
+        now={() => NOON}
+      />
+    ));
+    expect(await screen.findByTestId('sending')).toHaveTextContent(
+      'Enviando para 23 responsáveis. Pode sair desta tela, o envio continua.',
+    );
+  });
+
+  it('sem nada a caminho, a mensagem não aparece', async () => {
+    const { item, api } = detailWith({ ...three, notReceived: [] });
+    await renderView(() => (
+      <AnnouncementDetailView
+        school={school}
+        announcementId={item.id}
+        canWrite
+        api={api}
+        now={() => NOON}
+      />
+    ));
+    await screen.findByTestId('deliveries');
+    expect(screen.queryByTestId('sending')).toBeNull();
+  });
+
+  it('abre um por vez, para, continua e termina; quem foi aberto fica marcado', async () => {
+    const { item, api, openUrl } = detailWith(three);
+    await renderView(() => (
+      <AnnouncementDetailView
+        school={school}
+        announcementId={item.id}
+        canWrite
+        api={api}
+        now={() => NOON}
+      />
+    ));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Mandar para os 3 que não receberam' }),
+    );
+    expect(openUrl).toHaveBeenLastCalledWith(linkFor('+5512991230001', item));
+    expect(await screen.findByText('Próximo: Bia (2 de 3)')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Ana Souza, aberto no WhatsApp')).toBeOnTheScreen();
+    expect(screen.getByText('Aberto no WhatsApp')).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Abrir o próximo no WhatsApp: Bia Lima' }),
+    );
+    expect(openUrl).toHaveBeenLastCalledWith(linkFor('+5512991230002', item));
+    expect(await screen.findByText('Próximo: Caio (3 de 3)')).toBeOnTheScreen();
+
+    // Parar e continuar de onde parou.
+    await fireEvent.press(screen.getByRole('button', { name: 'Parar' }));
+    expect(screen.queryByTestId('guided-next')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar com Caio (3 de 3)' }));
+    expect(openUrl).toHaveBeenLastCalledWith(linkFor('+5512991230003', item));
+    expect(await screen.findByTestId('guided-done')).toHaveTextContent(
+      'Todos os 3 foram abertos no WhatsApp.',
+    );
+    expect(screen.getAllByText('Aberto no WhatsApp')).toHaveLength(3);
+    expect(openUrl).toHaveBeenCalledTimes(3);
+  });
+
+  it('o botão da linha também marca, e o guiado pula quem já foi aberto', async () => {
+    const { item, api, openUrl } = detailWith(three);
+    await renderView(() => (
+      <AnnouncementDetailView
+        school={school}
+        announcementId={item.id}
+        canWrite
+        api={api}
+        now={() => NOON}
+      />
+    ));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Mandar pelo WhatsApp para Ana Souza' }),
+    );
+    expect(await screen.findByLabelText('Ana Souza, aberto no WhatsApp')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar com Bia (2 de 3)' }));
+    expect(openUrl).toHaveBeenLastCalledWith(linkFor('+5512991230002', item));
+  });
+
+  it('WhatsApp que não abre: avisa e não marca como aberto', async () => {
+    const { item, api } = detailWith(three);
+    api.openUrl = async () => {
+      throw new Error('sem WhatsApp');
+    };
+    await renderView(() => (
+      <AnnouncementDetailView
+        school={school}
+        announcementId={item.id}
+        canWrite
+        api={api}
+        now={() => NOON}
+      />
+    ));
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Mandar para os 3 que não receberam' }),
+    );
+    expect(
+      await screen.findByText(
+        'Não deu para abrir o WhatsApp. Confira se ele está instalado e tente de novo.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Aberto no WhatsApp')).toBeNull();
+  });
+
+  it('com 1 só que não recebeu, sem o envio guiado (basta o botão da linha)', async () => {
+    const { item, api } = detailWith({ ...three, notReceived: three.notReceived.slice(0, 1) });
+    await renderView(() => (
+      <AnnouncementDetailView
+        school={school}
+        announcementId={item.id}
+        canWrite
+        api={api}
+        now={() => NOON}
+      />
+    ));
+    await screen.findByRole('button', { name: 'Mandar pelo WhatsApp para Ana Souza' });
+    expect(screen.queryByTestId('guided-start')).toBeNull();
   });
 });
