@@ -15,9 +15,10 @@ Regras:
 | --- | --- |
 | `generate-monthly-invoices` | Cria as cobranças do mês (no fuso de cada escola) com `planMonthlyInvoices` (`packages/shared`). Insere em lotes de 500 com `ON CONFLICT DO NOTHING` na trava (`student_id`, `reference_month`); lote recusado é repetido aluno por aluno, e o recusado vai para o log com `student_id` e o código |
 | `mark-overdue` | `pending` com vencimento antes de hoje (no fuso da escola) vira `overdue` |
+| `send-reminders` | Lembretes de cobrança e aviso de pagamento confirmado da tarefa 14 (`notifications/`): reserva cada envio no banco (`claim_notifications`) antes de mandar pelo `NOTIFICATION_SENDER` (só `fake`) e grava o resultado. Falha fica `failed` e não se repete |
 | `create-pix-charges` | Cria no provedor (`PAYMENT_PROVIDER`) o Pix das cobranças em aberto que ainda não têm, até 500 por escola por rodada (`payments/createPixCharges.ts`). O `generate-monthly-invoices` roda este passo logo depois de inserir |
 
-Os três podem rodar duas vezes seguidas: a segunda não cria nem muda nada. Uma escola com erro não impede as outras.
+Todos podem rodar duas vezes seguidas: a segunda não cria nem muda nada. Uma escola com erro não impede as outras.
 
 À mão (o agendamento fica para a tarefa 25):
 
@@ -25,6 +26,7 @@ Os três podem rodar duas vezes seguidas: a segunda não cria nem muda nada. Uma
 pnpm --filter @futfuture/api job generate-monthly-invoices --school <id>   # uma ou mais escolas
 pnpm --filter @futfuture/api job mark-overdue --all                        # todas: precisa dizer --all
 pnpm --filter @futfuture/api job create-pix-charges --school <id>          # só o Pix (repete o que falhou)
+pnpm --filter @futfuture/api job send-reminders --all                      # lembretes e aviso de pago de hoje
 ```
 
 ## Webhook de pagamento (`webhooks/`)

@@ -25,6 +25,7 @@ import ClassGroupTuitionScreen from '../src/app/(app)/turmas/[id]/mensalidade';
 import TeamScreen from '../src/app/(app)/equipe';
 import FinanceScreen from '../src/app/(app)/financeiro/index';
 import InvoiceScreen from '../src/app/(app)/financeiro/[id]';
+import NotificationFailuresScreen from '../src/app/(app)/financeiro/nao-receberam';
 import MyDataScreen from '../src/app/(app)/meus-dados';
 import AttendanceHomeScreen from '../src/app/(app)/chamada/index';
 import AttendanceScreen from '../src/app/(app)/chamada/[classGroupId]/[date]';
@@ -78,6 +79,7 @@ export function renderApp(initialUrl = '/') {
       '(app)/equipe': TeamScreen,
       '(app)/financeiro/index': FinanceScreen,
       '(app)/financeiro/[id]': InvoiceScreen,
+      '(app)/financeiro/nao-receberam': NotificationFailuresScreen,
       '(app)/meus-dados': MyDataScreen,
       '(app)/chamada/index': AttendanceHomeScreen,
       '(app)/chamada/[classGroupId]/[date]': AttendanceScreen,

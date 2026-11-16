@@ -178,7 +178,7 @@ describe('coach: sem as ações que o banco recusaria', () => {
     expect(app.getPathname()).toBe('/turmas/sub9');
   });
 
-  it.each(['/financeiro', '/financeiro/cobranca-1'])(
+  it.each(['/financeiro', '/financeiro/cobranca-1', '/financeiro/nao-receberam'])(
     'link direto para %s: aviso, sem ler cobrança nenhuma',
     async (path) => {
       mockSetInvoices([{ id: 'cobranca-1', student_id: 'pedro' }]);
