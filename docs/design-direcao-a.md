@@ -143,3 +143,4 @@ Imagens exportadas em `docs/design/` (`direcao-a-inicio-computador.png` e `direc
 - A · Placar · Chamada no celular: topo com turma, horário e placar de presentes; todos começam presentes; um toque marca falta; selo "Presente"/"Faltou" com ícone; sequência em laranja; "Salvar chamada" fixo no rodapé.
 
 Os números das telas são fictícios.
+.
