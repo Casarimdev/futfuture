@@ -37,10 +37,17 @@ import {
 } from '../components';
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
-import { getFinanceInvoices, getSchoolExport, type FinanceMonth } from './api';
+import {
+  getFinanceInvoices,
+  getNotificationFailures,
+  getSchoolExport,
+  type FinanceMonth,
+  type NotificationFailure,
+} from './api';
 import { downloadExport } from './downloadExport';
 import { FinanceSummaryCard } from './FinanceSummaryCard';
 import { InvoiceRows } from './InvoiceRows';
+import { NotificationFailuresCard } from './NotificationFailures';
 
 export interface FinanceViewApi {
   getFinanceInvoices: (schoolId: string, month: string) => Promise<Result<FinanceMonth>>;
@@ -48,6 +55,8 @@ export interface FinanceViewApi {
   getSchoolExport: (schoolId: string) => Promise<Result<SchoolExportData>>;
   /** Entrega o arquivo (baixa na web, compartilhar no celular); devolve a frase de erro ou null. */
   downloadExport: (bytes: Uint8Array, fileName: string) => Promise<string | null>;
+  /** Painel "quem não recebeu" (tarefa 14). Sem ela, ou com erro, o cartão não aparece. */
+  getNotificationFailures?: (schoolId: string) => Promise<Result<NotificationFailure[]>>;
 }
 
 const DEFAULT_API: FinanceViewApi = {
@@ -55,6 +64,7 @@ const DEFAULT_API: FinanceViewApi = {
   listClassGroups,
   getSchoolExport,
   downloadExport,
+  getNotificationFailures,
 };
 
 type ExportState =
@@ -120,8 +130,13 @@ export function FinanceView({ school, api = DEFAULT_API, now }: FinanceViewProps
   const [classGroupId, setClassGroupId] = useState(FINANCE_CLASS_ALL);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [exportState, setExportState] = useState<ExportState>({ status: 'idle' });
+  const [failuresCount, setFailuresCount] = useState(0);
 
   const fetchAll = useCallback(async () => {
+    // Quem não recebeu não segura o resto da tela: erro só esconde o cartão.
+    void api.getNotificationFailures?.(school.id).then((result) => {
+      setFailuresCount(result.error === null ? result.data.length : 0);
+    });
     const [finance, groups] = await Promise.all([
       api.getFinanceInvoices(school.id, month),
       api.listClassGroups(school.id),
@@ -334,6 +349,12 @@ export function FinanceView({ school, api = DEFAULT_API, now }: FinanceViewProps
         <FormMessage
           message={exportState.message}
           tone={exportState.status === 'error' ? 'error' : 'info'}
+        />
+      ) : null}
+      {failuresCount > 0 ? (
+        <NotificationFailuresCard
+          count={failuresCount}
+          onOpen={() => router.push('/financeiro/nao-receberam')}
         />
       ) : null}
       {monthBar}
