@@ -27,6 +27,9 @@ import FinanceScreen from '../src/app/(app)/financeiro/index';
 import InvoiceScreen from '../src/app/(app)/financeiro/[id]';
 import NotificationFailuresScreen from '../src/app/(app)/financeiro/nao-receberam';
 import MyDataScreen from '../src/app/(app)/meus-dados';
+import AnnouncementsScreen from '../src/app/(app)/comunicados/index';
+import NewAnnouncementScreen from '../src/app/(app)/comunicados/novo';
+import AnnouncementScreen from '../src/app/(app)/comunicados/[id]';
 import AttendanceHomeScreen from '../src/app/(app)/chamada/index';
 import AttendanceScreen from '../src/app/(app)/chamada/[classGroupId]/[date]';
 import EntryRoute from '../src/app/index';
@@ -81,6 +84,9 @@ export function renderApp(initialUrl = '/') {
       '(app)/financeiro/[id]': InvoiceScreen,
       '(app)/financeiro/nao-receberam': NotificationFailuresScreen,
       '(app)/meus-dados': MyDataScreen,
+      '(app)/comunicados/index': AnnouncementsScreen,
+      '(app)/comunicados/novo': NewAnnouncementScreen,
+      '(app)/comunicados/[id]': AnnouncementScreen,
       '(app)/chamada/index': AttendanceHomeScreen,
       '(app)/chamada/[classGroupId]/[date]': AttendanceScreen,
       'dev/componentes': ComponentCatalogRoute,

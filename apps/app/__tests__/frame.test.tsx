@@ -53,13 +53,21 @@ afterEach(() => jest.mocked(useLayoutMode).mockReturnValue('narrow'));
 describe('web larga: menu lateral', () => {
   beforeEach(() => jest.mocked(useLayoutMode).mockReturnValue('wide'));
 
-  it('mostra os itens; só Comunicados desabilitado com "Em breve"', async () => {
+  it('mostra os itens, todos ativos (Comunicados entrou na tarefa 16)', async () => {
     await openAt('/inicio');
     const sidebar = await screen.findByTestId('sidebar');
-    for (const label of ['Início', 'Chamada', 'Turmas', 'Alunos', 'Financeiro', 'Equipe']) {
+    for (const label of [
+      'Início',
+      'Chamada',
+      'Turmas',
+      'Alunos',
+      'Financeiro',
+      'Comunicados',
+      'Equipe',
+    ]) {
       expect(within(sidebar).getByRole('menuitem', { name: label })).toBeEnabled();
     }
-    expect(within(sidebar).getByRole('menuitem', { name: 'Comunicados, em breve' })).toBeDisabled();
+    expect(within(sidebar).queryByRole('menuitem', { name: /em breve/ })).toBeNull();
     expect(screen.queryByTestId('bottom-nav')).not.toBeOnTheScreen();
   });
 
