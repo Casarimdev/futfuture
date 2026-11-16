@@ -18,6 +18,10 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FileSpreadsheet, Pencil, Plus } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AnnouncementDetailView } from '../../announcements/AnnouncementDetailView';
+import { AnnouncementsView } from '../../announcements/AnnouncementsView';
+import { devAnnouncementGroups, devAnnouncementsApi } from '../../announcements/devAnnouncements';
+import { NewAnnouncementView } from '../../announcements/NewAnnouncementView';
 import type { StudentAttendance, SessionSummary } from '../../attendance/api';
 import { AuthContext, type AuthState, type SchoolSummary } from '../../auth/AuthProvider';
 import type { ClassGroup } from '../../classGroups/api';
@@ -234,6 +238,14 @@ const SCREENS = {
   cobranca: 'Cobrança atrasada (baixa por fora e cancelar)',
   cobrancaPaga: 'Cobrança paga por fora (desfazer)',
   inativarComCobrancas: 'Inativar aluno com cobranças em aberto (a escolha)',
+  comunicados: 'Comunicados: enviado, agendado e cancelado (dono)',
+  comunicadosTreinador: 'Comunicados do treinador: só os enviados, sem "Novo comunicado"',
+  comunicadosVazio: 'Comunicados: nenhum ainda',
+  novoComunicado: 'Novo comunicado (escolha "Escolher turmas" para os chips)',
+  comunicadoEnviado: 'Comunicado enviado: texto, copiar e quem não recebeu',
+  comunicadoAgendado: 'Comunicado agendado para as 08:00 (cancelar envio)',
+  comunicadoTreinador: 'Comunicado visto pelo treinador (sem envios)',
+  comunicadoEnviando: 'Comunicado logo depois de enviar (o envio continua em segundo plano)',
 } as const;
 type ScreenKey = keyof typeof SCREENS;
 
@@ -601,6 +613,25 @@ function DevScreens() {
   const emptyFinanceApi = useMemo(() => devFinanceApi(today, true), [today]);
   const failuresApi = useMemo(() => devFailuresApi(today), [today]);
   const emptyFailuresApi = useMemo(() => devFailuresApi(today, true), [today]);
+  const announcementGroups = useMemo(() => devAnnouncementGroups(GROUPS), []);
+  // Meio-dia de hoje em São Paulo: os comunicados fictícios ficam iguais o dia todo.
+  const announcementsAt = useMemo(() => new Date(`${today}T15:00:00.000Z`), [today]);
+  const announcementsApi = useMemo(
+    () => devAnnouncementsApi(announcementGroups, announcementsAt),
+    [announcementGroups, announcementsAt],
+  );
+  const coachAnnouncementsApi = useMemo(
+    () => devAnnouncementsApi(announcementGroups, announcementsAt, { coach: true }),
+    [announcementGroups, announcementsAt],
+  );
+  const sendingAnnouncementsApi = useMemo(
+    () => devAnnouncementsApi(announcementGroups, announcementsAt, { sending: true }),
+    [announcementGroups, announcementsAt],
+  );
+  const emptyAnnouncementsApi = useMemo(
+    () => devAnnouncementsApi(announcementGroups, announcementsAt, { empty: true }),
+    [announcementGroups, announcementsAt],
+  );
 
   const auth = {
     initializing: false,
@@ -726,6 +757,43 @@ function DevScreens() {
     content = <FinanceView school={SCHOOL} api={emptyFinanceApi} now={at} />;
   } else if (screen === 'naoReceberam') {
     content = <NotificationFailuresView school={SCHOOL} api={failuresApi} />;
+  } else if (screen === 'comunicados') {
+    content = <AnnouncementsView school={SCHOOL} canWrite api={announcementsApi.list} />;
+  } else if (screen === 'comunicadosTreinador') {
+    content = (
+      <AnnouncementsView school={SCHOOL} canWrite={false} api={coachAnnouncementsApi.list} />
+    );
+  } else if (screen === 'comunicadosVazio') {
+    content = <AnnouncementsView school={SCHOOL} canWrite api={emptyAnnouncementsApi.list} />;
+  } else if (screen === 'novoComunicado') {
+    content = <NewAnnouncementView school={SCHOOL} api={announcementsApi.form} />;
+  } else if (screen === 'comunicadoEnviado' || screen === 'comunicadoAgendado') {
+    content = (
+      <AnnouncementDetailView
+        school={SCHOOL}
+        announcementId={screen === 'comunicadoEnviado' ? 'dev-enviado' : 'dev-agendado'}
+        canWrite
+        api={announcementsApi.detail}
+      />
+    );
+  } else if (screen === 'comunicadoEnviando') {
+    content = (
+      <AnnouncementDetailView
+        school={SCHOOL}
+        announcementId="dev-enviado"
+        canWrite
+        api={sendingAnnouncementsApi.detail}
+      />
+    );
+  } else if (screen === 'comunicadoTreinador') {
+    content = (
+      <AnnouncementDetailView
+        school={SCHOOL}
+        announcementId="dev-enviado"
+        canWrite={false}
+        api={coachAnnouncementsApi.detail}
+      />
+    );
   } else if (screen === 'naoReceberamVazio') {
     content = <NotificationFailuresView school={SCHOOL} api={emptyFailuresApi} />;
   } else if (screen === 'cobranca') {

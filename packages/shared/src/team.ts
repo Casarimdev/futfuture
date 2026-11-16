@@ -40,6 +40,8 @@ export interface RolePermissions {
   viewGuardians: boolean;
   /** Tela Equipe: convidar, trocar papel e remover. */
   manageTeam: boolean;
+  /** Escrever e cancelar comunicados e ver os envios (o treinador só lê os enviados). */
+  writeAnnouncements: boolean;
 }
 
 export function rolePermissions(role: SchoolRole): RolePermissions {
@@ -50,6 +52,7 @@ export function rolePermissions(role: SchoolRole): RolePermissions {
     viewFinance: staff,
     viewGuardians: staff,
     manageTeam: role === 'owner',
+    writeAnnouncements: staff,
   };
 }
 
