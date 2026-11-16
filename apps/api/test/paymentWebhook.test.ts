@@ -49,9 +49,13 @@ class MemoryEventStore implements PaymentEventStore {
 
 const provider = new FakePaymentProvider(SECRET);
 
-function setup() {
+function setup(notifyPaid?: PaymentWebhookDeps['notifyPaid']) {
   const store = new MemoryEventStore();
-  const deps: PaymentWebhookDeps = { providers: new Map([[provider.name, provider]]), store };
+  const deps: PaymentWebhookDeps = {
+    providers: new Map([[provider.name, provider]]),
+    store,
+    ...(notifyPaid ? { notifyPaid } : {}),
+  };
   const logs: string[] = [];
   const stream = new Writable({
     write(chunk, _encoding, done) {
@@ -86,6 +90,42 @@ function send(app: ReturnType<typeof buildApp>, body: string, signature = provid
     payload: body,
   });
 }
+
+describe('aviso de pagamento confirmado (tarefa 14)', () => {
+  it('evento que deu baixa chama o aviso uma vez, com a escola e a cobrança', async () => {
+    const calls: unknown[] = [];
+    const { app } = setup(async (input) => {
+      calls.push(input);
+      return 'sent';
+    });
+    expect((await send(app, paidBody('evt_n1'))).statusCode).toBe(200);
+    // O mesmo evento de novo: duplicate, sem aviso.
+    expect((await send(app, paidBody('evt_n1'))).statusCode).toBe(200);
+    expect(calls).toEqual([{ schoolId: SCHOOL, invoiceId: INVOICE }]);
+  });
+
+  it('o aviso falhando não muda a resposta e o log leva só ids e código', async () => {
+    const { app, logs } = setup(async () => {
+      throw new StoreError('57014');
+    });
+    const response = await send(app, paidBody('evt_n2'));
+    expect(response.statusCode).toBe(200);
+    const failure = logs
+      .map((l) => JSON.parse(l))
+      .find((l) => l.msg === 'payment_paid_notice_failed');
+    expect(failure).toMatchObject({ school_id: SCHOOL, invoice_id: INVOICE, code: '57014' });
+    expect(logs.join(' ')).not.toContain(PAYER_NAME);
+  });
+
+  it('erro qualquer no aviso vira "unknown" no log, sem a mensagem', async () => {
+    const { app, logs } = setup(async () => {
+      throw new Error(`falhou para ${PAYER_NAME}`);
+    });
+    expect((await send(app, paidBody('evt_n3'))).statusCode).toBe(200);
+    expect(logs.join(' ')).toContain('"code":"unknown"');
+    expect(logs.join(' ')).not.toContain(PAYER_NAME);
+  });
+});
 
 describe('POST /webhooks/payments/:provider', () => {
   it('evento assinado: 200, e o store recebe o evento normalizado e o sha256 do corpo', async () => {

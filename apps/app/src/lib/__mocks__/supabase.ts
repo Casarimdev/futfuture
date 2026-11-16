@@ -158,6 +158,13 @@ export interface InvoiceRow {
 
 let tuitionPlans: TuitionPlanRow[] = [];
 let invoices: InvoiceRow[] = [];
+/** Linhas de notification_failures (tarefa 14), como a função devolve. */
+let notificationFailures: Record<string, unknown>[] = [];
+
+/** Painel "quem não recebeu": só dono e admin leem (o coach recebe 42501, como no banco). */
+export function mockSetNotificationFailures(rows: Record<string, unknown>[]) {
+  notificationFailures = rows;
+}
 
 /** Mensalidades da escola. Como no RLS, só o dono e o admin leem; o coach recebe lista vazia. */
 export function mockSetTuitionPlans(rows: Partial<TuitionPlanRow>[]) {
@@ -470,6 +477,7 @@ export function mockReset() {
   historyFails = false;
   tuitionPlans = [];
   invoices = [];
+  notificationFailures = [];
   selects = [];
   nextStudentId = 1;
   for (const fn of Object.values(supabase.auth)) {
@@ -928,6 +936,10 @@ function editableInvoice(id: unknown): InvoiceRow | RpcResult {
 
 function financeRpc(fn: string, args: Record<string, unknown>): RpcResult | null {
   switch (fn) {
+    case 'notification_failures': {
+      if (!seesFinance()) return rpcError('42501');
+      return rpcOk({ items: notificationFailures });
+    }
     case 'finance_invoices': {
       if (!seesFinance()) return rpcError('42501');
       const today = mockToday();

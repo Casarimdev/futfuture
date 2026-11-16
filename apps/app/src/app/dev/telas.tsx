@@ -28,6 +28,11 @@ import { demoFinanceSummary } from '../../finance/demoFinance';
 import { downloadExport } from '../../finance/downloadExport';
 import { FinanceView, type FinanceViewApi } from '../../finance/FinanceView';
 import { InvoiceView, type InvoiceViewApi } from '../../finance/InvoiceView';
+import type { NotificationFailure } from '../../finance/api';
+import {
+  NotificationFailuresView,
+  type NotificationFailuresApi,
+} from '../../finance/NotificationFailures';
 import { AppFrame } from '../../frame/AppFrame';
 import { LayoutModeOverride } from '../../frame/useLayoutMode';
 import { HomeView } from '../../home/HomeView';
@@ -224,6 +229,8 @@ const SCREENS = {
   importarMensalidades: 'Importar mensalidades: prévia com problemas e alunos sem mensalidade',
   financeiro: 'Financeiro: números do mês, atrasadas de outros meses e lista',
   financeiroVazio: 'Financeiro sem cobrança no mês',
+  naoReceberam: 'Quem não recebeu: a última mensagem automática não chegou (Mandar pelo WhatsApp)',
+  naoReceberamVazio: 'Quem não recebeu: todos receberam',
   cobranca: 'Cobrança atrasada (baixa por fora e cancelar)',
   cobrancaPaga: 'Cobrança paga por fora (desfazer)',
   inativarComCobrancas: 'Inativar aluno com cobranças em aberto (a escolha)',
@@ -362,6 +369,51 @@ function devSchoolExport(today: string, rows: readonly FinanceInvoice[]): School
   };
 }
 
+/**
+ * Quem não recebeu, fictício: nomes longos de propósito, um com os dois canais, um aviso de pago
+ * e um sem telefone. "Mandar pelo WhatsApp" não abre nada aqui (só marca a linha).
+ */
+function devNotificationFailures(today: string): NotificationFailure[] {
+  const active = PEOPLE.filter(([, , , isActive]) => isActive);
+  const kinds: NotificationFailure['kind'][] = [
+    'due_today',
+    'overdue_7',
+    'paid',
+    'reminder_before',
+  ];
+  return kinds.map((kind, i) => {
+    const [studentName, guardianName] = active[i]!;
+    return {
+      guardianId: `responsavel-${i}`,
+      guardianName,
+      guardianPhone: i === 3 ? null : `+5512990000${String(i).padStart(3, '0')}`,
+      invoiceId: `cobranca-${i}`,
+      studentName,
+      kind,
+      channels: i === 0 ? ['email', 'whatsapp'] : ['whatsapp'],
+      at: `${addDays(today, -i)}T12:00:00Z`,
+      dueDate:
+        kind === 'overdue_7'
+          ? addDays(today, -7)
+          : kind === 'reminder_before'
+            ? addDays(today, 3)
+            : today,
+      amountCents: 15000,
+      invoiceStatus: kind === 'paid' ? 'paid' : 'pending',
+    };
+  });
+}
+
+function devFailuresApi(today: string, empty = false): NotificationFailuresApi {
+  return {
+    getNotificationFailures: async () => ({
+      data: empty ? [] : devNotificationFailures(today),
+      error: null,
+    }),
+    openUrl: async () => undefined,
+  };
+}
+
 /** Financeiro e cobrança fictícios em memória (`empty`: escola sem cobrança no mês). */
 function devFinanceApi(today: string, empty = false): FinanceViewApi & InvoiceViewApi {
   let rows = empty ? [] : devFinanceInvoices(today);
@@ -386,6 +438,10 @@ function devFinanceApi(today: string, empty = false): FinanceViewApi & InvoiceVi
     }),
     listClassGroups: async () => ({ data: GROUPS, error: null }),
     getSchoolExport: async () => ({ data: devSchoolExport(today, rows), error: null }),
+    getNotificationFailures: async () => ({
+      data: empty ? [] : devNotificationFailures(today),
+      error: null,
+    }),
     // De verdade: na web baixa o .xlsx fictício (para abrir no Excel e no Google Sheets).
     downloadExport,
     getInvoice: async (_schoolId, id) => {
@@ -543,6 +599,8 @@ function DevScreens() {
   const myDataApi = useMemo(() => devMyDataApi(), []);
   const financeApi = useMemo(() => devFinanceApi(today), [today]);
   const emptyFinanceApi = useMemo(() => devFinanceApi(today, true), [today]);
+  const failuresApi = useMemo(() => devFailuresApi(today), [today]);
+  const emptyFailuresApi = useMemo(() => devFailuresApi(today, true), [today]);
 
   const auth = {
     initializing: false,
@@ -666,6 +724,10 @@ function DevScreens() {
     content = <FinanceView school={SCHOOL} api={financeApi} now={at} />;
   } else if (screen === 'financeiroVazio') {
     content = <FinanceView school={SCHOOL} api={emptyFinanceApi} now={at} />;
+  } else if (screen === 'naoReceberam') {
+    content = <NotificationFailuresView school={SCHOOL} api={failuresApi} />;
+  } else if (screen === 'naoReceberamVazio') {
+    content = <NotificationFailuresView school={SCHOOL} api={emptyFailuresApi} />;
   } else if (screen === 'cobranca') {
     content = <InvoiceView school={SCHOOL} invoiceId="atrasada-0" api={financeApi} />;
   } else if (screen === 'cobrancaPaga') {
