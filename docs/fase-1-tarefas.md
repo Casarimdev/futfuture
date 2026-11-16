@@ -22,7 +22,7 @@ Os números das tarefas não mudam (os PRs citam eles); a ordem de execução é
 **Ponto de decisão:** com a demo pronta e as conversas com os donos feitas, decidir se a cobrança é a próxima prioridade e qual provedor usar. Se a cobrança não se confirmar como dor, o Bloco 3 muda.
 
 **Bloco 3 · Dinheiro e pais**
-**24 → 31 → 30 → 32 → 9 → 10 → 11 → 14 → 16 → 17 → 12 → 13**: equipe (convidar treinador), correções do painel dos sumidos e do horário da turma, grade semanal das turmas, mensalidades, painel financeiro com exportação, provedor fake e webhook, notificações, comunicados, página do responsável, provedor real e Pix Automático.
+**24 → 31 → 30 → 32 → 9 → 10 → 11 → 14 → 16 → 33 → 17 → 12 → 13**: equipe (convidar treinador), correções do painel dos sumidos e do horário da turma, grade semanal das turmas, mensalidades, painel financeiro com exportação, provedor fake e webhook, notificações, comunicados, ligação treinador ↔ turmas, página do responsável, provedor real e Pix Automático.
 
 **Bloco 4 · Antes do primeiro piloto**
 **18 → 21 → 26 → 25 → 19**: onboarding completo, link direto, termos e privacidade no cadastro do dono, ambiente de produção (publicar app e site) e testes E2E.
@@ -60,7 +60,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 13 | ⚠️ Pix Automático | 12 | bloqueada |
 | 14 | Notificações e lembretes de cobrança | 9 | feita |
 | 15 | Chamada rápida | 6 | feita |
-| 16 | Comunicados | 14 | a fazer |
+| 16 | Comunicados | 14 | feita |
 | 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
@@ -77,6 +77,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 30 | Grade semanal das turmas (calendário) | 6, 24 | a fazer |
 | 31 | Correções: painel dos sumidos e horário no cadastro da turma | 6, 23 | feita |
 | 32 | ⚠️ Nome do professor na equipe | 24 | feita |
+| 33 | ⚠️ Ligação treinador ↔ turmas | 16, 24 | a fazer |
 
 ---
 
@@ -330,6 +331,10 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Pronto quando:** comunicado chega (no sender fake) a todos os responsáveis das turmas escolhidas, uma vez por responsável mesmo com dois filhos.
 
+**Decisões do Lucas no plano (16/11/2026):** só dono e admin escrevem; o treinador vê o menu e lê os comunicados enviados (texto, turmas e data), sem responsáveis, telefones nem situação dos envios; se o treinador escreve para as turmas dele fica para a tarefa 33. Comunicado escrito fora das 08:00–21:00 (fuso da escola) fica agendado para as 08:00 e pode ser cancelado até sair. O aviso automático é um modelo fixo aprovado, com o texto inteiro na página do responsável (tarefa 17); enquanto o WhatsApp real não existe, a tela tem "Copiar texto" para o grupo da turma.
+
+**Feito (16/11/2026):** migração `20261118120000_announcements` (revisada e aplicada pelo Lucas; correção dele antes do commit: `announcement_recipients` sem `execute` para o app, só uso interno, e `announcement_recipient_count` como security definer). Tabela `announcements` com título (até 80 letras, uma linha), texto (até 1500, com quebra de linha, sem caractere de controle), turmas (vazio = escola toda), `request_id` contra toque duplo, `send_at` e situação (`scheduled`, `sent`, `cancelled`, cada uma com as datas dela); dono e admin leem tudo, o treinador só os enviados; ninguém do app escreve direto. `notification_log` ganhou `announcement_id` e o tipo `announcement`, sem texto: a trava única (comunicado, responsável, canal) faz o mesmo comunicado chegar uma vez a cada responsável, mesmo com dois filhos na mesma turma ou em turmas diferentes; `notification_failures` (painel do Financeiro) passou a ignorar as linhas de comunicado. Funções: `create_announcement`, `cancel_announcement`, `claim_announcement` (reserva uma vez, com o comunicado travado; cancelar e reservar ao mesmo tempo, só um vale), `finish_announcement_delivery`, `announcement_deliveries` e a prévia `announcement_recipient_count`; horário em `announcement_send_at`, a mesma regra do `nextSendingTime` (shared), com os mesmos casos nos dois lados. Shared (`announcements.ts`): limpeza e limites contados por letra, o aviso aprovado com e sem link (`{turma}` montado por responsável com as turmas dos filhos dele: "a turma Sub-11", "as turmas Sub-11 e Sub-13", "4 turmas", "toda a escola"; `{titulo}` leva a pontuação final, sem ponto duplicado depois de "?" ou "!"), o e-mail com o aviso e o texto completo, o texto de copiar (`*título*` e o texto) e `writeAnnouncements` em `rolePermissions`. API com o token do usuário: `POST /announcements` grava e, no horário, manda na hora pelo `NotificationSender` (quem decide se já pode sair é o relógio do banco: o desta máquina estava 90 s adiantado); `POST /announcements/:id/cancel`; job `send-announcements` (service role, só em `system/`) manda os agendados, nunca fora das 08:00–21:00 mesmo atrasado; `announcementLinkFor` devolve `null` até a tarefa 17. Log só com ids, canais, códigos e contagens. App: `/comunicados` (lista), `/comunicados/novo` (só dono e admin; prévia "Vai para N responsáveis" e confirmação antes de enviar ou agendar) e `/comunicados/[id]` (texto, "Copiar texto" na web e "Compartilhar texto" no celular, envios com quem não recebeu e "Mandar pelo WhatsApp", cancelar o agendado); Comunicados no menu lateral e, no celular, no fim do Início. Telas em `/dev/telas`, conferidas no Chrome em 390 e 1440 (corrigido o nome de quem não recebeu, que virava uma coluna de letras no celular: o botão vai para baixo, como no "quem não recebeu"). Testes: banco (`supabase/tests/announcements.test.ts`, 64: isolamento, papéis, `announcement_recipients` direto com 42501, recusas relendo a linha, toque duplo simultâneo, a trava com dois filhos, reservas simultâneas, cancelar contra reservar, horário, painel do Financeiro, cascata e volume com limite de tempo), shared, API (rota, job às 07:59/08:00/21:30, relógio da API adiantado, log sem dado pessoal) e app. Skills: `design-taste-frontend` só nas regras gerais (feita para sites); a `web-design-guidelines` não carregou (o GitHub recusou a conexão três vezes), então a revisão foi à mão: região viva no aviso de "Texto copiado". **Ficou de fora:** provedor real de WhatsApp e e-mail; o link e a página do responsável (tarefa 17); agendar o `send-announcements` (tarefa 25); editar ou apagar comunicado; anexo ou imagem; treinador escrevendo (tarefa 33); repetir sozinho o envio que falhou; revisão com a `web-design-guidelines` quando a conexão voltar.
+
 ## 17. Página do responsável, cor da escola e consentimento LGPD
 
 **Escopo:**
@@ -340,6 +345,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - No primeiro acesso, aceite dos termos e da política de privacidade, gravado em `consents`.
 - Textos de termos e privacidade como rascunho, marcados para revisão de advogado.
 - **Link nas mensagens (tarefa 14):** ligar `paymentLinkFor` (`apps/api/src/notifications/paymentLink.ts`) ao link pessoal do responsável. Hoje devolve `null` e as mensagens saem na versão sem link; os templates com `{link}` já estão em `packages/shared/src/notifications.ts`.
+- **Comunicados (tarefa 16):** a página mostra os comunicados enviados que chegaram ao responsável (título, turmas, data e o texto completo), e esta tarefa liga o `announcementLinkFor` (`apps/api/src/announcements/announcementLink.ts`) ao link pessoal: o aviso do WhatsApp passa a sair na versão com `{link}` ("Para ler completo, acesse: {link}"). Teste: o link de um responsável não mostra comunicado de turma em que ele não tem filho, nem de outra escola.
 - **Consentimento para mensagens (decisão do Lucas na tarefa 14):** antes de ligar o WhatsApp real, cada responsável precisa ter dado consentimento para receber mensagens da escola (exigência da Meta), gravado em `consents`. Sem consentimento, o envio automático não sai e fica só o `wa.me` pelo dono.
 
 **Pronto quando:** um responsável abre o link no celular, aceita os termos e paga (no provedor fake) em menos de 1 minuto. Link de um responsável não mostra nada de outro (teste). Com uma cor de escola clara (ex.: amarelo), o texto do botão continua legível (teste).
@@ -656,3 +662,15 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 **Pronto quando:** o treinador que aceita o convite já aparece na Equipe com o nome; ele muda o próprio apelido e o dono vê a mudança; um admin não consegue mudar o nome de outra pessoa (teste no banco); o SQL foi revisado pelo Lucas antes do `db:migrate`.
 
 **Feito (12/11/2026):** colunas `full_name` e `nickname` em `school_members` (migração `20261112120000_team_member_names.sql`, revisada pelo Lucas antes do `db:migrate`). Decisão do Lucas no plano: gravação só por função security definer, sem grant de update novo. `set_member_name` aceita o próprio membro ou o dono da escola; `accept_school_invite` e `create_school` trocaram de assinatura (as antigas saíram com `drop function`) e passaram a exigir o nome. Regras de texto em `shared` (`memberNameSchema`, espaços juntados, nome e sobrenome, até 120 letras no nome e 30 no apelido, contadas como no Postgres) com os mesmos casos rodando no banco. Testes de banco: admin e coach mudam o próprio nome, admin não muda o de outra pessoa, o dono muda o de todos (inclusive de outro dono), ninguém mexe em membro de outra escola, update direto falha para o dono e para o próprio membro. Telas: o convite pede nome completo e apelido antes de "Entrar na equipe"; o cadastro da escola pede o nome do dono; tela nova "Meus dados" (todos os papéis), no menu da conta no computador e no início no celular; na Equipe, apelido ou nome em destaque e o e-mail embaixo, "Editar nome" numa janela (`Dialog`) para o dono, aviso "Como você quer aparecer na equipe?" só para o dono sem nome, e a lista lida de novo ao voltar à tela. `/dev/telas` com nomes (apelido, só nome, membro antigo, e-mail longo, dono sem nome) e "Meus dados". Conferido no Chrome em 390 e 1440. Revisão com a Web Design Guidelines: campos de nome sem correção automática; o botão do aviso no tamanho do texto no computador. **Ficou de fora:** `name` nos campos de texto (o `TextField` do app não repassa `name`; vale para todos os formulários, registrado como pendência de acessibilidade na tarefa 25), focar o primeiro erro ao salvar e avisar antes de sair com alteração não salva (nenhum formulário do app faz hoje). A tela do convite não está em `/dev/telas` (usa o Supabase de verdade) e não foi conferida no Chrome, só pelos testes; falta aceitar um convite de verdade no projeto de dev em 390 e 1440. A skill Awesome Design precisa de clone e não foi usada.
+
+## 33. ⚠️ Ligação treinador ↔ turmas
+
+**Objetivo (pedido do Lucas na tarefa 16, 16/11/2026):** hoje o treinador vê todas as turmas. O dono define as turmas de cada treinador, e o treinador passa a ver só as suas.
+
+**Escopo:**
+- **Dados:** ligação treinador ↔ turma por escola (ex.: tabela `class_group_coaches` com `school_id`, `class_group_id`, `member_id`), com FK composta da mesma escola, RLS e teste de isolamento. Quem muda a ligação (só o dono, ou também o admin) se decide no plano.
+- **Tela:** o dono escolhe as turmas de cada treinador (pela Equipe ou pela turma).
+- **O treinador vê só as suas turmas** na chamada, na grade da semana, nos sumidos dos treinos e nos comunicados. Treinador sem turma vê o aviso de que ainda não tem turma.
+- **Decidir no plano:** se o treinador escreve comunicados para as turmas dele (hoje só dono e admin escrevem; ver tarefa 16).
+
+**Pronto quando:** o dono liga um treinador a uma turma e ele vê só aquela turma na chamada, na grade, nos sumidos e nos comunicados (teste no banco: o treinador não lê chamada nem comunicado de outra turma); o SQL foi revisado pelo Lucas antes do `db:migrate`.
