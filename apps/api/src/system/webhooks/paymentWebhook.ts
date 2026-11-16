@@ -5,6 +5,8 @@ import {
   type PaymentProvider,
   type PaymentWebhookEvent,
 } from '../../payments/provider';
+import type { JobLog } from '../jobs/generateMonthlyInvoices';
+import { StoreError } from '../storeError';
 import type { PaymentEventStore } from './store';
 
 /** Corpo maior que isso nem é lido (413). Um evento de Pix tem poucos KB. */
@@ -14,6 +16,11 @@ export interface PaymentWebhookDeps {
   /** Por nome (`provider.name`), que é o :provider do endereço. */
   providers: ReadonlyMap<string, PaymentProvider>;
   store: PaymentEventStore;
+  /**
+   * Aviso de pagamento confirmado ao responsável (tarefa 14), só quando o evento deu baixa. Fora
+   * do horário de envio fica para o job. Falha aqui só vai para o log: a resposta continua 200.
+   */
+  notifyPaid?: (input: { schoolId: string; invoiceId: string }, log: JobLog) => Promise<string>;
 }
 
 /**
@@ -22,6 +29,7 @@ export interface PaymentWebhookDeps {
  *   2. record_payment_event: grava o evento e dá baixa numa transação; evento repetido não
  *      muda nada (a trava é a unicidade de (provider, provider_event_id) no banco).
  *   3. 200 para todo evento gravado ou repetido. Erro do banco: 500, e o provedor manda de novo.
+ *   4. Se deu baixa, avisa o responsável (notifyPaid), sem mudar a resposta.
  * O log leva só ids, códigos e status: nunca o corpo, cabeçalhos, nome, telefone ou CPF.
  */
 export function paymentWebhookRoutes(deps: PaymentWebhookDeps): FastifyPluginAsync {
@@ -70,6 +78,20 @@ export function paymentWebhookRoutes(deps: PaymentWebhookDeps): FastifyPluginAsy
           },
           'payment_webhook',
         );
+
+        if (result.outcome === 'paid' && result.schoolId && result.invoiceId && deps.notifyPaid) {
+          const ids = { school_id: result.schoolId, invoice_id: result.invoiceId };
+          try {
+            const notice = await deps.notifyPaid(
+              { schoolId: result.schoolId, invoiceId: result.invoiceId },
+              (entry) => request.log.info(entry, 'notification'),
+            );
+            request.log.info({ ...ids, notice }, 'payment_paid_notice');
+          } catch (error) {
+            const code = error instanceof StoreError ? error.code : 'unknown';
+            request.log.warn({ ...ids, code }, 'payment_paid_notice_failed');
+          }
+        }
         return reply.code(200).send({ received: true });
       },
     );
