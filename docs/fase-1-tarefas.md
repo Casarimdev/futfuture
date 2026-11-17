@@ -487,6 +487,8 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 
 **Pronto quando:** um dono instala o app pelo link de teste, cria a escola e faz uma chamada no ambiente de produção; um erro forçado aparece no monitoramento sem telefone, nome de criança ou CPF.
 
+- **Pendência de texto (tarefa 10):** na exportação, aba Cobranças, a cobrança paga mostra "Pago por fora" em Situação e em Forma. Trocar para Situação "Pago" e Forma "Por fora" ou "Pelo app", com o teste ajustado.
+
 ## 26. Termos de uso e privacidade no cadastro do dono
 
 **Objetivo:** a escola é a controladora dos dados dos alunos e o FUTFuture é o operador (LGPD). O dono precisa aceitar os termos e o contrato de tratamento de dados ao criar a conta.
