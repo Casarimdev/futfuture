@@ -30,6 +30,7 @@ const PAGE: GuardianPage = {
   ],
   // 02:30 UTC do dia 18 ainda é 17/12 em São Paulo.
   expiresAt: '2026-12-18T02:30:00Z',
+  invoices: { today: '2026-11-17', open: [], paid: [] },
 };
 
 /** Simula a web: o token vem do `location.hash`. */
@@ -157,6 +158,26 @@ describe('página do responsável: o token', () => {
     expect(await screen.findByText(GUARDIAN_PAGE_MESSAGES.network)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(await screen.findByRole('header', { name: 'Oi, Marta!' })).toBeOnTheScreen();
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('"Já pagou? Atualizar" busca de novo sem tirar a página da tela', async () => {
+    onWeb(`#${TOKEN}`);
+    let resolveSecond: (load: GuardianPageLoad) => void = () => undefined;
+    const fetchPage = jest
+      .fn<Promise<GuardianPageLoad>, [string]>()
+      .mockResolvedValueOnce({ status: 'ready', page: PAGE })
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveSecond = resolve)));
+    await render(
+      <ThemeProvider>
+        <HookProbe fetchPage={fetchPage} />
+      </ThemeProvider>,
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: 'Já pagou? Atualizar' }));
+    expect(screen.getByRole('header', { name: 'Oi, Marta!' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Atualizando…' })).toBeOnTheScreen();
+    await act(async () => resolveSecond({ status: 'ready', page: PAGE }));
+    expect(await screen.findByRole('button', { name: 'Já pagou? Atualizar' })).toBeOnTheScreen();
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 

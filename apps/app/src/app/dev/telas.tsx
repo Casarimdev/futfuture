@@ -13,6 +13,7 @@ import {
   type FinanceInvoice,
   type SchoolExportData,
   type TeamMember,
+  type GuardianInvoices,
 } from '@futfuture/shared';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FileSpreadsheet, Pencil, Plus } from 'lucide-react-native';
@@ -143,7 +144,11 @@ const CONTACTS: StudentContact[] = PEOPLE.map(([name, guardianName, , active], i
   id: `aluno-${i}`,
   name,
   active,
-  guardian: { name: guardianName, phone: `+5512990000${String(i).padStart(3, '0')}` },
+  guardian: {
+    id: `responsavel-${i}`,
+    name: guardianName,
+    phone: `+5512990000${String(i).padStart(3, '0')}`,
+  },
 }));
 
 /**
@@ -249,7 +254,8 @@ const SCREENS = {
   comunicadoAgendado: 'Comunicado agendado para as 08:00 (cancelar envio)',
   comunicadoTreinador: 'Comunicado visto pelo treinador (sem envios)',
   comunicadoEnviando: 'Comunicado logo depois de enviar (o envio continua em segundo plano)',
-  responsavel: 'Página do responsável (link válido, dois filhos, cor padrão)',
+  responsavel: 'Página do responsável (cobranças com Pix, uma atrasada sem Pix, pagamentos)',
+  responsavelEmDia: 'Página do responsável sem mensalidade em aberto',
   responsavelLinkInvalido:
     'Página do responsável: link que não vale (errado, vencido ou desativado)',
   responsavelTentativas: 'Página do responsável: muitas tentativas',
@@ -257,9 +263,14 @@ const SCREENS = {
   linkResponsavel: 'Ficha do aluno: cartão "Página do responsável" (enviar e desativar o link)',
 } as const;
 type GuardianPageScreen =
-  'responsavel' | 'responsavelLinkInvalido' | 'responsavelTentativas' | 'responsavelSemConexao';
+  | 'responsavel'
+  | 'responsavelEmDia'
+  | 'responsavelLinkInvalido'
+  | 'responsavelTentativas'
+  | 'responsavelSemConexao';
 const GUARDIAN_PAGE_STATUS = {
   responsavel: 'ready',
+  responsavelEmDia: 'ready',
   responsavelLinkInvalido: 'invalid',
   responsavelTentativas: 'limited',
   responsavelSemConexao: 'network',
@@ -270,6 +281,61 @@ function isGuardianPageScreen(screen: string): screen is GuardianPageScreen {
 }
 
 /** A página do responsável com dados fictícios (sem a moldura do app do dono). */
+/**
+ * Cobranças fictícias da página do responsável: uma atrasada do mês passado (sem Pix pronto),
+ * as duas deste mês com o Pix fictício e três pagamentos. Sem cobrança: nada em aberto.
+ */
+function devGuardianInvoices(today: string, screen: GuardianPageScreen): GuardianInvoices {
+  const month = monthStart(today);
+  const last = addMonths(month, -1);
+  const id = (n: number) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
+  const pix = (n: number) => `FUTFUTURE-PIX-FICTICIO-${id(n)}`;
+  const paid = [1, 2, 3].map((back, i) => ({
+    id: id(10 + i),
+    studentFirstName: i === 2 ? 'Bernardo' : 'Ana',
+    referenceMonth: addMonths(month, -back - 1),
+    amountCents: i === 2 ? 13500 : 15000,
+    paidAt: `${addMonths(month, -back - 1).slice(0, 8)}09T15:00:00Z`,
+  }));
+  if (screen === 'responsavelEmDia') return { today, open: [], paid };
+  return {
+    today,
+    open: [
+      {
+        id: id(1),
+        studentFirstName: 'Ana',
+        referenceMonth: last,
+        dueDate: `${last.slice(0, 8)}10`,
+        amountCents: 15000,
+        status: 'overdue',
+        pixCopyPaste: null,
+        pixExpiresAt: null,
+      },
+      {
+        id: id(2),
+        studentFirstName: 'Ana',
+        referenceMonth: month,
+        dueDate: addDays(addMonths(month, 1), -1),
+        amountCents: 15000,
+        status: 'pending',
+        pixCopyPaste: pix(2),
+        pixExpiresAt: null,
+      },
+      {
+        id: id(3),
+        studentFirstName: 'Bernardo',
+        referenceMonth: month,
+        dueDate: addDays(addMonths(month, 1), -1),
+        amountCents: 13500,
+        status: 'pending',
+        pixCopyPaste: pix(3),
+        pixExpiresAt: null,
+      },
+    ],
+    paid,
+  };
+}
+
 function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date }) {
   const status = GUARDIAN_PAGE_STATUS[screen];
   if (status !== 'ready') {
@@ -287,6 +353,7 @@ function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date 
             { id: '00000000-0000-4000-8000-000000000002', firstName: 'Bernardo' },
           ],
           expiresAt: new Date(at.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          invoices: devGuardianInvoices(schoolToday(SCHOOL.timezone, at), screen),
         },
       }}
       onRetry={() => undefined}
@@ -481,6 +548,7 @@ function devFailuresApi(today: string, empty = false): NotificationFailuresApi {
       data: empty ? [] : devNotificationFailures(today),
       error: null,
     }),
+    issueGuardianLink: DEV_GUARDIAN_LINK_API.issueGuardianLink,
     openUrl: async () => undefined,
   };
 }
@@ -731,6 +799,7 @@ function DevScreens() {
         retryHistory={() => undefined}
         onSignOut={() => undefined}
         loadContacts={loadContacts}
+        linkFor={DEV_GUARDIAN_LINK_API.issueGuardianLink}
       />
     );
   } else if (screen === 'alunos') {
@@ -897,6 +966,7 @@ function DevScreens() {
         retryHistory={() => undefined}
         onSignOut={() => undefined}
         loadContacts={loadContacts}
+        linkFor={DEV_GUARDIAN_LINK_API.issueGuardianLink}
       />
     );
   } else if (screen === 'semanaEstados') {

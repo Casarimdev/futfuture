@@ -373,7 +373,7 @@ export interface StudentContact {
   name: string;
   active: boolean;
   /** `null` para quem não lê responsáveis (coach): o RLS devolve o embutido vazio. */
-  guardian: { name: string; phone: string } | null;
+  guardian: { id: string; name: string; phone: string } | null;
 }
 
 /**
@@ -387,14 +387,16 @@ export async function getStudentContacts(
   if (ids.length === 0) return { data: [], error: null };
   const { data, error, status } = await supabase
     .from('students')
-    .select(withGuardian ? 'id, name, active, guardian:guardians(name, phone)' : 'id, name, active')
+    .select(
+      withGuardian ? 'id, name, active, guardian:guardians(id, name, phone)' : 'id, name, active',
+    )
     .in('id', ids);
   if (error) return { data: null, error: studentErrorMessage(error, status) };
   const rows = (data ?? []) as unknown as {
     id: string;
     name: string;
     active: boolean;
-    guardian?: { name: string; phone: string } | null;
+    guardian?: { id: string; name: string; phone: string } | null;
   }[];
   return {
     data: rows.map((row) => ({

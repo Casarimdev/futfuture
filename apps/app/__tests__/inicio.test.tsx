@@ -5,6 +5,19 @@ import type { FinanceSource, FinanceSummary } from '../src/finance/financeSummar
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
+jest.mock('../src/students/guardianLinkApi', () => ({
+  guardianLinkApi: {
+    issueGuardianLink: jest.fn(async () => ({
+      data: {
+        url: 'http://localhost:8081/responsavel#LinkDeTeste',
+        expiresAt: '2026-12-17T13:00:00Z',
+      },
+      error: null,
+    })),
+    revokeGuardianLinks: jest.fn(),
+    openUrl: jest.fn(),
+  },
+}));
 jest.mock('../src/lib/supabase');
 
 let mockNow = new Date('2026-11-04T14:00:00Z');
@@ -239,15 +252,20 @@ describe('Início: cartões de resumo', () => {
     const button = await within(panel).findByRole('button', { name: /^Cobrar o responsável de / });
     const name = String(button.props.accessibilityLabel).replace('Cobrar o responsável de ', '');
     await fireEvent.press(button);
-    const text = overdueMessage({
-      guardianName: `Responsável de ${name}`,
-      schoolName: 'Escolinha Bola de Ouro',
-      studentName: name,
-      // Hoje 4/11, antes do dia 10: venceu em 10/10.
-      dueDate: '2026-10-10',
-      amountCents: 15000,
-    });
+    const text = overdueMessage(
+      {
+        guardianName: `Responsável de ${name}`,
+        schoolName: 'Escolinha Bola de Ouro',
+        studentName: name,
+        // Hoje 4/11, antes do dia 10: venceu em 10/10.
+        dueDate: '2026-10-10',
+        amountCents: 15000,
+      },
+      // Tarefa 17: a cobrança leva o link da página do responsável.
+      'http://localhost:8081/responsavel#LinkDeTeste',
+    );
     expect(text).toContain('A mensalidade de outubro de');
+    expect(text).toContain('http://localhost:8081/responsavel#LinkDeTeste');
     expect(openURL).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent(text)));
     expect(await within(panel).findByText('Aberto no WhatsApp')).toBeOnTheScreen();
   });
