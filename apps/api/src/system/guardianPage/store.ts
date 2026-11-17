@@ -6,6 +6,7 @@ import {
   type GuardianPage,
 } from '@futfuture/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import { StoreError, storeError } from '../storeError';
 
 /** Leitura da página pelo token. `null`: o link não vale. */
@@ -13,11 +14,18 @@ export interface GuardianPageStore {
   access(token: string): Promise<GuardianPage | null>;
 }
 
-const accessSchema = guardianPageSchema.omit({
-  invoices: true,
-  attendance: true,
-  announcements: true,
-});
+/** O cabeçalho como o banco devolve: com o caminho do escudo, que não vai para a página. */
+const accessSchema = guardianPageSchema
+  .omit({ invoices: true, attendance: true, announcements: true })
+  .extend({
+    school: guardianPageSchema.shape.school
+      .omit({ logoUrl: true })
+      .extend({ logoPath: z.string().nullable() }),
+  });
+
+/** Bucket do escudo e por quanto tempo vale o endereço assinado que vai para a página. */
+export const SCHOOL_LOGO_BUCKET = 'school-logos';
+export const SCHOOL_LOGO_URL_SECONDS = 10 * 60;
 
 /**
  * Com o cliente da service role (createAdminClient). Chama só funções que recebem o token e
@@ -26,7 +34,28 @@ const accessSchema = guardianPageSchema.omit({
  * (presença do mês) e guardian_page_announcements (comunicados). Todas resolvem o token; se
  * uma disser que o link não vale, a página inteira não vale.
  */
-export function supabaseGuardianPageStore(admin: SupabaseClient): GuardianPageStore {
+export function supabaseGuardianPageStore(
+  admin: SupabaseClient,
+  onLogoError: (code: string) => void = () => undefined,
+): GuardianPageStore {
+  /** Caminho do escudo → endereço assinado. Falhou: `null` (a página mostra as iniciais). */
+  async function logoUrl(path: string | null): Promise<string | null> {
+    if (!path) return null;
+    try {
+      const { data, error } = await admin.storage
+        .from(SCHOOL_LOGO_BUCKET)
+        .createSignedUrl(path, SCHOOL_LOGO_URL_SECONDS);
+      if (error || !data?.signedUrl) {
+        onLogoError(error && 'statusCode' in error ? String(error.statusCode) : 'logo_url_failed');
+        return null;
+      }
+      return data.signedUrl;
+    } catch {
+      onLogoError('logo_url_failed');
+      return null;
+    }
+  }
+
   return {
     async access(token) {
       const args = { p_token: token };
@@ -53,8 +82,10 @@ export function supabaseGuardianPageStore(admin: SupabaseClient): GuardianPageSt
       ) {
         throw new StoreError('unexpected_result');
       }
+      const { logoPath, ...school } = parsed.header.data.school;
       return {
         ...parsed.header.data,
+        school: { ...school, logoUrl: await logoUrl(logoPath) },
         invoices: parsed.invoices.data,
         attendance: parsed.attendance.data,
         announcements: parsed.announcements.data,

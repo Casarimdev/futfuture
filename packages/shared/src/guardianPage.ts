@@ -116,6 +116,8 @@ export const guardianPageSchema = z.object({
     name: z.string(),
     brandColor: hexColor.nullable(),
     timezone: z.string(),
+    /** Endereço assinado (10 minutos) do escudo no Storage do FUTFuture; sem escudo, `null`. */
+    logoUrl: z.url().nullable(),
   }),
   guardian: z.object({ firstName: z.string() }),
   children: z.array(z.object({ id: z.uuid(), firstName: z.string() })),

@@ -23,6 +23,12 @@ export interface Theme {
   line: typeof line;
   /** Opacidade do botão principal pressionado. 1 no tema do FUTFuture (que tem brand-strong); menor na cor da escola. */
   pressedOpacity: number;
+  /**
+   * Cor da escola clara demais para o fundo branco (tarefa 17): o botão principal e o
+   * cabeçalho da página do responsável ganham borda em `border-strong`. Só o
+   * `SchoolThemeProvider` liga.
+   */
+  schoolOutline: boolean;
 }
 
 export function createTheme(scheme: ColorScheme = 'light'): Theme {
@@ -37,6 +43,7 @@ export function createTheme(scheme: ColorScheme = 'light'): Theme {
     typography,
     line,
     pressedOpacity: 1,
+    schoolOutline: false,
   };
 }
 

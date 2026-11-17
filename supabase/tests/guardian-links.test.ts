@@ -243,7 +243,12 @@ describe('guardian_page_access', () => {
     const { token } = await issue(userA.client, guardian1);
     const page = await access(token);
     expect(Object.keys(page!).sort()).toEqual(PAGE_KEYS);
-    expect(Object.keys(page!.school).sort()).toEqual(['brandColor', 'name', 'timezone']);
+    expect(Object.keys(page!.school).sort()).toEqual([
+      'brandColor',
+      'logoPath',
+      'name',
+      'timezone',
+    ]);
     expect(Object.keys(page!.guardian)).toEqual(['firstName']);
     expect(page!.school.name).toBe('Escola A links (teste)');
     expect(page!.guardian.firstName).toBe('Marta');

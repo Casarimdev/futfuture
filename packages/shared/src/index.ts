@@ -380,3 +380,16 @@ export {
   type GuardianAnnouncements,
   type GuardianAnnouncement,
 } from './guardianPage';
+export {
+  SCHOOL_COLOR_PRESETS,
+  DEFAULT_SCHOOL_COLOR,
+  SCHOOL_OUTLINE_MIN_CONTRAST,
+  SCHOOL_LOGO_MAX_BYTES,
+  SCHOOL_LOGO_TYPES,
+  SCHOOL_BRAND_MESSAGES,
+  normalizeSchoolColor,
+  needsSchoolOutline,
+  schoolLogoPath,
+  checkSchoolLogo,
+  type SchoolLogoType,
+} from './schoolBrand';

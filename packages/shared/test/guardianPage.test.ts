@@ -59,7 +59,12 @@ describe('token e endereço', () => {
 describe('resposta da página', () => {
   it('confere o formato', () => {
     const page = {
-      school: { name: 'Escolinha Fictícia', brandColor: '#FACC15', timezone: 'America/Sao_Paulo' },
+      school: {
+        name: 'Escolinha Fictícia',
+        brandColor: '#FACC15',
+        timezone: 'America/Sao_Paulo',
+        logoUrl: null,
+      },
       guardian: { firstName: 'Marta' },
       children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
       expiresAt: '2026-12-17T13:00:00Z',

@@ -105,6 +105,10 @@ export function buttonStyle(
       look = {
         backgroundColor: pressed ? colors.brandStrong : colors.brand,
         opacity: pressed ? theme.pressedOpacity : 1,
+        // Cor de escola clara: borda para o botão não sumir no fundo branco (tarefa 17).
+        ...(theme.schoolOutline
+          ? { borderWidth: theme.line.border, borderColor: colors.borderStrong }
+          : null),
       };
       break;
     case 'primaryOnFrame':

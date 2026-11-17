@@ -19,7 +19,12 @@ const PAGE_URL = 'http://localhost:8081/responsavel';
 const auth = { authorization: `Bearer ${VALID_TOKEN}` };
 
 const PAGE: GuardianPage = {
-  school: { name: 'Escolinha Fictícia', brandColor: null, timezone: 'America/Sao_Paulo' },
+  school: {
+    name: 'Escolinha Fictícia',
+    brandColor: null,
+    timezone: 'America/Sao_Paulo',
+    logoUrl: null,
+  },
   guardian: { firstName: 'Marta' },
   children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
   expiresAt: '2026-12-17T13:00:00Z',
@@ -344,17 +349,39 @@ describe('GUARDIAN_PAGE_URL', () => {
 });
 
 describe('leitura da página com a service role', () => {
-  function adminWith(results: Record<string, { data: unknown; error: unknown }>) {
+  function adminWith(
+    results: Record<string, { data: unknown; error: unknown }>,
+    signed: { data: { signedUrl: string } | null; error: unknown } = {
+      data: { signedUrl: 'https://projeto.supabase.test/storage/v1/object/sign/x?token=t' },
+      error: null,
+    },
+  ) {
     const calls: { fn: string; args: unknown }[] = [];
+    const signs: { bucket: string; path: string; seconds: number }[] = [];
     const client = {
       rpc: async (fn: string, args: unknown) => {
         calls.push({ fn, args });
         return results[fn];
       },
+      storage: {
+        from: (bucket: string) => ({
+          createSignedUrl: async (path: string, seconds: number) => {
+            signs.push({ bucket, path, seconds });
+            return signed;
+          },
+        }),
+      },
     } as unknown as SupabaseClient;
-    return { client, calls };
+    return { client, calls, signs };
   }
-  const { invoices, attendance, announcements, ...header } = PAGE;
+  const { invoices, attendance, announcements, ...page } = PAGE;
+  // Como o banco devolve: o caminho do escudo, nunca o endereço.
+  const school = {
+    name: page.school.name,
+    brandColor: page.school.brandColor,
+    timezone: page.school.timezone,
+  };
+  const header = { ...page, school: { ...school, logoPath: null as string | null } };
   const ALL = {
     guardian_page_access: { data: header, error: null },
     guardian_page_invoices: { data: invoices, error: null },
@@ -372,6 +399,47 @@ describe('leitura da página com a service role', () => {
       'guardian_page_invoices',
     ]);
     for (const call of calls) expect(call.args).toEqual({ p_token: GOOD });
+  });
+
+  it('escudo: endereço assinado de 10 minutos do bucket, sem o caminho na resposta', async () => {
+    const path = '99999999-9999-4999-8999-999999999999/11111111-1111-4111-8111-111111111111.png';
+    const { client, signs } = adminWith({
+      ...ALL,
+      guardian_page_access: {
+        data: { ...header, school: { ...header.school, logoPath: path } },
+        error: null,
+      },
+    });
+    const result = await supabaseGuardianPageStore(client).access(GOOD);
+    expect(signs).toEqual([{ bucket: 'school-logos', path, seconds: 600 }]);
+    expect(result!.school.logoUrl).toBe(
+      'https://projeto.supabase.test/storage/v1/object/sign/x?token=t',
+    );
+    expect(JSON.stringify(result)).not.toContain('logoPath');
+  });
+
+  it('escudo que não assina: a página abre com logoUrl null e o erro vai só com o código', async () => {
+    const path = '99999999-9999-4999-8999-999999999999/11111111-1111-4111-8111-111111111111.png';
+    const { client } = adminWith(
+      {
+        ...ALL,
+        guardian_page_access: {
+          data: { ...header, school: { ...header.school, logoPath: path } },
+          error: null,
+        },
+      },
+      { data: null, error: { statusCode: '404', message: 'Object not found' } },
+    );
+    const codes: string[] = [];
+    const result = await supabaseGuardianPageStore(client, (code) => codes.push(code)).access(GOOD);
+    expect(result!.school.logoUrl).toBeNull();
+    expect(codes).toEqual(['404']);
+  });
+
+  it('sem escudo: nem chama o Storage', async () => {
+    const { client, signs } = adminWith(ALL);
+    expect((await supabaseGuardianPageStore(client).access(GOOD))!.school.logoUrl).toBeNull();
+    expect(signs).toEqual([]);
   });
 
   it('se qualquer uma diz que o link não vale, a página não vale', async () => {
