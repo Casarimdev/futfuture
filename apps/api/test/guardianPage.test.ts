@@ -1,0 +1,304 @@
+import { Writable } from 'node:stream';
+import type { GuardianPage } from '@futfuture/shared';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { afterEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app';
+import { readGuardianPageUrl } from '../src/env';
+import { GuardianPageLimiter } from '../src/system/guardianPage/rateLimit';
+import type { GuardianPageStore } from '../src/system/guardianPage/store';
+import { StoreError } from '../src/system/storeError';
+import { fakeAuth, VALID_TOKEN } from './fakeAuth';
+
+const GOOD = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ0123_-9';
+const EXPIRED = 'ZZZZefghijklmnopqrstuvwxyzABCDEFGHIJ0123_-9';
+const WRONG = 'YYYYefghijklmnopqrstuvwxyzABCDEFGHIJ0123_-9';
+const GUARDIAN = '44444444-4444-4444-8444-444444444444';
+const PAGE_URL = 'http://localhost:8081/responsavel';
+const auth = { authorization: `Bearer ${VALID_TOKEN}` };
+
+const PAGE: GuardianPage = {
+  school: { name: 'Escolinha Fictícia', brandColor: null, timezone: 'America/Sao_Paulo' },
+  guardian: { firstName: 'Marta' },
+  children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
+  expiresAt: '2026-12-17T13:00:00Z',
+};
+
+/** Só o GOOD vale; EXPIRED e WRONG fazem o que o banco faz: null. */
+class MemoryPageStore implements GuardianPageStore {
+  calls: string[] = [];
+  fail = false;
+  async access(token: string) {
+    this.calls.push(token);
+    if (this.fail) throw new StoreError('57014');
+    return token === GOOD ? PAGE : null;
+  }
+}
+
+const apps: ReturnType<typeof buildApp>[] = [];
+afterEach(async () => {
+  await Promise.all(apps.splice(0).map((app) => app.close()));
+});
+
+function setup(options: { now?: () => number; rpc?: (fn: string, args: unknown) => unknown } = {}) {
+  const store = new MemoryPageStore();
+  const limiter = new GuardianPageLimiter(options.now ? { now: options.now } : {});
+  const logs: string[] = [];
+  const stream = new Writable({
+    write(chunk, _encoding, done) {
+      logs.push(String(chunk));
+      done();
+    },
+  });
+  const rpcCalls: { fn: string; args: unknown }[] = [];
+  const client = {
+    rpc: async (fn: string, args: unknown) => {
+      rpcCalls.push({ fn, args });
+      return options.rpc ? options.rpc(fn, args) : { data: null, error: null };
+    },
+  } as unknown as Partial<SupabaseClient>;
+  const app = buildApp({
+    auth: fakeAuth(client),
+    corsOrigins: ['http://localhost:8081'],
+    guardianPage: { store, limiter },
+    guardianPageUrl: PAGE_URL,
+    logger: { level: 'trace', stream },
+  });
+  apps.push(app);
+  return { app, store, logs, rpcCalls };
+}
+
+function open(app: ReturnType<typeof buildApp>, token: unknown, ip = '10.0.0.1') {
+  return app.inject({
+    method: 'POST',
+    url: '/guardian-page',
+    payload: { token },
+    remoteAddress: ip,
+  });
+}
+
+describe('POST /guardian-page', () => {
+  it('link válido: os dados do responsável, sem cache e sem referrer', async () => {
+    const { app, store } = setup();
+    const response = await open(app, GOOD);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(PAGE);
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.headers['referrer-policy']).toBe('no-referrer');
+    expect(store.calls).toEqual([GOOD]);
+  });
+
+  it('errado, vencido, malformado e sem token: o mesmo 404 com o mesmo corpo', async () => {
+    const { app, store } = setup();
+    const bodies = new Set<string>();
+    for (const token of [WRONG, EXPIRED, 'curto', `${GOOD}x`, 42, null]) {
+      const response = await open(app, token);
+      expect(response.statusCode).toBe(404);
+      expect(response.headers['cache-control']).toBe('no-store');
+      bodies.add(response.body);
+    }
+    const noBody = await app.inject({
+      method: 'POST',
+      url: '/guardian-page',
+      payload: { outro: GOOD },
+    });
+    expect(noBody.statusCode).toBe(404);
+    bodies.add(noBody.body);
+    expect([...bodies]).toEqual([JSON.stringify({ error: 'link_invalid' })]);
+    // Fora do formato nem chega ao banco.
+    expect(store.calls).toEqual([WRONG, EXPIRED]);
+  });
+
+  it('429 no 31º inválido em 15 minutos, e o IP bloqueado continua abrindo um link válido', async () => {
+    let now = 1_000_000;
+    const { app } = setup({ now: () => now });
+    for (let i = 0; i < 30; i += 1) expect((await open(app, WRONG)).statusCode).toBe(404);
+
+    const blocked = await open(app, WRONG);
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json()).toEqual({ error: 'too_many_attempts' });
+    expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+    // Malformado também conta como inválido.
+    expect((await open(app, 'curto')).statusCode).toBe(429);
+
+    const valid = await open(app, GOOD);
+    expect(valid.statusCode).toBe(200);
+    expect(valid.json()).toEqual(PAGE);
+
+    // Outro IP não é afetado.
+    expect((await open(app, WRONG, '10.0.0.2')).statusCode).toBe(404);
+
+    // Depois de 15 minutos, a janela recomeça.
+    now += 15 * 60 * 1000;
+    expect((await open(app, WRONG)).statusCode).toBe(404);
+  });
+
+  it('o 601º pedido em 15 minutos recebe 429, mesmo com link válido', async () => {
+    let now = 5_000_000;
+    const { app, store } = setup({ now: () => now });
+    for (let i = 0; i < 600; i += 1) expect((await open(app, GOOD)).statusCode).toBe(200);
+    const over = await open(app, GOOD);
+    expect(over.statusCode).toBe(429);
+    expect(store.calls).toHaveLength(600);
+    now += 15 * 60 * 1000;
+    expect((await open(app, GOOD)).statusCode).toBe(200);
+  });
+
+  it('corpo acima de 1 KB é recusado sem ler', async () => {
+    const { app, store } = setup();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/guardian-page',
+      payload: { token: GOOD, sobra: 'x'.repeat(2000) },
+    });
+    expect(response.statusCode).toBe(413);
+    expect(store.calls).toEqual([]);
+  });
+
+  it('erro do banco: 500 sem detalhe', async () => {
+    const { app, store } = setup();
+    store.fail = true;
+    const response = await open(app, GOOD);
+    expect(response.statusCode).toBe(500);
+    expect(response.json()).toEqual({ error: 'unknown' });
+  });
+
+  it('o token e o IP nunca vão para o log nem para a resposta de erro', async () => {
+    const { app, store, logs } = setup();
+    const responses = [
+      await open(app, GOOD, '203.0.113.77'),
+      await open(app, WRONG, '203.0.113.77'),
+      await app.inject({
+        method: 'POST',
+        url: '/guardian-page',
+        headers: { 'content-type': 'application/json' },
+        payload: `{"token":"${GOOD}"`,
+        remoteAddress: '203.0.113.77',
+      }),
+    ];
+    store.fail = true;
+    responses.push(await open(app, GOOD, '203.0.113.77'));
+    expect(responses.map((r) => r.statusCode)).toEqual([200, 404, 400, 500]);
+
+    const text = logs.join('\n');
+    expect(text).toContain('guardian_page');
+    for (const secret of [GOOD, WRONG, GOOD.slice(0, 20), '203.0.113.77', 'Marta', 'Ana']) {
+      expect(text).not.toContain(secret);
+    }
+    for (const response of responses.slice(1))
+      expect(response.body).not.toContain(GOOD.slice(0, 20));
+  });
+
+  it('não exige login (o token do usuário não é pedido)', async () => {
+    const { app } = setup();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/guardian-page',
+      payload: { token: GOOD },
+      headers: { authorization: 'Bearer qualquer' },
+    });
+    expect(response.statusCode).toBe(200);
+  });
+});
+
+describe('rotas do dono', () => {
+  it('POST /guardians/:id/page-link: chama o banco com o token do usuário e devolve o endereço', async () => {
+    const { app, rpcCalls, logs } = setup({
+      rpc: () => ({ data: [{ token: GOOD, expires_at: '2026-12-17T13:00:00Z' }], error: null }),
+    });
+    const response = await app.inject({
+      method: 'POST',
+      url: `/guardians/${GUARDIAN}/page-link`,
+      headers: auth,
+      payload: {},
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      url: `${PAGE_URL}#${GOOD}`,
+      expiresAt: '2026-12-17T13:00:00Z',
+    });
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(rpcCalls).toEqual([{ fn: 'issue_guardian_link', args: { p_guardian_id: GUARDIAN } }]);
+    expect(logs.join('\n')).not.toContain(GOOD);
+  });
+
+  it('treinador: 403; responsável de outra escola: 404; sem login: 401', async () => {
+    const coach = setup({ rpc: () => ({ data: null, error: { code: '42501', message: 'x' } }) });
+    const forbidden = await coach.app.inject({
+      method: 'POST',
+      url: `/guardians/${GUARDIAN}/page-link`,
+      headers: auth,
+      payload: {},
+    });
+    expect(forbidden.statusCode).toBe(403);
+    expect(forbidden.json()).toEqual({ error: 'forbidden' });
+
+    const other = setup({
+      rpc: () => ({
+        data: null,
+        error: { code: 'P0002', hint: 'guardian_not_found', message: 'Não encontramos' },
+      }),
+    });
+    const notFound = await other.app.inject({
+      method: 'POST',
+      url: `/guardians/${GUARDIAN}/page-link/revoke`,
+      headers: auth,
+      payload: {},
+    });
+    expect(notFound.statusCode).toBe(404);
+    expect(notFound.json()).toEqual({ error: 'guardian_not_found' });
+
+    const anon = await other.app.inject({
+      method: 'POST',
+      url: `/guardians/${GUARDIAN}/page-link`,
+      payload: {},
+    });
+    expect(anon.statusCode).toBe(401);
+  });
+
+  it('POST /guardians/:id/page-link/revoke devolve quantos links saíram', async () => {
+    const { app, rpcCalls } = setup({ rpc: () => ({ data: 3, error: null }) });
+    const response = await app.inject({
+      method: 'POST',
+      url: `/guardians/${GUARDIAN}/page-link/revoke`,
+      headers: auth,
+      payload: {},
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ revoked: 3 });
+    expect(rpcCalls).toEqual([{ fn: 'revoke_guardian_links', args: { p_guardian_id: GUARDIAN } }]);
+  });
+
+  it('id que não é uuid: 400 sem chamar o banco', async () => {
+    const { app, rpcCalls } = setup();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/guardians/abc/page-link',
+      headers: auth,
+      payload: {},
+    });
+    expect(response.statusCode).toBe(400);
+    expect(rpcCalls).toEqual([]);
+  });
+});
+
+describe('GUARDIAN_PAGE_URL', () => {
+  it('aceita http e https sem # nem ?', () => {
+    expect(readGuardianPageUrl({ GUARDIAN_PAGE_URL: `${PAGE_URL}/` })).toBe(PAGE_URL);
+    expect(readGuardianPageUrl({ GUARDIAN_PAGE_URL: 'https://site.test/responsavel' })).toBe(
+      'https://site.test/responsavel',
+    );
+  });
+
+  it('recusa vazio, outro esquema, # e ?', () => {
+    for (const value of [
+      undefined,
+      '',
+      'ftp://x.test/r',
+      `${PAGE_URL}#a`,
+      `${PAGE_URL}?a=1`,
+      'site',
+    ]) {
+      expect(() => readGuardianPageUrl({ GUARDIAN_PAGE_URL: value })).toThrow(/GUARDIAN_PAGE_URL/);
+    }
+  });
+});

@@ -59,3 +59,30 @@ export function readCorsOrigins(env: NodeJS.ProcessEnv = process.env): string[] 
 export function readApiHost(env: NodeJS.ProcessEnv = process.env): string {
   return env.API_HOST?.trim() || '127.0.0.1';
 }
+
+/**
+ * Endereço da página do responsável (GUARDIAN_PAGE_URL, ex.: http://localhost:8081/responsavel).
+ * O link pessoal é esse endereço com o token no fragmento (`#<token>`). Sem `#` nem query.
+ */
+export function readGuardianPageUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const value = env.GUARDIAN_PAGE_URL?.trim() ?? '';
+  let url: URL | null = null;
+  try {
+    url = new URL(value);
+  } catch {
+    url = null;
+  }
+  if (
+    !url ||
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+    url.hash !== '' ||
+    url.search !== '' ||
+    value.includes('#')
+  ) {
+    throw new Error(
+      'GUARDIAN_PAGE_URL no .env da raiz precisa ser o endereço da página do responsável, ' +
+        'sem # nem ?, ex.: http://localhost:8081/responsavel (veja o .env.example).',
+    );
+  }
+  return value.replace(/\/+$/, '');
+}

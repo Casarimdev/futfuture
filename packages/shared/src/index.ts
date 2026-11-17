@@ -345,3 +345,19 @@ export {
   type AnnouncementNoticeData,
   type CreateAnnouncementResponse,
 } from './announcements';
+export {
+  GUARDIAN_LINK_DAYS,
+  GUARDIAN_PAGE_PATH,
+  GUARDIAN_PAGE_MESSAGES,
+  guardianLinkTokenSchema,
+  isGuardianLinkToken,
+  guardianPageUrl,
+  tokenFromHash,
+  guardianPageRequestSchema,
+  guardianPageSchema,
+  guardianLinkExpiryLabel,
+  guardianLinkMessage,
+  guardianLinkErrorMessage,
+  type GuardianPage,
+  type GuardianPageError,
+} from './guardianPage';
