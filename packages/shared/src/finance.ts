@@ -22,17 +22,21 @@ export function latestPastDueDate(today: string, dueDay: number): string {
 
 /**
  * Mensagem de cobrança pelo WhatsApp (texto aprovado pelo Lucas). Sem "do(a)": o gênero do aluno
- * não é conhecido, então "de {nome}". É o template de atraso da tarefa 14, sem link.
+ * não é conhecido, então "de {nome}". É o template de atraso da tarefa 14; com `link`, a versão
+ * com o link da página do responsável (tarefa 17).
  */
-export function overdueMessage(input: {
-  guardianName: string;
-  schoolName: string;
-  studentName: string;
-  /** Vencimento, "YYYY-MM-DD". */
-  dueDate: string;
-  amountCents: number;
-}): string {
-  return renderNotification('overdue_1', input, null).text;
+export function overdueMessage(
+  input: {
+    guardianName: string;
+    schoolName: string;
+    studentName: string;
+    /** Vencimento, "YYYY-MM-DD". */
+    dueDate: string;
+    amountCents: number;
+  },
+  link: string | null = null,
+): string {
+  return renderNotification('overdue_1', input, link).text;
 }
 
 // ---------------------------------------------------------------------------

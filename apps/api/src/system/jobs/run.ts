@@ -7,6 +7,8 @@ import { SEND_REMINDERS, sendReminders } from '../notifications/sendReminders';
 import { supabaseNotificationStore } from '../notifications/store';
 import { CREATE_PIX_CHARGES, createPixCharges } from '../payments/createPixCharges';
 import { supabaseChargeStore } from '../payments/store';
+import { readGuardianPageUrl } from '../../env';
+import { createPaymentLinkFor } from '../../notifications/paymentLink';
 import { createAdminClient } from '../supabaseAdmin';
 import {
   GENERATE_MONTHLY_INVOICES,
@@ -49,9 +51,24 @@ const JOBS: Record<string, (ctx: JobContext) => Promise<JobSummary[]>> = {
   },
   [MARK_OVERDUE]: async (ctx) => [await markOverdue(supabaseJobStore(ctx.admin), ctx)],
   [CREATE_PIX_CHARGES]: async (ctx) => [await runPixCharges(ctx)],
-  [SEND_REMINDERS]: async (ctx) => [
-    await sendReminders(supabaseNotificationStore(ctx.admin), createNotificationSender(), ctx),
-  ],
+  [SEND_REMINDERS]: async (ctx) => {
+    // Lido antes de mandar: sem o endereço da página, nenhuma mensagem sai pela metade.
+    const pageUrl = readGuardianPageUrl();
+    const sender = createNotificationSender();
+    // Um link pessoal novo por mensagem; se falhar, a mensagem sai sem link (log só com ids).
+    const paymentLink = createPaymentLinkFor(ctx.admin, pageUrl, (input, code) =>
+      ctx.log({
+        job: SEND_REMINDERS,
+        school_id: input.schoolId,
+        invoice_id: input.invoiceId,
+        code: 'payment_link_failed',
+        reason: code,
+      }),
+    );
+    return [
+      await sendReminders(supabaseNotificationStore(ctx.admin), sender, { ...ctx, paymentLink }),
+    ];
+  },
   [SEND_ANNOUNCEMENTS]: async (ctx) => [
     await sendAnnouncements(supabaseAnnouncementStore(ctx.admin), createNotificationSender(), ctx),
   ],
