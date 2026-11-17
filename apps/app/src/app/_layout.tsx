@@ -27,9 +27,16 @@ export default function RootLayout() {
   );
 }
 
+/** Página do responsável (tarefa 17): a escola em primeiro plano, sem nada do app do dono. */
+function useGuardianPageRoute(): boolean {
+  return useSegments()[0] === 'responsavel';
+}
+
 /** Abertura animada por cima de tudo, enquanto o app carrega a sessão e a escola (tarefa 29). */
 function OpeningGate() {
   const { initializing, session, schoolPending } = useAuth();
+  const guardianPage = useGuardianPageRoute();
+  if (guardianPage) return null;
   return <Opening loading={initializing || (session !== null && schoolPending)} />;
 }
 
@@ -41,6 +48,7 @@ function OpeningGate() {
  * - logado, mas a checagem da escola falhou → "Sem conexão" por cima de tudo (nem onboarding
  *   nem início montam até a checagem dar certo).
  * O link do convite (/convite/{token}) também fica fora: a própria tela trata cada caso.
+ * A página do responsável (/responsavel#<token>) também, sem a abertura nem a capa de carregando.
  * O catálogo /dev/componentes e a /dev/telas (telas com dados fictícios) ficam fora dos guardas
  * (só existem em desenvolvimento).
  */
@@ -49,6 +57,7 @@ export function RootNavigator() {
     useAuth();
 
   const theme = useTheme();
+  const guardianPage = useGuardianPageRoute();
   // O Stack precisa existir desde o primeiro render (senão a rota vira "não encontrada").
   // Enquanto abre, vale como "sem sessão": nenhuma tela protegida monta antes da hora (as da
   // escola ficam reconhecidas, mas o layout delas não desenha nada).
@@ -78,6 +87,8 @@ export function RootNavigator() {
           </Stack.Protected>
           {/* O link do convite abre com ou sem login, com ou sem escola: a tela decide. */}
           <Stack.Screen name="convite/[token]" />
+          {/* A página do responsável abre sem login: o token do link é a única chave. */}
+          <Stack.Screen name="responsavel" />
           <Stack.Screen name="dev/componentes" />
           <Stack.Screen name="dev/telas" />
           <Stack.Screen name="+not-found" />
@@ -88,7 +99,7 @@ export function RootNavigator() {
           <SchoolCheckError />
         </View>
       ) : null}
-      {initializing ? (
+      {initializing && !guardianPage ? (
         // Cobre a tela enquanto lê a sessão guardada, para não piscar a tela de entrar.
         <View
           testID="auth-loading"

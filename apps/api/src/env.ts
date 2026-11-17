@@ -66,7 +66,7 @@ export function readApiHost(env: NodeJS.ProcessEnv = process.env): string {
  */
 export function readGuardianPageUrl(env: NodeJS.ProcessEnv = process.env): string {
   const value = env.GUARDIAN_PAGE_URL?.trim() ?? '';
-  let url: URL | null = null;
+  let url: URL | null;
   try {
     url = new URL(value);
   } catch {
