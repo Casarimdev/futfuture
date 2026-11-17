@@ -391,6 +391,7 @@ function setup(
   results: Record<string, RpcResult>,
   store = newStore(),
   sender: FakeNotificationSender = new FakeNotificationSender(),
+  guardianPageUrl?: string,
 ) {
   const calls: { fn: string; args: unknown }[] = [];
   const client = {
@@ -421,6 +422,7 @@ function setup(
     notificationSender: sender,
     announcementStore: () => store,
     onAnnouncementBackground: (task) => background.push(task),
+    ...(guardianPageUrl ? { guardianPageUrl } : {}),
   });
   apps.push(app);
   return { app, calls, logs, sender, store, background };
@@ -683,5 +685,62 @@ describe('POST /announcements/:id/cancel', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('link da página no aviso (tarefa 17)', () => {
+  const PAGE_URL = 'http://localhost:8081/responsavel';
+  const LINK_TOKEN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ0123_-9';
+
+  it('cada aviso leva um link criado com o cliente de quem enviou', async () => {
+    const { app, calls, sender, background, logs } = setup(
+      {
+        create_announcement: created(),
+        issue_guardian_link: {
+          data: [{ token: LINK_TOKEN, expires_at: '2026-12-17T13:00:00Z' }],
+          error: null,
+        },
+      },
+      newStore(),
+      new FakeNotificationSender(),
+      PAGE_URL,
+    );
+    const res = await app.inject({
+      method: 'POST',
+      url: '/announcements',
+      headers: auth,
+      payload: body,
+    });
+    expect(res.statusCode).toBe(201);
+    await Promise.all(background);
+    expect(sender.sent).toHaveLength(3);
+    for (const message of sender.sent) {
+      expect(message.text).toContain(`${PAGE_URL}#${LINK_TOKEN}`);
+    }
+    // O cliente das rotas é o do usuário (fakeAuth): o link sai com o token de quem enviou.
+    expect(calls.filter((call) => call.fn === 'issue_guardian_link')).toHaveLength(3);
+    expect(logs.join(' ')).not.toContain(LINK_TOKEN);
+  });
+
+  it('falha ao criar o link: o aviso sai sem link e o log leva só o código', async () => {
+    const { app, sender, background, logs } = setup(
+      {
+        create_announcement: created(),
+        issue_guardian_link: {
+          data: null,
+          error: { code: '42501', message: 'detalhe do banco' },
+        },
+      },
+      newStore(),
+      new FakeNotificationSender(),
+      PAGE_URL,
+    );
+    await app.inject({ method: 'POST', url: '/announcements', headers: auth, payload: body });
+    await Promise.all(background);
+    expect(sender.sent).toHaveLength(3);
+    for (const message of sender.sent) expect(message.text).not.toContain(PAGE_URL);
+    const text = logs.join(' ');
+    expect(text).toContain('announcement_link_failed');
+    expect(text).not.toContain('detalhe do banco');
   });
 });

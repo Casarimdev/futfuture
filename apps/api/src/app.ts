@@ -1,5 +1,6 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyServerOptions } from 'fastify';
+import { announcementLinkFor, createAnnouncementLinkFor } from './announcements/announcementLink';
 import { supabaseAnnouncementStore } from './announcements/store';
 import { requireUser } from './auth/requireUser';
 import { createSupabaseUserAuth, type UserAuth } from './auth/userAuth';
@@ -63,6 +64,19 @@ function withSerializers(logger: FastifyServerOptions['logger']): FastifyServerO
   return logger;
 }
 
+/**
+ * O endereço da página para o aviso do comunicado: o passado (o server.ts lê e exige na
+ * subida) ou o do .env. Sem nenhum (testes da rota sem a página), o aviso sai sem link.
+ */
+function guardianPageUrlOrNull(given: string | undefined): string | null {
+  if (given) return given;
+  try {
+    return readGuardianPageUrl();
+  } catch {
+    return null;
+  }
+}
+
 export function buildApp({
   auth,
   corsOrigins,
@@ -81,6 +95,20 @@ export function buildApp({
   const announcements: AnnouncementRouteDeps = {
     sender: () => (sender ??= createNotificationSender()),
     store: announcementStore ?? supabaseAnnouncementStore,
+    // Tarefa 17: o aviso leva o link da página, criado com o cliente de quem envia. Falha na
+    // criação: o aviso sai sem link e o log leva só ids e o código.
+    linkFor: (client, log) => {
+      const pageUrl = guardianPageUrlOrNull(guardianPageUrl);
+      if (!pageUrl) return announcementLinkFor;
+      return createAnnouncementLinkFor(client, pageUrl, (input, code) =>
+        log({
+          school_id: input.schoolId,
+          announcement_id: input.announcementId,
+          code: 'announcement_link_failed',
+          reason: code,
+        }),
+      );
+    },
     ...(onAnnouncementBackground ? { onBackground: onAnnouncementBackground } : {}),
   };
 

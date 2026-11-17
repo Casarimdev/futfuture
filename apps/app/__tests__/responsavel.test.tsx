@@ -1,5 +1,5 @@
 import { GUARDIAN_PAGE_MESSAGES, type GuardianPage } from '@futfuture/shared';
-import { act, fireEvent, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { render } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { GuardianPageView } from '../src/guardianPage/GuardianPageView';
@@ -31,6 +31,39 @@ const PAGE: GuardianPage = {
   // 02:30 UTC do dia 18 ainda é 17/12 em São Paulo.
   expiresAt: '2026-12-18T02:30:00Z',
   invoices: { today: '2026-11-17', open: [], paid: [] },
+  attendance: {
+    month: '2026-11-01',
+    today: '2026-11-17',
+    children: [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        firstName: 'Ana',
+        entries: [
+          { date: '2026-11-16', classGroupName: 'Sub-11', status: 'present' },
+          { date: '2026-11-17', classGroupName: 'Sub-11', status: 'excused' },
+        ],
+      },
+      { id: '22222222-2222-4222-8222-222222222222', firstName: 'Bruno', entries: [] },
+    ],
+  },
+  announcements: {
+    items: [
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        title: 'Treino de sábado',
+        body: 'Primeira linha.\n\nSegunda linha.',
+        sentAt: '2026-11-13T02:00:00Z',
+        classGroupNames: ['Sub-11'],
+      },
+      {
+        id: '44444444-4444-4444-8444-444444444444',
+        title: 'Feriado',
+        body: 'Sem treino na sexta.',
+        sentAt: '2026-11-10T15:00:00Z',
+        classGroupNames: [],
+      },
+    ],
+  },
 };
 
 /** Simula a web: o token vem do `location.hash`. */
@@ -78,7 +111,8 @@ describe('página do responsável: estados', () => {
     expect(
       screen.getByText('Aqui você acompanha Ana e Bruno na Escolinha Bola de Ouro.'),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: 'Alunos' })).toBeOnTheScreen();
+    // Sem o cartão "Alunos" (bloco 3): cada filho tem o cartão de presença.
+    expect(screen.queryByRole('header', { name: 'Alunos' })).toBeNull();
     expect(screen.getByText(/Este link vale até 17\/12/)).toBeOnTheScreen();
   });
 
@@ -112,6 +146,71 @@ describe('página do responsável: estados', () => {
     } else {
       expect(button).toBeNull();
     }
+  });
+});
+
+describe('página do responsável: presença e comunicados', () => {
+  it('a ordem das seções: em aberto, presença, comunicados, pagamentos (sem o cartão Alunos)', async () => {
+    await renderWithTheme(
+      <GuardianPageView state={{ status: 'ready', page: PAGE }} onRetry={() => {}} />,
+    );
+    const headers = screen
+      .getAllByRole('header')
+      .map((node) => String(node.props.children))
+      .filter((text) =>
+        [
+          'Mensalidades em aberto',
+          'Presença em novembro',
+          'Comunicados',
+          'Pagamentos',
+          'Alunos',
+        ].includes(text),
+      );
+    expect(headers).toEqual([
+      'Mensalidades em aberto',
+      'Presença em novembro',
+      'Comunicados',
+      'Pagamentos',
+    ]);
+  });
+
+  it('presença de cada filho: resumo, linhas com selo e o filho sem chamada', async () => {
+    await renderWithTheme(
+      <GuardianPageView state={{ status: 'ready', page: PAGE }} onRetry={() => {}} />,
+    );
+    const ana = screen.getByTestId('attendance-11111111-1111-4111-8111-111111111111');
+    expect(within(ana).getByText('1 presença em 2 treinos, 1 falta justificada')).toBeOnTheScreen();
+    expect(within(ana).getByLabelText('Seg, 16 nov · Sub-11: presente')).toBeOnTheScreen();
+    expect(
+      within(ana).getByTestId('attendance-chip-present', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    expect(
+      within(ana).getByTestId('attendance-chip-excused', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    const bruno = screen.getByTestId('attendance-22222222-2222-4222-8222-222222222222');
+    expect(within(bruno).getByText('Nenhuma chamada em novembro ainda.')).toBeOnTheScreen();
+  });
+
+  it('comunicados: título, para quem e quando, e o texto inteiro', async () => {
+    await renderWithTheme(
+      <GuardianPageView state={{ status: 'ready', page: PAGE }} onRetry={() => {}} />,
+    );
+    const first = screen.getByTestId('announcement-33333333-3333-4333-8333-333333333333');
+    expect(within(first).getByRole('header', { name: 'Treino de sábado' })).toBeOnTheScreen();
+    expect(within(first).getByText('Para a turma Sub-11 · 12 de novembro')).toBeOnTheScreen();
+    expect(within(first).getByText('Primeira linha.\n\nSegunda linha.')).toBeOnTheScreen();
+    const second = screen.getByTestId('announcement-44444444-4444-4444-8444-444444444444');
+    expect(within(second).getByText('Para toda a escola · 10 de novembro')).toBeOnTheScreen();
+  });
+
+  it('sem comunicados: a frase', async () => {
+    await renderWithTheme(
+      <GuardianPageView
+        state={{ status: 'ready', page: { ...PAGE, announcements: { items: [] } } }}
+        onRetry={() => {}}
+      />,
+    );
+    expect(screen.getByText('Nenhum comunicado por aqui ainda.')).toBeOnTheScreen();
   });
 });
 

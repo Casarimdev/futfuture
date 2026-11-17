@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { overdueMessage } from '../src/finance';
 import {
+  guardianAnnouncementMeta,
+  guardianAttendanceLine,
+  guardianAttendanceSummary,
+  guardianAttendanceTitle,
+  guardianAttendanceSchema,
+  guardianNoAttendance,
   guardianDueLabel,
   guardianInvoiceMonth,
   guardianInvoicesSchema,
@@ -58,6 +64,8 @@ describe('resposta da página', () => {
       children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
       expiresAt: '2026-12-17T13:00:00Z',
       invoices: { today: '2026-11-17', open: [], paid: [] },
+      attendance: { month: '2026-11-01', today: '2026-11-17', children: [] },
+      announcements: { items: [] },
     };
     expect(guardianPageSchema.parse(page)).toEqual(page);
     expect(
@@ -168,5 +176,66 @@ describe('cobrança com o link (dono)', () => {
     const link = 'http://localhost:8081/responsavel#abc';
     expect(overdueMessage(input)).not.toContain(link);
     expect(overdueMessage(input, link)).toContain(link);
+  });
+});
+
+describe('presença e comunicados da página', () => {
+  it('título, resumo e linha da presença', () => {
+    expect(guardianAttendanceTitle('2026-11-01')).toBe('Presença em novembro');
+    expect(guardianNoAttendance('2026-11-01')).toBe('Nenhuma chamada em novembro ainda.');
+    const p = { status: 'present' };
+    const a = { status: 'absent' };
+    const e = { status: 'excused' };
+    expect(guardianAttendanceSummary([p])).toBe('1 presença em 1 treino');
+    expect(guardianAttendanceSummary([p, p, a])).toBe('2 presenças em 3 treinos');
+    expect(guardianAttendanceSummary([p, e, a, e])).toBe(
+      '1 presença em 4 treinos, 2 faltas justificadas',
+    );
+    expect(guardianAttendanceSummary([e])).toBe('0 presenças em 1 treino, 1 falta justificada');
+    expect(guardianAttendanceLine({ date: '2026-11-02', classGroupName: 'Sub-11' })).toBe(
+      'Seg, 2 nov · Sub-11',
+    );
+  });
+
+  it('para quem foi o comunicado e quando, no fuso da escola', () => {
+    const tz = 'America/Sao_Paulo';
+    expect(
+      guardianAnnouncementMeta(
+        { classGroupNames: ['Sub-11'], sentAt: '2026-11-13T02:00:00Z' },
+        tz,
+        '2026-11-17',
+      ),
+    ).toBe('Para a turma Sub-11 · 12 de novembro');
+    expect(
+      guardianAnnouncementMeta(
+        { classGroupNames: [], sentAt: '2026-11-12T15:00:00Z' },
+        tz,
+        '2026-11-17',
+      ),
+    ).toBe('Para toda a escola · 12 de novembro');
+    expect(
+      guardianAnnouncementMeta(
+        { classGroupNames: ['Sub-13', 'Sub-11'], sentAt: '2025-12-12T15:00:00Z' },
+        tz,
+        '2026-11-17',
+      ),
+    ).toBe('Para as turmas Sub-11 e Sub-13 · 12 de dezembro de 2025');
+  });
+
+  it('o schema da presença recusa situação desconhecida', () => {
+    const attendance = {
+      month: '2026-11-01',
+      today: '2026-11-17',
+      children: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          firstName: 'Ana',
+          entries: [{ date: '2026-11-03', classGroupName: 'Sub-11', status: 'present' }],
+        },
+      ],
+    };
+    expect(guardianAttendanceSchema.safeParse(attendance).success).toBe(true);
+    attendance.children[0]!.entries[0]!.status = 'late';
+    expect(guardianAttendanceSchema.safeParse(attendance).success).toBe(false);
   });
 });

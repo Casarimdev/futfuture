@@ -39,6 +39,28 @@ const PAGE: GuardianPage = {
     ],
     paid: [],
   },
+  attendance: {
+    month: '2026-11-01',
+    today: '2026-11-17',
+    children: [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        firstName: 'Ana',
+        entries: [{ date: '2026-11-16', classGroupName: 'Sub-11', status: 'present' }],
+      },
+    ],
+  },
+  announcements: {
+    items: [
+      {
+        id: '55555555-5555-4555-8555-555555555555',
+        title: 'Treino de sábado',
+        body: 'Texto.\n\nSegunda linha.',
+        sentAt: '2026-11-12T15:00:00+00:00',
+        classGroupNames: ['Sub-11'],
+      },
+    ],
+  },
 };
 
 /** Só o GOOD vale; EXPIRED e WRONG fazem o que o banco faz: null. */
@@ -332,33 +354,37 @@ describe('leitura da página com a service role', () => {
     } as unknown as SupabaseClient;
     return { client, calls };
   }
-  const { invoices, ...header } = PAGE;
+  const { invoices, attendance, announcements, ...header } = PAGE;
+  const ALL = {
+    guardian_page_access: { data: header, error: null },
+    guardian_page_invoices: { data: invoices, error: null },
+    guardian_page_attendance: { data: attendance, error: null },
+    guardian_page_announcements: { data: announcements, error: null },
+  };
 
-  it('junta o cabeçalho e as cobranças, chamando só as funções que recebem o token', async () => {
-    const { client, calls } = adminWith({
-      guardian_page_access: { data: header, error: null },
-      guardian_page_invoices: { data: invoices, error: null },
-    });
+  it('junta as quatro leituras, chamando só as funções que recebem o token', async () => {
+    const { client, calls } = adminWith(ALL);
     expect(await supabaseGuardianPageStore(client).access(GOOD)).toEqual(PAGE);
     expect(calls.map((c) => c.fn).sort()).toEqual([
       'guardian_page_access',
+      'guardian_page_announcements',
+      'guardian_page_attendance',
       'guardian_page_invoices',
     ]);
     for (const call of calls) expect(call.args).toEqual({ p_token: GOOD });
   });
 
-  it('se uma das duas diz que o link não vale, a página não vale', async () => {
-    const { client } = adminWith({
-      guardian_page_access: { data: header, error: null },
-      guardian_page_invoices: { data: null, error: null },
-    });
-    expect(await supabaseGuardianPageStore(client).access(GOOD)).toBeNull();
+  it('se qualquer uma diz que o link não vale, a página não vale', async () => {
+    for (const fn of Object.keys(ALL) as (keyof typeof ALL)[]) {
+      const { client } = adminWith({ ...ALL, [fn]: { data: null, error: null } });
+      expect(await supabaseGuardianPageStore(client).access(GOOD)).toBeNull();
+    }
   });
 
   it('resposta fora do formato: erro, sem devolver nada', async () => {
     const { client } = adminWith({
-      guardian_page_access: { data: header, error: null },
-      guardian_page_invoices: { data: { today: 'ontem' }, error: null },
+      ...ALL,
+      guardian_page_attendance: { data: { today: 'ontem' }, error: null },
     });
     await expect(supabaseGuardianPageStore(client).access(GOOD)).rejects.toThrow(StoreError);
   });
