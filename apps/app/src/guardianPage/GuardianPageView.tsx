@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Card, EmptyState, Skeleton, Text } from '../components';
 import { SchoolThemeProvider, useTheme } from '../theme';
+import { GuardianInvoicesSection } from './GuardianInvoices';
 import type { GuardianPageState } from './useGuardianPage';
 
 interface GuardianPageViewProps {
@@ -19,8 +20,8 @@ interface GuardianPageViewProps {
 }
 
 /**
- * Página do responsável (tarefa 17, bloco 1): o cabeçalho na cor da escola, a saudação e os
- * filhos. Cobranças, presença e comunicados entram nos próximos blocos. Link que não vale,
+ * Página do responsável (tarefa 17): o cabeçalho na cor da escola, a saudação, as cobranças com
+ * o Pix (bloco 2) e os filhos. Presença e comunicados entram no bloco 3. Link que não vale,
  * muitas tentativas e sem conexão: uma frase do que fazer, sem nada da escola (não revela se o
  * link existiu).
  */
@@ -28,7 +29,7 @@ export function GuardianPageView({ state, onRetry }: GuardianPageViewProps) {
   if (state.status === 'ready') {
     return (
       <SchoolThemeProvider schoolColor={state.page.school.brandColor}>
-        <ReadyPage page={state.page} />
+        <ReadyPage page={state.page} onRefresh={onRetry} refreshing={state.refreshing ?? false} />
       </SchoolThemeProvider>
     );
   }
@@ -110,7 +111,15 @@ function SchoolBadge({ name }: { name: string }) {
   );
 }
 
-function ReadyPage({ page }: { page: GuardianPage }) {
+function ReadyPage({
+  page,
+  onRefresh,
+  refreshing,
+}: {
+  page: GuardianPage;
+  onRefresh: () => void;
+  refreshing: boolean;
+}) {
   const theme = useTheme();
   const { school, guardian, children } = page;
   const names = children.map((child) => child.firstName);
@@ -129,6 +138,12 @@ function ReadyPage({ page }: { page: GuardianPage }) {
             : `Nenhum aluno ativo neste cadastro da ${school.name} no momento. Qualquer dúvida, fale com a escola.`}
         </Text>
       </View>
+      <GuardianInvoicesSection
+        invoices={page.invoices}
+        timeZone={school.timezone}
+        onRefresh={onRefresh}
+        refreshing={refreshing}
+      />
       {children.length > 0 ? (
         <Card hoverable={false} style={{ gap: theme.space[3] }}>
           <Text variant="heading" accessibilityRole="header">

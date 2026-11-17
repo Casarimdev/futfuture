@@ -3,7 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import type { FetchGuardianPage, GuardianPageLoad } from './api';
 
-export type GuardianPageState = { status: 'loading' } | GuardianPageLoad;
+/** `refreshing`: a página já aberta continua na tela enquanto busca de novo ("Atualizar"). */
+export type GuardianPageState =
+  | { status: 'loading' }
+  | Exclude<GuardianPageLoad, { status: 'ready' }>
+  | (Extract<GuardianPageLoad, { status: 'ready' }> & { refreshing?: boolean });
 
 /** O token do endereço (`#<token>`). Só existe na web; no app instalado não há fragmento. */
 export function readHashToken(): string | null {
@@ -47,6 +51,13 @@ export function useGuardianPage(fetchPage: FetchGuardianPage): {
 
   // Sem token no formato certo: a mesma tela do link que não vale, sem chamar a API.
   if (!token) return { state: { status: 'invalid' }, retry };
-  if (result?.key !== key) return { state: { status: 'loading' }, retry };
+  if (result?.key !== key) {
+    // Atualizando a mesma página: a que já está aberta fica na tela.
+    const sameToken = result?.key.startsWith(`${token}:`) ?? false;
+    if (sameToken && result?.load.status === 'ready') {
+      return { state: { ...result.load, refreshing: true }, retry };
+    }
+    return { state: { status: 'loading' }, retry };
+  }
   return { state: result.load, retry };
 }
