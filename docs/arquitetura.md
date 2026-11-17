@@ -36,7 +36,7 @@ A versão web do app do dono e do treinador continua sendo o mesmo app Expo (Exp
 - **Leituras e escritas simples do app** (listar turmas, cadastrar aluno) podem ir direto ao Supabase com o token do usuário. O RLS garante o isolamento.
 - **Tudo que envolve dinheiro, terceiros ou regra complexa** passa pela API: criar cobrança, autorizar Pix Automático, importar planilha, enviar notificação, receber webhook.
 - A API recebe o token do usuário e cria o cliente Supabase **com esse token**, para o RLS valer também nela.
-- A **service role** só existe em `apps/api/src/system/` (webhooks e jobs). Todo uso dela filtra `school_id` explicitamente e tem teste.
+- A **service role** só existe em `apps/api/src/system/` (webhooks, jobs e a rota da página do responsável). Todo uso dela filtra `school_id` explicitamente e tem teste; na página do responsável, ela só chama funções que recebem o token do link (ver "Página do responsável").
 
 ### Login e sessão
 
@@ -129,6 +129,21 @@ pending ──(pagamento confirmado)──▶ paid
 
 **Sequência de presença e sumidos (tarefa 23):** as regras são puras, em `packages/shared/src/attendanceStreak.ts` (`attendanceStreak`, `missingStudents`, `missingMessage`, `whatsAppLink`). A sequência é da criança e atravessa as turmas (ordem: dia, horário de início da turma, id da turma); presença soma, falta comum zera, justificada não soma nem quebra; treino sem chamada ou cancelado não tem registro. Sumido: aluno ativo que faltou (falta comum) às 2 últimas chamadas feitas de pelo menos uma turma aberta e não veio nem justificou nas das outras. Leitura por duas funções `security invoker` que devolvem um jsonb só (uma leitura direta seria cortada em `max_rows` = 1000) e só ids, datas, horário e status, então o coach também lê: `attendance_history(escola, ids?, before?)` (chamada e início; por aluno, as presenças desde o mais antigo entre a última falta comum e o último registro que não é falta, e as 2 últimas chamadas de cada turma aberta com o status dele) e `student_attendance_history(aluno)` (histórico inteiro, para a maior sequência). "Mandar mensagem" abre o WhatsApp do próprio dono pelo link `wa.me` (sem provedor); só owner e admin veem o botão e leem o telefone do responsável.
 
+### Página do responsável (tarefa 17)
+
+| Tabela | Colunas principais | Observações |
+| --- | --- | --- |
+| `guardian_links` | `school_id`, `guardian_id` (FK composta com a escola, `on delete cascade`), `token_hash` (sha256, único), `expires_at` | O link pessoal do responsável. **Um token por mensagem**, 32 bytes aleatórios em base64url (43 caracteres), que só existe no link; o banco guarda o sha256. Vale 30 dias. Ninguém do app lê a tabela (RLS sem política, sem grant para `authenticated`). No máximo 50 valendo por responsável (o mais antigo sai) e os vencidos dele são apagados a cada emissão |
+
+- **Emitir:** `issue_guardian_link(responsável)` (security definer) devolve o token uma vez. Quem chama: a service role (jobs e webhook) ou o dono/admin da escola (rota `POST /guardians/:id/page-link`, com o token do usuário); o treinador recebe 42501; responsável de outra escola ou inexistente, o mesmo "não encontrado" (`guardian_not_found`).
+- **Desativar:** `revoke_guardian_links(responsável)` (dono e admin, `POST /guardians/:id/page-link/revoke`) apaga todos os links do responsável. Trocar o telefone do responsável apaga os links também (gatilho `guardians_revoke_links_on_phone_change`): eles foram para o número antigo.
+- **Ler:** `guardian_page_access(token)` (security invoker, **só a service role executa**) devolve a escola (nome, cor, fuso), o primeiro nome do responsável e o primeiro nome de cada filho ativo (o nome completo não sai do banco; nada de CPF, nascimento, observações, telefone ou e-mail), ou `null` quando o link não vale (errado, vencido, desativado, fora do formato: os casos não se distinguem). Quem chama é a rota `POST /guardian-page` da API (`apps/api/src/system/guardianPage/`), sem login. Não se dá `execute` ao `anon`: a chave publishable é pública, e a função ficaria fora do limite de tentativas da API.
+- **O token nunca vai para log, erro ou outro site:** o link é `{GUARDIAN_PAGE_URL}#<token>`; o fragmento não vai ao servidor do site, ao `Referer` nem à prévia do WhatsApp. A página manda o token no corpo do POST (o log de requisições do Fastify registra a URL); a resposta leva `Cache-Control: no-store` e `Referrer-Policy: no-referrer`; o site tem `<meta name="referrer" content="no-referrer">`; a página não carrega imagem nem script de outro site. O log da API leva só o resultado (`ok`, `invalid`, `limited`, `error`), e o log de requisições da API inteira só método e caminho (sem IP).
+- **Respostas:** 200 com os dados; 404 `{ error: 'link_invalid' }` para todo link que não vale, com o mesmo corpo; 429 `{ error: 'too_many_attempts' }`.
+- **Limite de tentativas** (em memória na API, por IP, janela de 15 minutos; decisão do Lucas): depois de 30 tokens inválidos, os inválidos seguintes recebem 429 até a janela acabar, mas **token válido nunca é barrado por essa conta** (muitos pais saem pela mesma operadora, e quem tem o link certo já tem acesso). O limite geral, de 600 pedidos por IP, conta todos e protege o banco. O IP não vai para o log.
+- **Página:** `/responsavel` no app web (Expo), fora dos guardas, sem login, sem a abertura do FUTFuture e sem o cliente do Supabase; cabeçalho na cor da escola (`SchoolThemeProvider`). Link que não vale: "Este link não está mais valendo. Abra a mensagem mais recente da escola ou peça um link novo para ela.", sem nada da escola. Código em `apps/app/src/guardianPage/`.
+- **Dono:** cartão "Página do responsável" na ficha do aluno (dono e admin): "Enviar link da página" cria um link e abre o `wa.me` do dono para o responsável com o texto aprovado (`guardianLinkMessage`, em `shared`); "Desativar links da página", com confirmação.
+
 ### LGPD e importação
 
 | Tabela | Colunas principais | Observações |
@@ -161,7 +176,7 @@ create policy students_write  on students for all
 **Configuração do projeto Supabase:** "Automatically expose new tables" está **desligado** e "Enable automatic RLS" está **ligado**. Por isso:
 
 - Toda tabela nasce com RLS ligado e sem acesso nenhum. Mesmo assim, a migração escreve `enable row level security` explicitamente (fica documentado e vale em qualquer ambiente).
-- Toda migração que cria tabela faz os `grant` necessários de forma explícita, só para os papéis que precisam: em geral `grant select, insert, update, delete on <tabela> to authenticated;`. Nunca `grant` para `anon`, salvo decisão registrada aqui (a página do responsável passa pela API, não pelo `anon`).
+- Toda migração que cria tabela faz os `grant` necessários de forma explícita, só para os papéis que precisam: em geral `grant select, insert, update, delete on <tabela> to authenticated;`. Nunca `grant` para `anon`, salvo decisão registrada aqui (a página do responsável passa pela API, que chama `guardian_page_access` com a service role; o `anon` não tem nada).
 - Funções chamadas pelo app (ex.: `create_school`) recebem `grant execute ... to authenticated` e `revoke execute ... from public, anon`.
 
 Regras de papel na Fase 1:

@@ -35,6 +35,7 @@ import AttendanceScreen from '../src/app/(app)/chamada/[classGroupId]/[date]';
 import EntryRoute from '../src/app/index';
 import NotFoundRoute from '../src/app/+not-found';
 import InviteRoute from '../src/app/convite/[token]';
+import GuardianPageRoute from '../src/app/responsavel';
 import ComponentCatalogRoute from '../src/app/dev/componentes';
 import DevScreensRoute from '../src/app/dev/telas';
 import { ThemeProvider } from '../src/theme';
@@ -64,6 +65,7 @@ export function renderApp(initialUrl = '/') {
       '(auth)/esqueci-a-senha': ForgotPasswordScreen,
       onboarding: OnboardingScreen,
       'convite/[token]': InviteRoute,
+      responsavel: GuardianPageRoute,
       '(app)/_layout': SignedInLayout,
       '(app)/inicio': HomeScreen,
       '(app)/busca': SearchScreen,

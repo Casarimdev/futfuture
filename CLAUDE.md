@@ -26,7 +26,7 @@ Este sistema lida com **dinheiro de terceiros** e **dados de crianças**.
 - **Segredos nunca no código nem no Git.** Chaves de API, senhas e tokens só em `.env` (que está no `.gitignore`). Sempre atualize o `.env.example` com o nome da variável, nunca com o valor.
 - **Isolamento por escola é regra do banco**, via Row Level Security (RLS) do Postgres. Toda tabela com dados de escola tem `school_id` e política RLS. Toda tabela nova vem com teste que tenta ler e escrever dados de outra escola e **precisa falhar**.
 - **Requisições de usuário usam o token do usuário**, nunca a service role. A service role (`SUPABASE_SECRET_KEY`, `createAdminClient`, o cliente `admin`) só é permitida em dois lugares:
-  - `apps/api/src/system/`, para webhooks de pagamento e jobs agendados;
+  - `apps/api/src/system/`, para webhooks de pagamento, jobs agendados e a rota da página do responsável (`system/guardianPage/`, sem login: só chama funções que recebem o token do link, como a `guardian_page_access`);
   - `supabase/tests/`, só para os testes de RLS (`pnpm db:test`, fora do CI).
 
   O `pnpm lint` falha se ela aparecer em qualquer outro lugar (`scripts/check-service-role.mjs`; as exceções, testes que provam que a chave não vaza, ficam listadas no script com o motivo).

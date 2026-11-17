@@ -21,6 +21,7 @@ import {
   type OpenInvoice,
   type StudentDetail,
 } from '../../../../students/api';
+import { GuardianPageCard } from '../../../../students/GuardianPageCard';
 import { OpenInvoiceList, openInvoicesMessage } from '../../../../students/OpenInvoiceList';
 import { StudentForm } from '../../../../students/StudentForm';
 import { useTheme } from '../../../../theme';
@@ -35,6 +36,18 @@ type Confirm =
   | null
   | { kind: 'inactivate'; invoices: OpenInvoice[] }
   | { kind: 'lastClassGroup'; classGroupId: string };
+
+/**
+ * Os nomes do texto do link: os mesmos alunos que a página mostra (só os ativos). Aluno inativo
+ * sem irmão ativo: o nome dele, para o texto não ficar sem ninguém.
+ */
+function guardianChildrenNames(
+  student: { name: string; active: boolean },
+  siblings: readonly { name: string; active: boolean }[],
+): string[] {
+  const active = [student, ...siblings].filter((child) => child.active).map((child) => child.name);
+  return active.length > 0 ? active : [student.name];
+}
 
 /** "1 cobrança cancelada", "2 cobranças canceladas". */
 function cancelledText(count: number): string {
@@ -309,6 +322,14 @@ export default function StudentScreen() {
         <StudentStreakCard studentId={student.id} />
         {/* O treinador não lê mensalidades: o cartão nem monta (não consulta o banco). */}
         {viewFinance ? <TuitionCard studentId={student.id} studentActive={student.active} /> : null}
+        {/* Dono e admin: o link da página do responsável (o treinador nem lê o responsável). */}
+        {manageStudents && guardian && school ? (
+          <GuardianPageCard
+            guardian={guardian}
+            childrenNames={guardianChildrenNames(student, guardian.siblings)}
+            school={{ name: school.name, timezone: school.timezone }}
+          />
+        ) : null}
         {manageStudents && guardian ? (
           <StudentForm
             key={student.id}

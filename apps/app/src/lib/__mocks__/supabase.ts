@@ -513,7 +513,7 @@ function studentWithEmbeds(student: StudentRow) {
             ...guardian,
             students: students
               .filter((row) => row.guardian_id === guardian.id)
-              .map(({ id, name }) => ({ id, name })),
+              .map(({ id, name, active }) => ({ id, name, active })),
           },
     // Embed das mensalidades (importação dos valores): vazio para quem não vê o financeiro.
     plans: seesFinance()

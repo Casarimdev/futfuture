@@ -38,6 +38,7 @@ import {
   type NotificationFailuresApi,
 } from '../../finance/NotificationFailures';
 import { AppFrame } from '../../frame/AppFrame';
+import { GuardianPageView } from '../../guardianPage/GuardianPageView';
 import { LayoutModeOverride } from '../../frame/useLayoutMode';
 import { HomeView } from '../../home/HomeView';
 import { WeekScheduleCard } from '../../home/WeekScheduleCard';
@@ -49,6 +50,8 @@ import type {
   StudentContact,
   StudentListItem,
 } from '../../students/api';
+import { GuardianPageCard } from '../../students/GuardianPageCard';
+import type { GuardianLinkApi } from '../../students/guardianLinkApi';
 import { OpenInvoiceList, openInvoicesMessage } from '../../students/OpenInvoiceList';
 import { StudentsList } from '../../students/StudentsList';
 import type { PendingInvite, SelfMember } from '../../team/api';
@@ -246,7 +249,63 @@ const SCREENS = {
   comunicadoAgendado: 'Comunicado agendado para as 08:00 (cancelar envio)',
   comunicadoTreinador: 'Comunicado visto pelo treinador (sem envios)',
   comunicadoEnviando: 'Comunicado logo depois de enviar (o envio continua em segundo plano)',
+  responsavel: 'Página do responsável (link válido, dois filhos, cor padrão)',
+  responsavelLinkInvalido:
+    'Página do responsável: link que não vale (errado, vencido ou desativado)',
+  responsavelTentativas: 'Página do responsável: muitas tentativas',
+  responsavelSemConexao: 'Página do responsável: sem conexão',
+  linkResponsavel: 'Ficha do aluno: cartão "Página do responsável" (enviar e desativar o link)',
 } as const;
+type GuardianPageScreen =
+  'responsavel' | 'responsavelLinkInvalido' | 'responsavelTentativas' | 'responsavelSemConexao';
+const GUARDIAN_PAGE_STATUS = {
+  responsavel: 'ready',
+  responsavelLinkInvalido: 'invalid',
+  responsavelTentativas: 'limited',
+  responsavelSemConexao: 'network',
+} as const satisfies Record<GuardianPageScreen, string>;
+
+function isGuardianPageScreen(screen: string): screen is GuardianPageScreen {
+  return screen in GUARDIAN_PAGE_STATUS;
+}
+
+/** A página do responsável com dados fictícios (sem a moldura do app do dono). */
+function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date }) {
+  const status = GUARDIAN_PAGE_STATUS[screen];
+  if (status !== 'ready') {
+    return <GuardianPageView state={{ status }} onRetry={() => undefined} />;
+  }
+  return (
+    <GuardianPageView
+      state={{
+        status: 'ready',
+        page: {
+          school: { name: 'Escolinha Bola de Ouro', brandColor: null, timezone: SCHOOL.timezone },
+          guardian: { firstName: 'Mariana' },
+          children: [
+            { id: '00000000-0000-4000-8000-000000000001', firstName: 'Ana' },
+            { id: '00000000-0000-4000-8000-000000000002', firstName: 'Bernardo' },
+          ],
+          expiresAt: new Date(at.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+      }}
+      onRetry={() => undefined}
+    />
+  );
+}
+
+/** O link do responsável na ficha: nada vai ao banco nem abre o WhatsApp. */
+const DEV_GUARDIAN_LINK_API: GuardianLinkApi = {
+  issueGuardianLink: async () => ({
+    data: {
+      url: 'http://localhost:8081/responsavel#LinkFicticioSoParaAsTelasDeDesenvolvimento',
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    error: null,
+  }),
+  revokeGuardianLinks: async () => ({ data: { revoked: 3 }, error: null }),
+  openUrl: async () => undefined,
+};
 type ScreenKey = keyof typeof SCREENS;
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -794,6 +853,19 @@ function DevScreens() {
         api={coachAnnouncementsApi.detail}
       />
     );
+  } else if (isGuardianPageScreen(screen)) {
+    content = <DevGuardianPage screen={screen} at={at} />;
+  } else if (screen === 'linkResponsavel') {
+    content = (
+      <Screen top={<FrameHeader eyebrow="Alunos" title="Aluno" fallbackHref="/alunos" />}>
+        <GuardianPageCard
+          guardian={{ id: 'dev', name: 'Mariana Fictícia Albuquerque', phone: '+5512999990000' }}
+          childrenNames={['Ana Clara Albuquerque', 'Bernardo Albuquerque']}
+          school={{ name: SCHOOL.name, timezone: SCHOOL.timezone }}
+          api={DEV_GUARDIAN_LINK_API}
+        />
+      </Screen>
+    );
   } else if (screen === 'naoReceberamVazio') {
     content = <NotificationFailuresView school={SCHOOL} api={emptyFailuresApi} />;
   } else if (screen === 'cobranca') {
@@ -1051,16 +1123,21 @@ function DevScreens() {
         <AuthContext.Provider value={auth}>
           <SearchContext.Provider value={search}>
             <LayoutModeOverride.Provider value={size.mode}>
-              <AppFrame
-                bottomNav={
-                  screen === 'inicio' ||
-                  screen === 'alunos' ||
-                  screen === 'financeiro' ||
-                  screen === 'financeiroVazio'
-                }
-              >
-                {content}
-              </AppFrame>
+              {/* A página do responsável não tem a moldura do app do dono. */}
+              {isGuardianPageScreen(screen) ? (
+                content
+              ) : (
+                <AppFrame
+                  bottomNav={
+                    screen === 'inicio' ||
+                    screen === 'alunos' ||
+                    screen === 'financeiro' ||
+                    screen === 'financeiroVazio'
+                  }
+                >
+                  {content}
+                </AppFrame>
+              )}
             </LayoutModeOverride.Provider>
           </SearchContext.Provider>
         </AuthContext.Provider>
