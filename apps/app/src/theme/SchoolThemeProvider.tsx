@@ -1,4 +1,4 @@
-import { pickOnColor } from '@futfuture/shared';
+import { needsSchoolOutline, pickOnColor } from '@futfuture/shared';
 import { useMemo, type ReactNode } from 'react';
 import type { Theme } from './theme';
 import { ThemeContext, useTheme } from './ThemeProvider';
@@ -23,6 +23,9 @@ export function createSchoolTheme(base: Theme, schoolColor: string | null | unde
       onBrand: onSchool,
     },
     pressedOpacity: SCHOOL_PRESSED_OPACITY,
+    // Cor clara (ex.: amarelo): o texto já fica legível (pickOnColor), mas o botão some sobre o
+    // fundo branco; abaixo de 3:1 com surface-raised, ganha borda.
+    schoolOutline: needsSchoolOutline(school, base.colors.surfaceRaised),
   };
 }
 

@@ -9,11 +9,12 @@ import { Hourglass, Link2Off, WifiOff, type LucideIcon } from 'lucide-react-nati
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar, Button, Card, EmptyState, Skeleton, Text } from '../components';
+import { Button, Card, EmptyState, Skeleton, Text } from '../components';
 import { SchoolThemeProvider, useTheme } from '../theme';
 import { GuardianAnnouncementsSection } from './GuardianAnnouncements';
 import { GuardianAttendanceSection } from './GuardianAttendance';
 import { OpenInvoicesSection, PaymentsSection } from './GuardianInvoices';
+import { SchoolHeader } from './SchoolHeader';
 import type { GuardianPageState } from './useGuardianPage';
 
 interface GuardianPageViewProps {
@@ -23,9 +24,9 @@ interface GuardianPageViewProps {
 
 /**
  * Página do responsável (tarefa 17): o cabeçalho na cor da escola, a saudação, as mensalidades
- * em aberto com o Pix, a presença do mês de cada filho, os comunicados e os pagamentos. Link que não vale,
- * muitas tentativas e sem conexão: uma frase do que fazer, sem nada da escola (não revela se o
- * link existiu).
+ * em aberto com o Pix, a presença do mês de cada filho, os comunicados, os pagamentos e o rodapé
+ * "feito com FUTFuture". Link que não vale, muitas tentativas e sem conexão: uma frase do que
+ * fazer, sem nada da escola (não revela se o link existiu).
  */
 export function GuardianPageView({ state, onRetry }: GuardianPageViewProps) {
   if (state.status === 'ready') {
@@ -68,51 +69,6 @@ function PageFrame({ top, children }: { top?: ReactNode; children: ReactNode }) 
   );
 }
 
-function SchoolHeader({ name }: { name: string }) {
-  const theme = useTheme();
-  return (
-    <View style={{ backgroundColor: theme.colors.school }}>
-      <SafeAreaView edges={['top']}>
-        <View
-          style={[
-            styles.row,
-            {
-              width: '100%',
-              maxWidth: theme.size.contentMax,
-              alignSelf: 'center',
-              paddingHorizontal: theme.space[4],
-              paddingVertical: theme.space[6],
-              gap: theme.space[3],
-            },
-          ]}
-        >
-          {/* O escudo da escola entra no bloco 4; até lá, as iniciais. */}
-          <SchoolBadge name={name} />
-          <Text variant="title" color="onSchool" accessibilityRole="header" style={styles.shrink}>
-            {name}
-          </Text>
-        </View>
-      </SafeAreaView>
-    </View>
-  );
-}
-
-/** Iniciais da escola sobre o cabeçalho: o contrário do cabeçalho (fundo `onSchool`). */
-function SchoolBadge({ name }: { name: string }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        borderRadius: theme.radius.pill,
-        borderWidth: theme.line.focus,
-        borderColor: theme.colors.onSchool,
-      }}
-    >
-      <Avatar name={name} tone="solid" />
-    </View>
-  );
-}
-
 function ReadyPage({
   page,
   onRefresh,
@@ -126,7 +82,7 @@ function ReadyPage({
   const { school, guardian, children } = page;
   const names = children.map((child) => child.firstName);
   return (
-    <PageFrame top={<SchoolHeader name={school.name} />}>
+    <PageFrame top={<SchoolHeader name={school.name} logoUrl={school.logoUrl} />}>
       <Head>
         <title>{school.name}</title>
       </Head>
@@ -156,6 +112,10 @@ function ReadyPage({
       <Text variant="caption" color="inkMuted">
         Este link vale até {guardianLinkExpiryLabel(page.expiresAt, school.timezone)}. Depois disso,
         use o link da mensagem mais recente da escola.
+      </Text>
+      {/* A escola em primeiro plano: o FUTFuture só no rodapé, discreto. */}
+      <Text variant="caption" color="inkMuted" style={styles.center}>
+        feito com FUTFuture
       </Text>
     </PageFrame>
   );
@@ -206,4 +166,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
   shrink: { flexShrink: 1 },
+  center: { textAlign: 'center' },
 });

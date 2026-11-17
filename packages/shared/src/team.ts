@@ -42,6 +42,8 @@ export interface RolePermissions {
   manageTeam: boolean;
   /** Escrever e cancelar comunicados e ver os envios (o treinador só lê os enviados). */
   writeAnnouncements: boolean;
+  /** Configurações da escola: cor e escudo da página dos pais (na Fase 1, só o owner edita). */
+  editSchool: boolean;
 }
 
 export function rolePermissions(role: SchoolRole): RolePermissions {
@@ -53,6 +55,7 @@ export function rolePermissions(role: SchoolRole): RolePermissions {
     viewGuardians: staff,
     manageTeam: role === 'owner',
     writeAnnouncements: staff,
+    editSchool: role === 'owner',
   };
 }
 

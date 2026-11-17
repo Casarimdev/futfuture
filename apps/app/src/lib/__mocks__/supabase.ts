@@ -209,6 +209,11 @@ function seesFinance(): boolean {
   return role === 'owner' || role === 'admin';
 }
 
+/** Cor e escudo da escola do usuário (tabela schools). */
+let schoolBrand: { brand_color: string | null; logo_path: string | null } = {
+  brand_color: null,
+  logo_path: null,
+};
 let guardians: GuardianRow[] = [];
 let students: StudentRow[] = [];
 let enrollments: EnrollmentRow[] = [];
@@ -465,6 +470,7 @@ export function mockReset() {
   listeners = [];
   currentSession = null;
   memberRows = [];
+  schoolBrand = { brand_color: null, logo_path: null };
   schoolCheckFails = false;
   classGroups = [];
   classGroupsFail = false;
@@ -646,6 +652,21 @@ function query(table: string) {
     }
     if (table === 'school_invites') {
       return Promise.resolve(teamMock.selectInvites(filters, ranges) as QueryResult);
+    }
+    if (table === 'schools') {
+      // Cor e escudo da escola (Configurações, tarefa 17): só o owner atualiza (RLS).
+      if (op === 'update') {
+        if (memberRows[0]?.role !== 'owner') {
+          return Promise.resolve({
+            data: null,
+            error: { ...networkError, code: '42501', message: 'permission denied' },
+            status: 403,
+          });
+        }
+        schoolBrand = { ...schoolBrand, ...(payload as Partial<typeof schoolBrand>) };
+      }
+      const row = { id: memberRows[0]?.school_id ?? 'escola', ...schoolBrand };
+      return Promise.resolve({ data: mode === 'many' ? [row] : row, error: null, status: 200 });
     }
     if (table === 'school_members' && (op === 'update' || op === 'delete')) {
       return Promise.resolve(teamMock.writeMember(op, payload, filters) as QueryResult);
@@ -1226,6 +1247,17 @@ export const supabase = {
     stopAutoRefresh: jest.fn(),
   },
   from: jest.fn((table: string) => query(table)),
+  // Storage (escudo da escola, tarefa 17): endereço assinado fictício; gravar e apagar dão certo.
+  storage: {
+    from: jest.fn((bucket: string) => ({
+      createSignedUrl: jest.fn(async (path: string) => ({
+        data: { signedUrl: `https://storage.test/${bucket}/${path}?token=fake` },
+        error: null,
+      })),
+      upload: jest.fn(async (path: string) => ({ data: { path }, error: null })),
+      remove: jest.fn(async (paths: string[]) => ({ data: paths, error: null })),
+    })),
+  },
   // Cada teste define a resposta (ex.: mockResolvedValueOnce).
   rpc: jest.fn<Promise<RpcResult>, [string, Record<string, unknown>]>(rpcImplementation),
 };

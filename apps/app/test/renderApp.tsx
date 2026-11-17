@@ -23,6 +23,7 @@ import StudentTuitionScreen from '../src/app/(app)/alunos/[id]/mensalidade';
 import ImportTuitionScreen from '../src/app/(app)/alunos/importar-mensalidades';
 import ClassGroupTuitionScreen from '../src/app/(app)/turmas/[id]/mensalidade';
 import TeamScreen from '../src/app/(app)/equipe';
+import SettingsScreen from '../src/app/(app)/configuracoes';
 import FinanceScreen from '../src/app/(app)/financeiro/index';
 import InvoiceScreen from '../src/app/(app)/financeiro/[id]';
 import NotificationFailuresScreen from '../src/app/(app)/financeiro/nao-receberam';
@@ -82,6 +83,7 @@ export function renderApp(initialUrl = '/') {
       '(app)/alunos/importar-mensalidades': ImportTuitionScreen,
       '(app)/turmas/[id]/mensalidade': ClassGroupTuitionScreen,
       '(app)/equipe': TeamScreen,
+      '(app)/configuracoes': SettingsScreen,
       '(app)/financeiro/index': FinanceScreen,
       '(app)/financeiro/[id]': InvoiceScreen,
       '(app)/financeiro/nao-receberam': NotificationFailuresScreen,

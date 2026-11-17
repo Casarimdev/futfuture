@@ -347,6 +347,13 @@ export function HomeView({
       {wide || !permissions.manageTeam ? null : (
         <Button label="Equipe" variant="secondary" onPress={() => router.push('/equipe')} />
       )}
+      {wide || !permissions.editSchool ? null : (
+        <Button
+          label="Configurações"
+          variant="secondary"
+          onPress={() => router.push('/configuracoes')}
+        />
+      )}
       {wide ? null : (
         <Button label="Meus dados" variant="secondary" onPress={() => router.push('/meus-dados')} />
       )}

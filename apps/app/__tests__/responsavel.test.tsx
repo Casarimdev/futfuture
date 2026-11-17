@@ -1,4 +1,4 @@
-import { GUARDIAN_PAGE_MESSAGES, type GuardianPage } from '@futfuture/shared';
+import { GUARDIAN_PAGE_MESSAGES, SCHOOL_COLOR_PRESETS, type GuardianPage } from '@futfuture/shared';
 import { act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { render } from '@testing-library/react-native';
 import { Platform } from 'react-native';
@@ -21,8 +21,13 @@ jest.mock('../src/lib/env', () => ({
 const TOKEN = 'LinkDoResponsavelSoParaOsTestes_0123456789a';
 
 const PAGE: GuardianPage = {
-  // eslint-disable-next-line no-restricted-syntax -- dado fictício: a cor que a escola grava no banco
-  school: { name: 'Escolinha Bola de Ouro', brandColor: '#FACC15', timezone: 'America/Sao_Paulo' },
+  school: {
+    name: 'Escolinha Bola de Ouro',
+    // Dado fictício: a cor que a escola grava no banco (o amarelo das cores prontas).
+    brandColor: SCHOOL_COLOR_PRESETS.find((preset) => preset.name === 'Amarelo')!.value,
+    timezone: 'America/Sao_Paulo',
+    logoUrl: null,
+  },
   guardian: { firstName: 'Marta' },
   children: [
     { id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' },

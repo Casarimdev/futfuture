@@ -13,6 +13,7 @@ import {
   type FinanceInvoice,
   type SchoolExportData,
   type TeamMember,
+  SCHOOL_COLOR_PRESETS,
   type GuardianInvoices,
   type GuardianPage,
 } from '@futfuture/shared';
@@ -41,6 +42,8 @@ import {
 } from '../../finance/NotificationFailures';
 import { AppFrame } from '../../frame/AppFrame';
 import { GuardianPageView } from '../../guardianPage/GuardianPageView';
+import type { SchoolBrand, SchoolSettingsApi } from '../../settings/api';
+import { SchoolSettingsView } from '../../settings/SchoolSettingsView';
 import { LayoutModeOverride } from '../../frame/useLayoutMode';
 import { HomeView } from '../../home/HomeView';
 import { WeekScheduleCard } from '../../home/WeekScheduleCard';
@@ -257,6 +260,8 @@ const SCREENS = {
   comunicadoEnviando: 'Comunicado logo depois de enviar (o envio continua em segundo plano)',
   responsavel: 'Página do responsável (cobranças com Pix, uma atrasada sem Pix, pagamentos)',
   responsavelEmDia: 'Página do responsável sem mensalidade em aberto',
+  responsavelCorClara: 'Página do responsável com cor clara (amarelo: borda no topo e no botão)',
+  configuracoes: 'Configurações: cor e escudo da página dos pais (escolha Amarelo para a borda)',
   responsavelLinkInvalido:
     'Página do responsável: link que não vale (errado, vencido ou desativado)',
   responsavelTentativas: 'Página do responsável: muitas tentativas',
@@ -266,12 +271,14 @@ const SCREENS = {
 type GuardianPageScreen =
   | 'responsavel'
   | 'responsavelEmDia'
+  | 'responsavelCorClara'
   | 'responsavelLinkInvalido'
   | 'responsavelTentativas'
   | 'responsavelSemConexao';
 const GUARDIAN_PAGE_STATUS = {
   responsavel: 'ready',
   responsavelEmDia: 'ready',
+  responsavelCorClara: 'ready',
   responsavelLinkInvalido: 'invalid',
   responsavelTentativas: 'limited',
   responsavelSemConexao: 'network',
@@ -399,7 +406,16 @@ function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date 
       state={{
         status: 'ready',
         page: {
-          school: { name: 'Escolinha Bola de Ouro', brandColor: null, timezone: SCHOOL.timezone },
+          school: {
+            name: 'Escolinha Bola de Ouro',
+            // Amarelo: a cor clara, com a borda no topo e no botão.
+            brandColor:
+              screen === 'responsavelCorClara'
+                ? SCHOOL_COLOR_PRESETS.find((preset) => preset.name === 'Amarelo')!.value
+                : null,
+            timezone: SCHOOL.timezone,
+            logoUrl: null,
+          },
           guardian: { firstName: 'Mariana' },
           children: [
             { id: '00000000-0000-4000-8000-000000000001', firstName: 'Ana' },
@@ -414,6 +430,26 @@ function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date 
     />
   );
 }
+
+/** Configurações em memória: a cor salva só nesta tela; o escudo não sobe para lugar nenhum. */
+const DEV_SETTINGS_API: SchoolSettingsApi = (() => {
+  let brand: SchoolBrand = { brandColor: null, logoPath: null, logoUrl: null };
+  return {
+    getSchoolBrand: async () => ({ data: brand, error: null }),
+    saveSchoolColor: async (_schoolId, color) => {
+      brand = { ...brand, brandColor: color };
+      return { data: null, error: null };
+    },
+    uploadSchoolLogo: async () => ({
+      data: null,
+      error: 'Na tela de desenvolvimento o escudo não sobe. Use a tela de verdade.',
+    }),
+    removeSchoolLogo: async () => {
+      brand = { ...brand, logoPath: null, logoUrl: null };
+      return { data: null, error: null };
+    },
+  };
+})();
 
 /** O link do responsável na ficha: nada vai ao banco nem abre o WhatsApp. */
 const DEV_GUARDIAN_LINK_API: GuardianLinkApi = {
@@ -978,6 +1014,8 @@ function DevScreens() {
     );
   } else if (isGuardianPageScreen(screen)) {
     content = <DevGuardianPage screen={screen} at={at} />;
+  } else if (screen === 'configuracoes') {
+    content = <SchoolSettingsView school={SCHOOL} api={DEV_SETTINGS_API} />;
   } else if (screen === 'linkResponsavel') {
     content = (
       <Screen top={<FrameHeader eyebrow="Alunos" title="Aluno" fallbackHref="/alunos" />}>
