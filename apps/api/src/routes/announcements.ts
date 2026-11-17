@@ -12,6 +12,7 @@ import {
   claimedGuardians,
   errorCode,
   sendClaimed,
+  type AnnouncementLog,
   type ClaimedAnnouncement,
 } from '../announcements/deliver';
 import { StoreError, type AnnouncementStore } from '../announcements/store';
@@ -28,7 +29,11 @@ export interface AnnouncementRouteDeps {
   sender: () => NotificationSender;
   /** Store com o cliente do usuário. */
   store: (client: SupabaseClient) => AnnouncementStore;
-  linkFor?: AnnouncementLinkFor;
+  /**
+   * Link do aviso, criado com o cliente de quem envia (dono ou admin). Sem ele, o aviso sai
+   * sem link.
+   */
+  linkFor?: (client: SupabaseClient, log: AnnouncementLog) => AnnouncementLinkFor;
   /** Cada envio em segundo plano, quando começa (os testes esperam por ele). */
   onBackground?: (task: Promise<void>) => void;
 }
@@ -107,7 +112,7 @@ export function announcementRoutes(deps: AnnouncementRouteDeps) {
           await sendClaimed(deps.store(request.supabase!), deps.sender(), reserved, {
             job: JOB,
             log,
-            ...(deps.linkFor ? { linkFor: deps.linkFor } : {}),
+            ...(deps.linkFor ? { linkFor: deps.linkFor(request.supabase!, log) } : {}),
           });
         } catch (error) {
           request.log.error(

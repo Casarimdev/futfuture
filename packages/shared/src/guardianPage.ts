@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { formatDayMonth, monthName } from './attendance';
+import { formatDayMonth, formatSessionDate, monthName } from './attendance';
 import { firstName } from './attendanceStreak';
 import { joinPtBr } from './classGroup';
 import { oneLine } from './notifications';
+import { announcementAudience } from './announcements';
 
 // Página do responsável (tarefa 17). O link pessoal é `{GUARDIAN_PAGE_URL}#<token>`: o token vai
 // no fragmento, que o navegador nunca manda ao servidor do site nem no Referer. A página manda o
@@ -66,6 +67,46 @@ export const guardianInvoicesSchema = z.object({
 });
 
 export type GuardianInvoices = z.infer<typeof guardianInvoicesSchema>;
+
+/** Presença do mês (guardian_page_attendance): só as chamadas feitas, por filho ativo. */
+export const guardianAttendanceSchema = z.object({
+  /** Dia 1 do mês, no fuso da escola. */
+  month: calendarDate,
+  today: calendarDate,
+  children: z.array(
+    z.object({
+      id: z.uuid(),
+      firstName: z.string(),
+      entries: z.array(
+        z.object({
+          date: calendarDate,
+          classGroupName: z.string(),
+          status: z.enum(['present', 'absent', 'excused']),
+        }),
+      ),
+    }),
+  ),
+});
+
+export type GuardianAttendance = z.infer<typeof guardianAttendanceSchema>;
+export type GuardianAttendanceChild = GuardianAttendance['children'][number];
+
+/** Comunicados que chegaram ao responsável (guardian_page_announcements), os mais novos antes. */
+export const guardianAnnouncementsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      body: z.string(),
+      sentAt: z.string(),
+      /** Vazio = escola toda. */
+      classGroupNames: z.array(z.string()),
+    }),
+  ),
+});
+
+export type GuardianAnnouncements = z.infer<typeof guardianAnnouncementsSchema>;
+export type GuardianAnnouncement = GuardianAnnouncements['items'][number];
 export type GuardianOpenInvoice = GuardianInvoices['open'][number];
 export type GuardianPaidInvoice = GuardianInvoices['paid'][number];
 
@@ -80,6 +121,8 @@ export const guardianPageSchema = z.object({
   children: z.array(z.object({ id: z.uuid(), firstName: z.string() })),
   expiresAt: z.string(),
   invoices: guardianInvoicesSchema,
+  attendance: guardianAttendanceSchema,
+  announcements: guardianAnnouncementsSchema,
 });
 
 export type GuardianPage = z.infer<typeof guardianPageSchema>;
@@ -145,6 +188,50 @@ export function guardianLinkMessage(params: {
   );
 }
 
+/** "Presença em novembro". */
+export function guardianAttendanceTitle(month: string): string {
+  return `Presença em ${monthName(month)}`;
+}
+
+/**
+ * Resumo da presença do mês: "8 presenças em 10 treinos", com ", 1 falta justificada" quando
+ * houver. Justificada não conta como presença nem some do total.
+ */
+export function guardianAttendanceSummary(entries: readonly { status: string }[]): string {
+  const total = entries.length;
+  const present = entries.filter((entry) => entry.status === 'present').length;
+  const excused = entries.filter((entry) => entry.status === 'excused').length;
+  const base = `${present} ${present === 1 ? 'presença' : 'presenças'} em ${total} ${
+    total === 1 ? 'treino' : 'treinos'
+  }`;
+  if (excused === 0) return base;
+  return `${base}, ${excused} ${excused === 1 ? 'falta justificada' : 'faltas justificadas'}`;
+}
+
+/** Filho sem chamada no mês: "Nenhuma chamada em novembro ainda." */
+export function guardianNoAttendance(month: string): string {
+  return `Nenhuma chamada em ${monthName(month)} ainda.`;
+}
+
+/** "Seg, 3 nov · Sub-11". */
+export function guardianAttendanceLine(entry: { date: string; classGroupName: string }): string {
+  return `${formatSessionDate(entry.date)} · ${oneLine(entry.classGroupName)}`;
+}
+
+/** "Para a turma Sub-11 · 12 de novembro" (data de envio no fuso da escola). */
+export function guardianAnnouncementMeta(
+  announcement: Pick<GuardianAnnouncement, 'classGroupNames' | 'sentAt'>,
+  timeZone: string,
+  today: string,
+): string {
+  const wholeSchool = announcement.classGroupNames.length === 0;
+  const audience = announcementAudience(announcement.classGroupNames, wholeSchool);
+  const sentOn = new Intl.DateTimeFormat('en-CA', { timeZone }).format(
+    new Date(announcement.sentAt),
+  );
+  return `Para ${audience} · ${formatDayMonth(sentOn, today)}`;
+}
+
 /** Frases da página do responsável. Nenhuma diz se o link existiu. */
 export const GUARDIAN_PAGE_MESSAGES = {
   invalid:
@@ -158,6 +245,7 @@ export const GUARDIAN_PAGE_MESSAGES = {
     'O Pix desta mensalidade ainda não está pronto. Tente de novo mais tarde ou fale com a escola.',
   noOpenInvoices: 'Nenhuma mensalidade em aberto.',
   noPayments: 'Nenhum pagamento por aqui ainda.',
+  noAnnouncements: 'Nenhum comunicado por aqui ainda.',
 } as const;
 
 /** Erros das ações do dono ("Enviar link da página", "Desativar links da página"). */

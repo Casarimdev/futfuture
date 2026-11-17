@@ -8,6 +8,7 @@ import { supabaseNotificationStore } from '../notifications/store';
 import { CREATE_PIX_CHARGES, createPixCharges } from '../payments/createPixCharges';
 import { supabaseChargeStore } from '../payments/store';
 import { readGuardianPageUrl } from '../../env';
+import { createAnnouncementLinkFor } from '../../announcements/announcementLink';
 import { createPaymentLinkFor } from '../../notifications/paymentLink';
 import { createAdminClient } from '../supabaseAdmin';
 import {
@@ -69,9 +70,23 @@ const JOBS: Record<string, (ctx: JobContext) => Promise<JobSummary[]>> = {
       await sendReminders(supabaseNotificationStore(ctx.admin), sender, { ...ctx, paymentLink }),
     ];
   },
-  [SEND_ANNOUNCEMENTS]: async (ctx) => [
-    await sendAnnouncements(supabaseAnnouncementStore(ctx.admin), createNotificationSender(), ctx),
-  ],
+  [SEND_ANNOUNCEMENTS]: async (ctx) => {
+    const pageUrl = readGuardianPageUrl();
+    const sender = createNotificationSender();
+    // Um link pessoal novo por aviso; se falhar, o aviso sai sem link (log só com ids).
+    const linkFor = createAnnouncementLinkFor(ctx.admin, pageUrl, (input, code) =>
+      ctx.log({
+        job: SEND_ANNOUNCEMENTS,
+        school_id: input.schoolId,
+        announcement_id: input.announcementId,
+        code: 'announcement_link_failed',
+        reason: code,
+      }),
+    );
+    return [
+      await sendAnnouncements(supabaseAnnouncementStore(ctx.admin), sender, { ...ctx, linkFor }),
+    ];
+  },
 };
 
 type JobName =

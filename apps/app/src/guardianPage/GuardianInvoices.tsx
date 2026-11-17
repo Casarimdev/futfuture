@@ -35,79 +35,97 @@ interface GuardianInvoicesProps {
  * copia e cola e o QR Code, e os últimos pagamentos. O botão principal é o "Copiar código Pix"
  * da cobrança mais antiga; nas outras, secundário (um principal por tela).
  */
-export function GuardianInvoicesSection({
+export function GuardianInvoicesSection(props: GuardianInvoicesProps) {
+  return (
+    <>
+      <OpenInvoicesSection {...props} />
+      <PaymentsSection invoices={props.invoices} timeZone={props.timeZone} />
+    </>
+  );
+}
+
+/** As cobranças em aberto e o "Já pagou? Atualizar". */
+export function OpenInvoicesSection({
   invoices,
-  timeZone,
   onRefresh,
   refreshing = false,
   copyPix = defaultCopyPix,
 }: GuardianInvoicesProps) {
   const theme = useTheme();
-  const { today, open, paid } = invoices;
+  const { today, open } = invoices;
   return (
-    <>
-      <View style={{ gap: theme.space[3] }}>
-        <Text variant="heading" accessibilityRole="header">
-          Mensalidades em aberto
-        </Text>
-        {open.length === 0 ? (
-          <Card hoverable={false}>
-            <EmptyState Icon={CircleCheck} message={GUARDIAN_PAGE_MESSAGES.noOpenInvoices} />
-          </Card>
-        ) : (
-          open.map((invoice, index) => (
-            <OpenInvoiceCard
-              key={invoice.id}
-              invoice={invoice}
-              today={today}
-              primary={index === 0}
-              copyPix={copyPix}
-            />
-          ))
-        )}
-        <TextLink
-          label={refreshing ? 'Atualizando…' : 'Já pagou? Atualizar'}
-          onPress={onRefresh}
-          testID="guardian-page-refresh"
-        />
-      </View>
-      <Card hoverable={false} style={{ gap: theme.space[3] }}>
-        <Text variant="heading" accessibilityRole="header">
-          Pagamentos
-        </Text>
-        {paid.length === 0 ? (
-          <Text color="inkMuted">{GUARDIAN_PAGE_MESSAGES.noPayments}</Text>
-        ) : (
-          paid.map((item, index) => (
-            <View
-              key={item.id}
-              style={[
-                styles.row,
-                {
-                  gap: theme.space[3],
-                  paddingTop: index === 0 ? 0 : theme.space[3],
-                  borderTopWidth: index === 0 ? 0 : theme.line.border,
-                  borderColor: theme.colors.border,
-                },
-              ]}
-            >
-              <View style={styles.grow}>
-                <Text variant="bodyStrong">
-                  {item.studentFirstName} · {monthName(item.referenceMonth)}
-                </Text>
-                <Text variant="caption" color="inkMuted">
-                  {guardianPaidLabel(item.paidAt, timeZone)}
-                </Text>
-              </View>
-              <View style={[styles.end, { gap: theme.space[1] }]}>
-                <Money cents={item.amountCents} />
-                <StatusChip status="paid" />
-              </View>
+    <View style={{ gap: theme.space[3] }}>
+      <Text variant="heading" accessibilityRole="header">
+        Mensalidades em aberto
+      </Text>
+      {open.length === 0 ? (
+        <Card hoverable={false}>
+          <EmptyState Icon={CircleCheck} message={GUARDIAN_PAGE_MESSAGES.noOpenInvoices} />
+        </Card>
+      ) : (
+        open.map((invoice, index) => (
+          <OpenInvoiceCard
+            key={invoice.id}
+            invoice={invoice}
+            today={today}
+            primary={index === 0}
+            copyPix={copyPix}
+          />
+        ))
+      )}
+      <TextLink
+        label={refreshing ? 'Atualizando…' : 'Já pagou? Atualizar'}
+        onPress={onRefresh}
+        testID="guardian-page-refresh"
+      />
+    </View>
+  );
+}
+
+/** Os últimos pagamentos. */
+export function PaymentsSection({
+  invoices,
+  timeZone,
+}: Pick<GuardianInvoicesProps, 'invoices' | 'timeZone'>) {
+  const theme = useTheme();
+  const { paid } = invoices;
+  return (
+    <Card hoverable={false} style={{ gap: theme.space[3] }}>
+      <Text variant="heading" accessibilityRole="header">
+        Pagamentos
+      </Text>
+      {paid.length === 0 ? (
+        <Text color="inkMuted">{GUARDIAN_PAGE_MESSAGES.noPayments}</Text>
+      ) : (
+        paid.map((item, index) => (
+          <View
+            key={item.id}
+            style={[
+              styles.row,
+              {
+                gap: theme.space[3],
+                paddingTop: index === 0 ? 0 : theme.space[3],
+                borderTopWidth: index === 0 ? 0 : theme.line.border,
+                borderColor: theme.colors.border,
+              },
+            ]}
+          >
+            <View style={styles.grow}>
+              <Text variant="bodyStrong">
+                {item.studentFirstName} · {monthName(item.referenceMonth)}
+              </Text>
+              <Text variant="caption" color="inkMuted">
+                {guardianPaidLabel(item.paidAt, timeZone)}
+              </Text>
             </View>
-          ))
-        )}
-      </Card>
-    </>
+            <View style={[styles.end, { gap: theme.space[1] }]}>
+              <Money cents={item.amountCents} />
+              <StatusChip status="paid" />
+            </View>
+          </View>
+        ))
+      )}
+    </Card>
   );
 }
 

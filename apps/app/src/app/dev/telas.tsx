@@ -14,6 +14,7 @@ import {
   type SchoolExportData,
   type TeamMember,
   type GuardianInvoices,
+  type GuardianPage,
 } from '@futfuture/shared';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FileSpreadsheet, Pencil, Plus } from 'lucide-react-native';
@@ -336,6 +337,58 @@ function devGuardianInvoices(today: string, screen: GuardianPageScreen): Guardia
   };
 }
 
+/**
+ * Presença do mês e comunicados fictícios da página do responsável: Ana com chamadas dos
+ * últimos dias (uma falta e uma justificada), Bernardo sem chamada; dois comunicados, um com
+ * texto longo em parágrafos.
+ */
+function devGuardianAttendanceAndAnnouncements(
+  today: string,
+): Pick<GuardianPage, 'attendance' | 'announcements'> {
+  const month = monthStart(today);
+  const days = [6, 4, 2, 0].map((back) => addDays(today, -back)).filter((day) => day >= month);
+  const statuses = ['present', 'absent', 'excused', 'present'] as const;
+  return {
+    attendance: {
+      month,
+      today,
+      children: [
+        {
+          id: '00000000-0000-4000-8000-000000000001',
+          firstName: 'Ana',
+          entries: days.map((date, i) => ({
+            date,
+            classGroupName: i % 2 === 0 ? 'Sub-9 Manhã' : 'Futsal Sub-11 Avançado',
+            status: statuses[i]!,
+          })),
+        },
+        { id: '00000000-0000-4000-8000-000000000002', firstName: 'Bernardo', entries: [] },
+      ],
+    },
+    announcements: {
+      items: [
+        {
+          id: '00000000-0000-4000-8000-000000000201',
+          title: 'Festival de encerramento do semestre no sábado',
+          body:
+            'Oi, famílias!\n\nNo sábado teremos o festival de encerramento, das 8h às 12h, no ' +
+            'campo da escola. Tragam garrafinha de água e protetor solar.\n\n' +
+            'Os treinos da semana seguem normais.',
+          sentAt: new Date(Date.parse(today + 'T15:00:00Z')).toISOString(),
+          classGroupNames: ['Futsal Sub-11 Avançado', 'Sub-9 Manhã'],
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000202',
+          title: 'Feriado na sexta',
+          body: 'Sem treino na sexta-feira por causa do feriado.',
+          sentAt: new Date(Date.parse(addDays(today, -5) + 'T15:00:00Z')).toISOString(),
+          classGroupNames: [],
+        },
+      ],
+    },
+  };
+}
+
 function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date }) {
   const status = GUARDIAN_PAGE_STATUS[screen];
   if (status !== 'ready') {
@@ -354,6 +407,7 @@ function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date 
           ],
           expiresAt: new Date(at.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
           invoices: devGuardianInvoices(schoolToday(SCHOOL.timezone, at), screen),
+          ...devGuardianAttendanceAndAnnouncements(schoolToday(SCHOOL.timezone, at)),
         },
       }}
       onRetry={() => undefined}

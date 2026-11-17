@@ -11,7 +11,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar, Button, Card, EmptyState, Skeleton, Text } from '../components';
 import { SchoolThemeProvider, useTheme } from '../theme';
-import { GuardianInvoicesSection } from './GuardianInvoices';
+import { GuardianAnnouncementsSection } from './GuardianAnnouncements';
+import { GuardianAttendanceSection } from './GuardianAttendance';
+import { OpenInvoicesSection, PaymentsSection } from './GuardianInvoices';
 import type { GuardianPageState } from './useGuardianPage';
 
 interface GuardianPageViewProps {
@@ -20,8 +22,8 @@ interface GuardianPageViewProps {
 }
 
 /**
- * Página do responsável (tarefa 17): o cabeçalho na cor da escola, a saudação, as cobranças com
- * o Pix (bloco 2) e os filhos. Presença e comunicados entram no bloco 3. Link que não vale,
+ * Página do responsável (tarefa 17): o cabeçalho na cor da escola, a saudação, as mensalidades
+ * em aberto com o Pix, a presença do mês de cada filho, os comunicados e os pagamentos. Link que não vale,
  * muitas tentativas e sem conexão: uma frase do que fazer, sem nada da escola (não revela se o
  * link existiu).
  */
@@ -138,27 +140,19 @@ function ReadyPage({
             : `Nenhum aluno ativo neste cadastro da ${school.name} no momento. Qualquer dúvida, fale com a escola.`}
         </Text>
       </View>
-      <GuardianInvoicesSection
+      <OpenInvoicesSection
         invoices={page.invoices}
         timeZone={school.timezone}
         onRefresh={onRefresh}
         refreshing={refreshing}
       />
-      {children.length > 0 ? (
-        <Card hoverable={false} style={{ gap: theme.space[3] }}>
-          <Text variant="heading" accessibilityRole="header">
-            {children.length === 1 ? 'Aluno' : 'Alunos'}
-          </Text>
-          {children.map((child) => (
-            <View key={child.id} style={[styles.row, { gap: theme.space[3] }]}>
-              <Avatar name={child.firstName} />
-              <Text variant="bodyStrong" style={styles.shrink}>
-                {child.firstName}
-              </Text>
-            </View>
-          ))}
-        </Card>
-      ) : null}
+      <GuardianAttendanceSection attendance={page.attendance} />
+      <GuardianAnnouncementsSection
+        announcements={page.announcements}
+        timeZone={school.timezone}
+        today={page.attendance.today}
+      />
+      <PaymentsSection invoices={page.invoices} timeZone={school.timezone} />
       <Text variant="caption" color="inkMuted">
         Este link vale até {guardianLinkExpiryLabel(page.expiresAt, school.timezone)}. Depois disso,
         use o link da mensagem mais recente da escola.
