@@ -7,6 +7,8 @@ import { readGuardianPageUrl } from '../src/env';
 import { GuardianPageLimiter } from '../src/system/guardianPage/rateLimit';
 import type { GuardianPageStore } from '../src/system/guardianPage/store';
 import { StoreError } from '../src/system/storeError';
+import { supabaseGuardianPageStore } from '../src/system/guardianPage/store';
+import { createPaymentLinkFor } from '../src/notifications/paymentLink';
 import { fakeAuth, VALID_TOKEN } from './fakeAuth';
 
 const GOOD = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJ0123_-9';
@@ -21,6 +23,22 @@ const PAGE: GuardianPage = {
   guardian: { firstName: 'Marta' },
   children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
   expiresAt: '2026-12-17T13:00:00Z',
+  invoices: {
+    today: '2026-11-17',
+    open: [
+      {
+        id: '33333333-3333-4333-8333-333333333333',
+        studentFirstName: 'Ana',
+        referenceMonth: '2026-11-01',
+        dueDate: '2026-11-30',
+        amountCents: 15000,
+        status: 'pending',
+        pixCopyPaste: 'FUTFUTURE-PIX-FICTICIO-33333333-3333-4333-8333-333333333333',
+        pixExpiresAt: '2026-12-31T02:59:59+00:00',
+      },
+    ],
+    paid: [],
+  },
 };
 
 /** Só o GOOD vale; EXPIRED e WRONG fazem o que o banco faz: null. */
@@ -300,5 +318,81 @@ describe('GUARDIAN_PAGE_URL', () => {
     ]) {
       expect(() => readGuardianPageUrl({ GUARDIAN_PAGE_URL: value })).toThrow(/GUARDIAN_PAGE_URL/);
     }
+  });
+});
+
+describe('leitura da página com a service role', () => {
+  function adminWith(results: Record<string, { data: unknown; error: unknown }>) {
+    const calls: { fn: string; args: unknown }[] = [];
+    const client = {
+      rpc: async (fn: string, args: unknown) => {
+        calls.push({ fn, args });
+        return results[fn];
+      },
+    } as unknown as SupabaseClient;
+    return { client, calls };
+  }
+  const { invoices, ...header } = PAGE;
+
+  it('junta o cabeçalho e as cobranças, chamando só as funções que recebem o token', async () => {
+    const { client, calls } = adminWith({
+      guardian_page_access: { data: header, error: null },
+      guardian_page_invoices: { data: invoices, error: null },
+    });
+    expect(await supabaseGuardianPageStore(client).access(GOOD)).toEqual(PAGE);
+    expect(calls.map((c) => c.fn).sort()).toEqual([
+      'guardian_page_access',
+      'guardian_page_invoices',
+    ]);
+    for (const call of calls) expect(call.args).toEqual({ p_token: GOOD });
+  });
+
+  it('se uma das duas diz que o link não vale, a página não vale', async () => {
+    const { client } = adminWith({
+      guardian_page_access: { data: header, error: null },
+      guardian_page_invoices: { data: null, error: null },
+    });
+    expect(await supabaseGuardianPageStore(client).access(GOOD)).toBeNull();
+  });
+
+  it('resposta fora do formato: erro, sem devolver nada', async () => {
+    const { client } = adminWith({
+      guardian_page_access: { data: header, error: null },
+      guardian_page_invoices: { data: { today: 'ontem' }, error: null },
+    });
+    await expect(supabaseGuardianPageStore(client).access(GOOD)).rejects.toThrow(StoreError);
+  });
+});
+
+describe('createPaymentLinkFor (lembretes)', () => {
+  const input = {
+    schoolId: '99999999-9999-4999-8999-999999999999',
+    guardianId: GUARDIAN,
+    invoiceId: '33333333-3333-4333-8333-333333333333',
+  };
+
+  it('emite um link para o responsável e devolve o endereço com o token no fragmento', async () => {
+    const calls: unknown[] = [];
+    const client = {
+      rpc: async (fn: string, args: unknown) => {
+        calls.push({ fn, args });
+        return { data: [{ token: GOOD, expires_at: '2026-12-17T13:00:00Z' }], error: null };
+      },
+    } as unknown as SupabaseClient;
+    expect(await createPaymentLinkFor(client, PAGE_URL)(input)).toBe(`${PAGE_URL}#${GOOD}`);
+    expect(calls).toEqual([{ fn: 'issue_guardian_link', args: { p_guardian_id: GUARDIAN } }]);
+  });
+
+  it('falhou: null (a mensagem sai sem link) e só o código para o log', async () => {
+    const client = {
+      rpc: async () => ({
+        data: null,
+        error: { code: 'P0002', hint: 'guardian_not_found', message: 'detalhe' },
+      }),
+    } as unknown as SupabaseClient;
+    const errors: unknown[] = [];
+    const linkFor = createPaymentLinkFor(client, PAGE_URL, (i, code) => errors.push([i, code]));
+    expect(await linkFor(input)).toBeNull();
+    expect(errors).toEqual([[input, 'guardian_not_found']]);
   });
 });

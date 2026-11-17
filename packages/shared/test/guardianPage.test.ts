@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { overdueMessage } from '../src/finance';
 import {
+  guardianDueLabel,
+  guardianInvoiceMonth,
+  guardianInvoicesSchema,
+  guardianPaidLabel,
+  pixPayable,
   guardianLinkErrorMessage,
   guardianLinkExpiryLabel,
   guardianLinkMessage,
@@ -51,6 +57,7 @@ describe('resposta da página', () => {
       guardian: { firstName: 'Marta' },
       children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
       expiresAt: '2026-12-17T13:00:00Z',
+      invoices: { today: '2026-11-17', open: [], paid: [] },
     };
     expect(guardianPageSchema.parse(page)).toEqual(page);
     expect(
@@ -88,5 +95,78 @@ describe('texto do "Enviar link da página"', () => {
     expect(guardianLinkErrorMessage('forbidden')).toMatch(/dono e o administrador/);
     expect(guardianLinkErrorMessage('network')).toMatch(/conexão/);
     expect(guardianLinkErrorMessage(null)).toMatch(/Tente de novo/);
+  });
+});
+
+describe('cobranças da página', () => {
+  const TODAY = '2026-11-17';
+
+  it('mês da mensalidade, com o ano só quando é outro', () => {
+    expect(guardianInvoiceMonth('2026-11-01', TODAY)).toBe('Mensalidade de novembro');
+    expect(guardianInvoiceMonth('2025-12-01', TODAY)).toBe('Mensalidade de dezembro de 2025');
+  });
+
+  it('vencimento: hoje, futuro e passado', () => {
+    expect(guardianDueLabel(TODAY, TODAY)).toBe('Vence hoje');
+    expect(guardianDueLabel('2026-12-10', TODAY)).toBe('Vence em 10 de dezembro');
+    expect(guardianDueLabel('2026-11-10', TODAY)).toBe('Venceu em 10 de novembro');
+    expect(guardianDueLabel('2025-12-10', TODAY)).toBe('Venceu em 10 de dezembro de 2025');
+  });
+
+  it('Pix pagável: existe e não venceu', () => {
+    const now = new Date('2026-11-17T12:00:00Z');
+    expect(pixPayable({ pixCopyPaste: 'PIX', pixExpiresAt: null }, now)).toBe(true);
+    expect(pixPayable({ pixCopyPaste: 'PIX', pixExpiresAt: '2026-11-18T00:00:00Z' }, now)).toBe(
+      true,
+    );
+    expect(pixPayable({ pixCopyPaste: 'PIX', pixExpiresAt: '2026-11-17T11:59:59Z' }, now)).toBe(
+      false,
+    );
+    expect(pixPayable({ pixCopyPaste: null, pixExpiresAt: null }, now)).toBe(false);
+  });
+
+  it('data do pagamento no fuso da escola', () => {
+    expect(guardianPaidLabel('2026-11-06T02:00:00Z', 'America/Sao_Paulo')).toBe('Pago em 05/11');
+  });
+
+  it('o schema recusa situação que não é em aberto', () => {
+    const invoices = {
+      today: TODAY,
+      open: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          studentFirstName: 'Ana',
+          referenceMonth: '2026-11-01',
+          dueDate: '2026-11-10',
+          amountCents: 15000,
+          status: 'pending',
+          pixCopyPaste: 'FUTFUTURE-PIX-FICTICIO-1',
+          pixExpiresAt: '2026-12-10T02:59:59+00:00',
+        },
+      ],
+      paid: [],
+    };
+    expect(guardianInvoicesSchema.safeParse(invoices).success).toBe(true);
+    expect(
+      guardianInvoicesSchema.safeParse({
+        ...invoices,
+        open: [{ ...invoices.open[0], status: 'paid' }],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('cobrança com o link (dono)', () => {
+  it('overdueMessage sem link e com link', () => {
+    const input = {
+      guardianName: 'Marta Souza',
+      schoolName: 'Escolinha Fictícia',
+      studentName: 'Ana Souza',
+      dueDate: '2026-11-10',
+      amountCents: 15000,
+    };
+    const link = 'http://localhost:8081/responsavel#abc';
+    expect(overdueMessage(input)).not.toContain(link);
+    expect(overdueMessage(input, link)).toContain(link);
   });
 });

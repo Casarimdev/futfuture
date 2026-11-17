@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatDayMonth, monthName } from './attendance';
 import { firstName } from './attendanceStreak';
 import { joinPtBr } from './classGroup';
 import { oneLine } from './notifications';
@@ -35,6 +36,38 @@ export function tokenFromHash(hash: string): string | null {
 export const guardianPageRequestSchema = z.object({ token: z.string().max(128) }).strict();
 
 const hexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Cobranças da página (guardian_page_invoices): só o que o responsável precisa para pagar. */
+export const guardianInvoicesSchema = z.object({
+  /** Hoje no fuso da escola. */
+  today: calendarDate,
+  open: z.array(
+    z.object({
+      id: z.uuid(),
+      studentFirstName: z.string(),
+      referenceMonth: calendarDate,
+      dueDate: calendarDate,
+      amountCents: z.number().int(),
+      status: z.enum(['pending', 'overdue']),
+      pixCopyPaste: z.string().nullable(),
+      pixExpiresAt: z.string().nullable(),
+    }),
+  ),
+  paid: z.array(
+    z.object({
+      id: z.uuid(),
+      studentFirstName: z.string(),
+      referenceMonth: calendarDate,
+      amountCents: z.number().int(),
+      paidAt: z.string(),
+    }),
+  ),
+});
+
+export type GuardianInvoices = z.infer<typeof guardianInvoicesSchema>;
+export type GuardianOpenInvoice = GuardianInvoices['open'][number];
+export type GuardianPaidInvoice = GuardianInvoices['paid'][number];
 
 /** O que a página recebe: só o necessário (primeiros nomes, sem telefone, CPF ou nascimento). */
 export const guardianPageSchema = z.object({
@@ -46,6 +79,7 @@ export const guardianPageSchema = z.object({
   guardian: z.object({ firstName: z.string() }),
   children: z.array(z.object({ id: z.uuid(), firstName: z.string() })),
   expiresAt: z.string(),
+  invoices: guardianInvoicesSchema,
 });
 
 export type GuardianPage = z.infer<typeof guardianPageSchema>;
@@ -58,6 +92,36 @@ export function guardianLinkExpiryLabel(expiresAt: string, timeZone: string): st
   return new Intl.DateTimeFormat('pt-BR', { timeZone, day: '2-digit', month: '2-digit' }).format(
     new Date(expiresAt),
   );
+}
+
+/** "Mensalidade de novembro" (com o ano quando não é o de hoje). */
+export function guardianInvoiceMonth(referenceMonth: string, today: string): string {
+  const month = monthName(referenceMonth);
+  return referenceMonth.slice(0, 4) === today.slice(0, 4)
+    ? `Mensalidade de ${month}`
+    : `Mensalidade de ${month} de ${referenceMonth.slice(0, 4)}`;
+}
+
+/** "Vence hoje", "Vence em 10 de dezembro", "Venceu em 10 de novembro". */
+export function guardianDueLabel(dueDate: string, today: string): string {
+  if (dueDate === today) return 'Vence hoje';
+  const day = formatDayMonth(dueDate, today);
+  return dueDate < today ? `Venceu em ${day}` : `Vence em ${day}`;
+}
+
+/** O Pix da cobrança serve para pagar: existe e não venceu. */
+export function pixPayable(
+  invoice: Pick<GuardianOpenInvoice, 'pixCopyPaste' | 'pixExpiresAt'>,
+  now: Date,
+): invoice is GuardianOpenInvoice & { pixCopyPaste: string } {
+  if (!invoice.pixCopyPaste) return false;
+  if (invoice.pixExpiresAt === null) return true;
+  return Date.parse(invoice.pixExpiresAt) > now.getTime();
+}
+
+/** "Pago em 05/11", no fuso da escola. */
+export function guardianPaidLabel(paidAt: string, timeZone: string): string {
+  return `Pago em ${guardianLinkExpiryLabel(paidAt, timeZone)}`;
 }
 
 /**
@@ -88,6 +152,12 @@ export const GUARDIAN_PAGE_MESSAGES = {
   tooManyAttempts: 'Muitas tentativas. Espere 15 minutos e abra o link de novo.',
   network: 'Sem conexão com a internet. Confira a conexão e tente de novo.',
   unknown: 'Não conseguimos abrir a página agora. Tente de novo em alguns minutos.',
+  pixCopied: 'Código Pix copiado. No app do seu banco, escolha Pix copia e cola e cole o código.',
+  pixCopyFailed: 'Não deu para copiar. Toque e segure o código abaixo para copiar.',
+  pixNotReady:
+    'O Pix desta mensalidade ainda não está pronto. Tente de novo mais tarde ou fale com a escola.',
+  noOpenInvoices: 'Nenhuma mensalidade em aberto.',
+  noPayments: 'Nenhum pagamento por aqui ainda.',
 } as const;
 
 /** Erros das ações do dono ("Enviar link da página", "Desativar links da página"). */
