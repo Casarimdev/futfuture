@@ -1,4 +1,8 @@
-import { guardianPageRequestSchema, isGuardianLinkToken } from '@futfuture/shared';
+import {
+  guardianConsentRequestSchema,
+  guardianPageRequestSchema,
+  isGuardianLinkToken,
+} from '@futfuture/shared';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { StoreError } from '../storeError';
 import { GuardianPageLimiter } from './rateLimit';
@@ -13,6 +17,9 @@ export interface GuardianPageDeps {
 }
 
 type Outcome = 'ok' | 'invalid' | 'limited' | 'error';
+
+/** Recusas de regra do consentimento: a página mostra a frase (versão antiga dos termos). */
+const CONSENT_CONFLICTS = new Set(['terms_version_outdated', 'terms_not_accepted']);
 
 /**
  * POST /guardian-page, sem login: a página do responsável manda o token no corpo (nunca na URL,
@@ -34,10 +41,10 @@ export function guardianPageRoutes(deps: GuardianPageDeps): FastifyPluginAsync {
       return payload;
     });
 
-    app.post('/guardian-page', { bodyLimit: GUARDIAN_PAGE_BODY_LIMIT }, async (request, reply) => {
+    /** As respostas de limite e de link que não vale, iguais nas duas rotas. */
+    function guards(request: FastifyRequest, reply: FastifyReply, event: string) {
       const ip = request.ip;
-      const done = (outcome: Outcome) => request.log.info({ outcome }, 'guardian_page');
-
+      const done = (outcome: Outcome) => request.log.info({ outcome }, event);
       const limited = () => {
         done('limited');
         return reply
@@ -50,7 +57,11 @@ export function guardianPageRoutes(deps: GuardianPageDeps): FastifyPluginAsync {
         done('invalid');
         return reply.code(404).send({ error: 'link_invalid' });
       };
+      return { ip, done, limited, invalid };
+    }
 
+    app.post('/guardian-page', { bodyLimit: GUARDIAN_PAGE_BODY_LIMIT }, async (request, reply) => {
+      const { ip, done, limited, invalid } = guards(request, reply, 'guardian_page');
       if (!limiter.hit(ip)) return limited();
 
       const body = guardianPageRequestSchema.safeParse(request.body);
@@ -66,6 +77,41 @@ export function guardianPageRoutes(deps: GuardianPageDeps): FastifyPluginAsync {
       done('ok');
       return reply.code(200).send(page);
     });
+
+    /**
+     * POST /guardian-page/consent, sem login: o aceite dos termos (a versão que a página mostrou)
+     * e a decisão do WhatsApp, com o token no corpo e o mesmo limite de tentativas. 200 com o
+     * estado; 409 `terms_version_outdated` quando os termos mudaram; o mesmo 404 da página.
+     */
+    app.post(
+      '/guardian-page/consent',
+      { bodyLimit: GUARDIAN_PAGE_BODY_LIMIT },
+      async (request, reply) => {
+        const { ip, done, limited, invalid } = guards(request, reply, 'guardian_page_consent');
+        if (!limiter.hit(ip)) return limited();
+
+        const body = guardianConsentRequestSchema.safeParse(request.body);
+        if (!body.success || !isGuardianLinkToken(body.data.token)) return invalid();
+
+        let result;
+        try {
+          result = await deps.store.consent(body.data.token, {
+            termsVersion: body.data.termsVersion ?? null,
+            whatsapp: body.data.whatsapp ?? null,
+          });
+        } catch (error) {
+          if (error instanceof StoreError && CONSENT_CONFLICTS.has(error.code)) {
+            done('error');
+            request.log.info({ code: error.code }, 'guardian_page_consent_refused');
+            return reply.code(409).send({ error: error.code });
+          }
+          return failed(request, reply, error, done);
+        }
+        if (!result) return invalid();
+        done('ok');
+        return reply.code(200).send(result);
+      },
+    );
   };
 }
 

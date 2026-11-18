@@ -1,4 +1,9 @@
-import { guardianPageSchema, type GuardianPage } from '@futfuture/shared';
+import {
+  guardianConsentResultSchema,
+  guardianPageSchema,
+  type GuardianConsentResult,
+  type GuardianPage,
+} from '@futfuture/shared';
 import { readApiUrl } from '../lib/env';
 
 // Página do responsável (tarefa 17). Sem login e sem o cliente do Supabase: o token vai no corpo
@@ -40,6 +45,52 @@ export const fetchGuardianPage: FetchGuardianPage = async (token) => {
   try {
     const parsed = guardianPageSchema.safeParse(await response.json());
     return parsed.success ? { status: 'ready', page: parsed.data } : { status: 'error' };
+  } catch {
+    return { status: 'error' };
+  }
+};
+
+export type GuardianConsentOutcome =
+  | { status: 'ok'; result: GuardianConsentResult }
+  | { status: 'invalid' }
+  | { status: 'limited' }
+  | { status: 'outdated' }
+  | { status: 'network' }
+  | { status: 'error' };
+
+export type PostGuardianConsent = (
+  token: string,
+  input: { termsVersion?: string; whatsapp?: boolean },
+) => Promise<GuardianConsentOutcome>;
+
+/** O aceite dos termos e a decisão do WhatsApp (POST /guardian-page/consent), como a leitura. */
+export const postGuardianConsent: PostGuardianConsent = async (token, input) => {
+  let url: string;
+  try {
+    url = `${readApiUrl()}/guardian-page/consent`;
+  } catch {
+    return { status: 'error' };
+  }
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token, ...input }),
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+    });
+  } catch {
+    return { status: 'network' };
+  }
+  if (response.status === 404) return { status: 'invalid' };
+  if (response.status === 429) return { status: 'limited' };
+  if (response.status === 409) return { status: 'outdated' };
+  if (!response.ok) return { status: 'error' };
+  try {
+    const parsed = guardianConsentResultSchema.safeParse(await response.json());
+    return parsed.success ? { status: 'ok', result: parsed.data } : { status: 'error' };
   } catch {
     return { status: 'error' };
   }

@@ -14,6 +14,8 @@ import {
   pixPayable,
   guardianLinkErrorMessage,
   guardianLinkExpiryLabel,
+  guidedLinkStartLabel,
+  withoutConsentLabel,
   guardianLinkMessage,
   guardianPageRequestSchema,
   guardianPageSchema,
@@ -68,6 +70,12 @@ describe('resposta da página', () => {
       guardian: { firstName: 'Marta' },
       children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
       expiresAt: '2026-12-17T13:00:00Z',
+      consent: {
+        termsVersion: 'rascunho-2026-11-17',
+        termsAccepted: true,
+        whatsappVersion: 'rascunho-2026-11-17',
+        whatsappAllowed: false,
+      },
       invoices: { today: '2026-11-17', open: [], paid: [] },
       attendance: { month: '2026-11-01', today: '2026-11-17', children: [] },
       announcements: { items: [] },
@@ -242,5 +250,31 @@ describe('presença e comunicados da página', () => {
     expect(guardianAttendanceSchema.safeParse(attendance).success).toBe(true);
     attendance.children[0]!.entries[0]!.status = 'late';
     expect(guardianAttendanceSchema.safeParse(attendance).success).toBe(false);
+  });
+});
+
+describe('ainda não autorizaram o WhatsApp', () => {
+  it('contagem e o botão do envio guiado', () => {
+    expect(withoutConsentLabel(1)).toBe('1 responsável ainda não autorizou o WhatsApp.');
+    expect(withoutConsentLabel(3)).toBe('3 responsáveis ainda não autorizaram o WhatsApp.');
+    expect(guidedLinkStartLabel(1)).toBe('Mandar o link da página');
+    expect(guidedLinkStartLabel(3)).toBe('Mandar o link da página para os 3');
+  });
+
+  it('texto do link sem os nomes dos alunos: "da escola"', () => {
+    expect(
+      guardianLinkMessage({
+        guardianName: 'Marta Souza',
+        schoolName: 'Escolinha Fictícia',
+        childrenNames: [],
+        link: 'http://x.test/responsavel#t',
+        expiresAt: '2026-12-18T02:30:00Z',
+        timeZone: 'America/Sao_Paulo',
+      }),
+    ).toBe(
+      'Oi, Marta! Aqui é da Escolinha Fictícia. Pela página abaixo você acompanha as ' +
+        'mensalidades, a presença e os comunicados da escola: http://x.test/responsavel#t ' +
+        '(vale até 17/12).',
+    );
   });
 });

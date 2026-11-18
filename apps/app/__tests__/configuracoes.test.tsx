@@ -96,6 +96,12 @@ describe('página do responsável: escudo, borda e rodapé', () => {
     guardian: { firstName: 'Marta' },
     children: [],
     expiresAt: '2026-12-18T02:30:00Z',
+    consent: {
+      termsVersion: 'rascunho-2026-11-17',
+      termsAccepted: true,
+      whatsappVersion: 'rascunho-2026-11-17',
+      whatsappAllowed: false,
+    },
     invoices: { today: '2026-11-17', open: [], paid: [] },
     attendance: { month: '2026-11-01', today: '2026-11-17', children: [] },
     announcements: { items: [] },

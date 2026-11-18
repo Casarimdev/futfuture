@@ -4,6 +4,7 @@ import { firstName } from './attendanceStreak';
 import { joinPtBr } from './classGroup';
 import { oneLine } from './notifications';
 import { announcementAudience } from './announcements';
+import { guardianConsentSchema } from './guardianTerms';
 
 // Página do responsável (tarefa 17). O link pessoal é `{GUARDIAN_PAGE_URL}#<token>`: o token vai
 // no fragmento, que o navegador nunca manda ao servidor do site nem no Referer. A página manda o
@@ -122,15 +123,34 @@ export const guardianPageSchema = z.object({
   guardian: z.object({ firstName: z.string() }),
   children: z.array(z.object({ id: z.uuid(), firstName: z.string() })),
   expiresAt: z.string(),
-  invoices: guardianInvoicesSchema,
-  attendance: guardianAttendanceSchema,
-  announcements: guardianAnnouncementsSchema,
+  consent: guardianConsentSchema,
+  // Antes do aceite dos termos: as três seções vêm `null` (o banco não devolve nada).
+  invoices: guardianInvoicesSchema.nullable(),
+  attendance: guardianAttendanceSchema.nullable(),
+  announcements: guardianAnnouncementsSchema.nullable(),
 });
 
 export type GuardianPage = z.infer<typeof guardianPageSchema>;
 
+/** A página depois do aceite: as três seções sempre presentes. */
+export type GuardianPageAccepted = GuardianPage & {
+  invoices: GuardianInvoices;
+  attendance: GuardianAttendance;
+  announcements: GuardianAnnouncements;
+};
+
+/** A página já pode mostrar tudo (termos aceitos e as seções lidas). */
+export function isPageAccepted(page: GuardianPage): page is GuardianPageAccepted {
+  return (
+    page.consent.termsAccepted &&
+    page.invoices !== null &&
+    page.attendance !== null &&
+    page.announcements !== null
+  );
+}
+
 /** Códigos de erro da rota da página (o corpo é sempre `{ error: <código> }`). */
-export type GuardianPageError = 'link_invalid' | 'too_many_attempts';
+export type GuardianPageError = 'link_invalid' | 'too_many_attempts' | 'terms_version_outdated';
 
 /** "2026-12-17T13:00:00Z" → "17/12", no fuso da escola. */
 export function guardianLinkExpiryLabel(expiresAt: string, timeZone: string): string {
@@ -182,10 +202,12 @@ export function guardianLinkMessage(params: {
   timeZone: string;
 }): string {
   const children = joinPtBr(params.childrenNames.map((name) => oneLine(firstName(name))));
+  // Sem os nomes (ex.: envios do comunicado, que não leem os alunos): "da escola".
+  const whose = children ? `de ${children}` : 'da escola';
   return (
     `Oi, ${oneLine(firstName(params.guardianName))}! Aqui é da ${oneLine(params.schoolName)}. ` +
-    `Pela página abaixo você acompanha as mensalidades, a presença e os comunicados de ` +
-    `${children}: ${params.link.trim()} ` +
+    `Pela página abaixo você acompanha as mensalidades, a presença e os comunicados ${whose}: ` +
+    `${params.link.trim()} ` +
     `(vale até ${guardianLinkExpiryLabel(params.expiresAt, params.timeZone)}).`
   );
 }
@@ -232,6 +254,18 @@ export function guardianAnnouncementMeta(
     new Date(announcement.sentAt),
   );
   return `Para ${audience} · ${formatDayMonth(sentOn, today)}`;
+}
+
+/** "1 responsável ainda não autorizou o WhatsApp", "3 responsáveis ainda não autorizaram…". */
+export function withoutConsentLabel(count: number): string {
+  return count === 1
+    ? '1 responsável ainda não autorizou o WhatsApp.'
+    : `${count} responsáveis ainda não autorizaram o WhatsApp.`;
+}
+
+/** "Mandar o link da página" (1) ou "Mandar o link da página para os 3". */
+export function guidedLinkStartLabel(count: number): string {
+  return count === 1 ? 'Mandar o link da página' : `Mandar o link da página para os ${count}`;
 }
 
 /** Frases da página do responsável. Nenhuma diz se o link existiu. */

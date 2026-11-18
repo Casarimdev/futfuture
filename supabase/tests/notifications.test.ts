@@ -14,7 +14,9 @@ import {
   cleanup,
   createClassGroup,
   createSchool,
+  consentGuardians,
   createStudent,
+  giveGuardianConsent,
   createTestUser,
   currentMonth,
   invoiceRow,
@@ -122,6 +124,8 @@ async function freshInvoice(
     p_guardian_name: 'Responsável notificação (teste)',
     ...(options.email ? { p_guardian_email: options.email } : {}),
   });
+  // Tarefa 17: o WhatsApp automático só sai com consentimento; estes testes esperam o envio.
+  await giveGuardianConsent(student.guardian_id, { whatsapp: true });
   const plan = await adminInsertPlan(student, { start_month: lastMonth, due_day: 28 });
   const invoice = await adminInsertInvoice(
     invoiceRow(student, plan, { reference_month: month, due_date: lastDayOf(month) }),
@@ -814,6 +818,7 @@ describe('volume', () => {
         )),
       );
     }
+    await consentGuardians(school.id);
     const rows = [];
     for (const student of students) {
       const plan = await adminInsertPlan(student, { start_month: firstMonth, due_day: 10 });

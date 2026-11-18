@@ -26,6 +26,8 @@ import {
   type Student,
   type TestUser,
   type TuitionPlan,
+  consentGuardians,
+  giveGuardianConsent,
 } from './helpers';
 
 // Tarefa 17, bloco 2: cobranças na página do responsável (guardian_page_invoices).
@@ -192,6 +194,9 @@ beforeAll(async () => {
   brunoOpen = await invoice(bruno, planBruno!, month, true);
   caioOpen = await invoice(caio, planCaio!, month, true);
   daviOpen = await invoice(davi, planDavi!, month, true);
+  // As cobranças só aparecem depois do aceite dos termos (tarefa 17, bloco 5).
+  await consentGuardians(schoolA.id);
+  await consentGuardians(schoolB.id);
 });
 
 afterAll(async () => {
@@ -253,6 +258,7 @@ describe('guardian_page_invoices', () => {
       p_name: 'Eva Muitos Meses',
       p_guardian_name: 'Responsável Muitos Meses',
     });
+    await giveGuardianConsent(student.guardian_id);
     const plan = await planFor(student);
     for (let i = 1; i <= 13; i += 1) {
       const row = await invoice(student, plan, addMonths(month, -i));

@@ -74,10 +74,21 @@ const DELIVERIES: Deliveries = {
       phone: '+5512991230003',
     },
   ],
+  // Tarefa 17: o WhatsApp não saiu porque ainda não autorizaram.
+  withoutConsent: [
+    { guardianId: 'r4', name: 'Patrícia Gonçalves Lima', phone: '+5512991230004' },
+    { guardianId: 'r5', name: 'Rodrigo Souza', phone: '+5512991230005' },
+  ],
 };
 
 /** Logo depois de enviar: o segundo plano ainda manda para 18 dos 23. */
-const SENDING: Deliveries = { total: 23, reached: 5, inFlight: 18, notReceived: [] };
+const SENDING: Deliveries = {
+  total: 23,
+  reached: 5,
+  inFlight: 18,
+  notReceived: [],
+  withoutConsent: [],
+};
 
 export interface DevAnnouncementsApi {
   list: AnnouncementsListApi;
@@ -112,6 +123,14 @@ export function devAnnouncementsApi(
       newRequestId: () => '00000000-0000-4000-8000-0000000000aa',
     },
     detail: {
+      // Só desenvolvimento: o link é fictício e o WhatsApp não abre daqui.
+      issueGuardianLink: async () => ({
+        data: {
+          url: 'http://localhost:8081/responsavel#LinkFicticioSoParaAsTelasDeDesenvolvimento',
+          expiresAt: new Date(at.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+        error: null,
+      }),
       getAnnouncement: async (id) => {
         const item = visible().find((i) => i.id === id);
         return item ? { data: item, error: null } : { data: null, error: 'Não encontrado.' };

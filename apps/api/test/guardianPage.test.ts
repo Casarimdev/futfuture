@@ -28,6 +28,12 @@ const PAGE: GuardianPage = {
   guardian: { firstName: 'Marta' },
   children: [{ id: '11111111-1111-4111-8111-111111111111', firstName: 'Ana' }],
   expiresAt: '2026-12-17T13:00:00Z',
+  consent: {
+    termsVersion: 'rascunho-2026-11-17',
+    termsAccepted: true,
+    whatsappVersion: 'rascunho-2026-11-17',
+    whatsappAllowed: false,
+  },
   invoices: {
     today: '2026-11-17',
     open: [
@@ -71,11 +77,19 @@ const PAGE: GuardianPage = {
 /** Só o GOOD vale; EXPIRED e WRONG fazem o que o banco faz: null. */
 class MemoryPageStore implements GuardianPageStore {
   calls: string[] = [];
+  consentCalls: { token: string; termsVersion: string | null; whatsapp: boolean | null }[] = [];
   fail = false;
+  consentError: string | null = null;
   async access(token: string) {
     this.calls.push(token);
     if (this.fail) throw new StoreError('57014');
     return token === GOOD ? PAGE : null;
+  }
+  async consent(token: string, input: { termsVersion: string | null; whatsapp: boolean | null }) {
+    this.consentCalls.push({ token, ...input });
+    if (this.consentError) throw new StoreError(this.consentError);
+    if (token !== GOOD) return null;
+    return { termsAccepted: true, whatsappAllowed: input.whatsapp ?? false };
   }
 }
 
@@ -242,6 +256,80 @@ describe('POST /guardian-page', () => {
       headers: { authorization: 'Bearer qualquer' },
     });
     expect(response.statusCode).toBe(200);
+  });
+});
+
+describe('POST /guardian-page/consent', () => {
+  function consent(app: ReturnType<typeof buildApp>, payload: unknown, ip = '10.0.0.9') {
+    return app.inject({
+      method: 'POST',
+      url: '/guardian-page/consent',
+      payload: payload as Record<string, unknown>,
+      remoteAddress: ip,
+    });
+  }
+
+  it('grava o aceite e o WhatsApp e devolve o estado, sem cache', async () => {
+    const { app, store } = setup();
+    const response = await consent(app, {
+      token: GOOD,
+      termsVersion: 'rascunho-2026-11-17',
+      whatsapp: true,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ termsAccepted: true, whatsappAllowed: true });
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(store.consentCalls).toEqual([
+      { token: GOOD, termsVersion: 'rascunho-2026-11-17', whatsapp: true },
+    ]);
+  });
+
+  it('só o WhatsApp: os termos ficam como estão (null)', async () => {
+    const { app, store } = setup();
+    expect((await consent(app, { token: GOOD, whatsapp: false })).statusCode).toBe(200);
+    expect(store.consentCalls).toEqual([{ token: GOOD, termsVersion: null, whatsapp: false }]);
+  });
+
+  it('link que não vale, corpo vazio ou campo a mais: o mesmo 404 da página', async () => {
+    const { app, store } = setup();
+    for (const payload of [
+      { token: WRONG, whatsapp: true },
+      { token: GOOD },
+      { token: GOOD, whatsapp: true, ip: '1.2.3.4' },
+      { token: 'curto', whatsapp: true },
+    ]) {
+      const response = await consent(app, payload);
+      expect(response.statusCode).toBe(404);
+      expect(response.json()).toEqual({ error: 'link_invalid' });
+    }
+    expect(store.consentCalls.map((call) => call.token)).toEqual([WRONG]);
+  });
+
+  it('termos mudaram: 409 com o código', async () => {
+    const { app, store } = setup();
+    store.consentError = 'terms_version_outdated';
+    const response = await consent(app, { token: GOOD, termsVersion: 'velha' });
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toEqual({ error: 'terms_version_outdated' });
+  });
+
+  it('o mesmo limite de tentativas: inválidos contam, válido passa', async () => {
+    const { app } = setup();
+    for (let i = 0; i < 30; i += 1) {
+      expect((await consent(app, { token: WRONG, whatsapp: true })).statusCode).toBe(404);
+    }
+    expect((await consent(app, { token: WRONG, whatsapp: true })).statusCode).toBe(429);
+    expect((await consent(app, { token: GOOD, whatsapp: true })).statusCode).toBe(200);
+  });
+
+  it('o token nunca vai para o log', async () => {
+    const { app, logs } = setup();
+    await consent(app, { token: GOOD, termsVersion: 'rascunho-2026-11-17' });
+    await consent(app, { token: WRONG, whatsapp: true });
+    const text = logs.join(' ');
+    expect(text).toContain('guardian_page_consent');
+    expect(text).not.toContain(GOOD);
+    expect(text).not.toContain(WRONG);
   });
 });
 
@@ -440,6 +528,47 @@ describe('leitura da página com a service role', () => {
     const { client, signs } = adminWith(ALL);
     expect((await supabaseGuardianPageStore(client).access(GOOD))!.school.logoUrl).toBeNull();
     expect(signs).toEqual([]);
+  });
+
+  it('antes do aceite: só o cabeçalho, sem chamar as outras leituras', async () => {
+    const { client, calls } = adminWith({
+      ...ALL,
+      guardian_page_access: {
+        data: { ...header, children: [], consent: { ...header.consent, termsAccepted: false } },
+        error: null,
+      },
+    });
+    const result = await supabaseGuardianPageStore(client).access(GOOD);
+    expect(calls.map((c) => c.fn)).toEqual(['guardian_page_access']);
+    expect(result).toMatchObject({ invoices: null, attendance: null, announcements: null });
+    expect(result!.consent.termsAccepted).toBe(false);
+  });
+
+  it('consentimento: chama guardian_page_consent com os três parâmetros', async () => {
+    const { client, calls } = adminWith({
+      guardian_page_consent: { data: { termsAccepted: true, whatsappAllowed: false }, error: null },
+    });
+    expect(
+      await supabaseGuardianPageStore(client).consent(GOOD, { termsVersion: 'v', whatsapp: null }),
+    ).toEqual({ termsAccepted: true, whatsappAllowed: false });
+    expect(calls).toEqual([
+      {
+        fn: 'guardian_page_consent',
+        args: { p_token: GOOD, p_terms_version: 'v', p_whatsapp: null },
+      },
+    ]);
+  });
+
+  it('consentimento com a versão antiga: o código do banco', async () => {
+    const { client } = adminWith({
+      guardian_page_consent: {
+        data: null,
+        error: { code: 'P0001', hint: 'terms_version_outdated', message: 'detalhe' },
+      },
+    });
+    await expect(
+      supabaseGuardianPageStore(client).consent(GOOD, { termsVersion: 'x', whatsapp: null }),
+    ).rejects.toMatchObject({ code: 'terms_version_outdated' });
   });
 
   it('se qualquer uma diz que o link não vale, a página não vale', async () => {

@@ -35,6 +35,12 @@ const PAGE: GuardianPage = {
   ],
   // 02:30 UTC do dia 18 ainda é 17/12 em São Paulo.
   expiresAt: '2026-12-18T02:30:00Z',
+  consent: {
+    termsVersion: 'rascunho-2026-11-17',
+    termsAccepted: true,
+    whatsappVersion: 'rascunho-2026-11-17',
+    whatsappAllowed: false,
+  },
   invoices: { today: '2026-11-17', open: [], paid: [] },
   attendance: {
     month: '2026-11-01',

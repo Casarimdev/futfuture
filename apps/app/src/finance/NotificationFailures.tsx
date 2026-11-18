@@ -3,6 +3,7 @@ import {
   NOTIFICATION_KIND_LABELS,
   joinPtBr,
   renderNotification,
+  withoutConsentLabel,
   schoolToday,
   whatsAppLink,
 } from '@futfuture/shared';
@@ -11,6 +12,7 @@ import { Check, MessageCircleWarning } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { guardianLinkApi, type GuardianLinkApi } from '../students/guardianLinkApi';
+import { WithoutConsentGroup, type WithoutConsentItem } from '../students/WithoutConsentGroup';
 import type { SchoolSummary } from '../auth/AuthProvider';
 import { FormMessage } from '../auth/FormMessage';
 import type { Result } from '../classGroups/api';
@@ -76,12 +78,15 @@ export function failureMessage(
 }
 
 interface FailuresCardProps {
+  /** Falhas de envio. */
   count: number;
+  /** Quem ainda não autorizou o WhatsApp (tarefa 17), contado à parte. */
+  withoutConsent?: number;
   onOpen: () => void;
 }
 
 /** Cartão do Financeiro: só aparece quando alguém não recebeu. */
-export function NotificationFailuresCard({ count, onOpen }: FailuresCardProps) {
+export function NotificationFailuresCard({ count, withoutConsent = 0, onOpen }: FailuresCardProps) {
   const theme = useTheme();
   return (
     <Card testID="notification-failures-card" hoverable={false}>
@@ -89,9 +94,12 @@ export function NotificationFailuresCard({ count, onOpen }: FailuresCardProps) {
         <Text variant="heading" accessibilityRole="header" style={styles.shrink}>
           Mensagens que não chegaram
         </Text>
-        <Tag label="Não chegou" tone="danger" Icon={MessageCircleWarning} />
+        {count > 0 ? <Tag label="Não chegou" tone="danger" Icon={MessageCircleWarning} /> : null}
       </View>
-      <Text color="inkMuted">{failuresCountLabel(count)}</Text>
+      {count > 0 ? <Text color="inkMuted">{failuresCountLabel(count)}</Text> : null}
+      {withoutConsent > 0 ? (
+        <Text color="inkMuted">{withoutConsentLabel(withoutConsent)}</Text>
+      ) : null}
       <TextLink
         label="Ver quem não recebeu"
         chevron
@@ -207,77 +215,107 @@ export function NotificationFailuresView({
       <EmptyState Icon={Check} message="Todos os responsáveis receberam as últimas mensagens." />
     );
   } else {
+    const failed = load.items.filter((item) => item.reason === 'failed');
+    // Ainda não autorizaram o WhatsApp (tarefa 17): grupo à parte, com o link da página.
+    const withoutConsent: (WithoutConsentItem & { failure: NotificationFailure })[] = load.items
+      .filter((item) => item.reason === 'without_consent' && item.guardianPhone)
+      .map((item) => ({
+        guardianId: item.guardianId,
+        name: item.guardianName ?? 'Responsável',
+        phone: item.guardianPhone!,
+        childrenNames: item.studentName ? [item.studentName] : [],
+        failure: item,
+      }));
     content = (
       <>
-        <Text color="inkMuted">
-          Quando a última mensagem automática não chega, mande a mesma mensagem pelo seu WhatsApp.
-        </Text>
         <FormMessage message={openError} tone="error" />
-        <Card testID="notification-failures" hoverable={false}>
-          <View onLayout={(event) => setListWidth(event.nativeEvent.layout.width)}>
-            {load.items.map((failure, index) => {
-              const name = failure.guardianName ?? 'Responsável';
-              const detail = failureDetail(failure, school.timezone);
-              const isOpened = opened.has(failure.guardianId);
-              let action = null;
-              if (!isOpened && failure.guardianPhone) {
-                const phone = failure.guardianPhone;
-                action = (
-                  <Button
-                    label="Mandar pelo WhatsApp"
-                    accessibilityLabel={`Mandar pelo WhatsApp para ${name}`}
-                    variant="secondary"
-                    onPress={() => void send(failure, phone)}
-                  />
-                );
-              } else if (!isOpened) {
-                action = (
-                  <Text variant="caption" color="inkMuted">
-                    Sem telefone cadastrado
-                  </Text>
-                );
-              }
-              return (
-                <View
-                  key={failure.guardianId}
-                  testID={`failure-${failure.guardianId}`}
-                  style={[
-                    stacked ? styles.stacked : styles.row,
-                    {
-                      gap: stacked ? theme.space[2] : theme.space[3],
-                      paddingVertical: theme.space[3],
-                    },
-                    index < load.items.length - 1 && {
-                      borderBottomWidth: theme.line.border,
-                      borderBottomColor: theme.colors.border,
-                    },
-                  ]}
-                >
-                  <View
-                    accessible
-                    // Depois de abrir o WhatsApp, o rótulo muda e é anunciado ao leitor de tela.
-                    accessibilityLabel={`${name}, ${isOpened ? 'aberto no WhatsApp' : 'não chegou'}: ${detail}`}
-                    accessibilityLiveRegion="polite"
-                    style={[!stacked && styles.fill, { gap: theme.space[1] }]}
-                  >
-                    <Text variant="bodyStrong">{name}</Text>
+        {failed.length > 0 ? (
+          <Text color="inkMuted">
+            Quando a última mensagem automática não chega, mande a mesma mensagem pelo seu WhatsApp.
+          </Text>
+        ) : null}
+        {failed.length > 0 ? (
+          <Card testID="notification-failures" hoverable={false}>
+            <View onLayout={(event) => setListWidth(event.nativeEvent.layout.width)}>
+              {failed.map((failure, index) => {
+                const name = failure.guardianName ?? 'Responsável';
+                const detail = failureDetail(failure, school.timezone);
+                const isOpened = opened.has(failure.guardianId);
+                let action = null;
+                if (!isOpened && failure.guardianPhone) {
+                  const phone = failure.guardianPhone;
+                  action = (
+                    <Button
+                      label="Mandar pelo WhatsApp"
+                      accessibilityLabel={`Mandar pelo WhatsApp para ${name}`}
+                      variant="secondary"
+                      onPress={() => void send(failure, phone)}
+                    />
+                  );
+                } else if (!isOpened) {
+                  action = (
                     <Text variant="caption" color="inkMuted">
-                      {detail}
+                      Sem telefone cadastrado
                     </Text>
-                    <View style={styles.tags}>
-                      {isOpened ? (
-                        <Tag label="Aberto no WhatsApp" Icon={Check} />
-                      ) : (
-                        <Tag label="Não chegou" tone="danger" Icon={MessageCircleWarning} />
-                      )}
+                  );
+                }
+                return (
+                  <View
+                    key={failure.guardianId}
+                    testID={`failure-${failure.guardianId}`}
+                    style={[
+                      stacked ? styles.stacked : styles.row,
+                      {
+                        gap: stacked ? theme.space[2] : theme.space[3],
+                        paddingVertical: theme.space[3],
+                      },
+                      index < failed.length - 1 && {
+                        borderBottomWidth: theme.line.border,
+                        borderBottomColor: theme.colors.border,
+                      },
+                    ]}
+                  >
+                    <View
+                      accessible
+                      // Depois de abrir o WhatsApp, o rótulo muda e é anunciado ao leitor de tela.
+                      accessibilityLabel={`${name}, ${isOpened ? 'aberto no WhatsApp' : 'não chegou'}: ${detail}`}
+                      accessibilityLiveRegion="polite"
+                      style={[!stacked && styles.fill, { gap: theme.space[1] }]}
+                    >
+                      <Text variant="bodyStrong">{name}</Text>
+                      <Text variant="caption" color="inkMuted">
+                        {detail}
+                      </Text>
+                      <View style={styles.tags}>
+                        {isOpened ? (
+                          <Tag label="Aberto no WhatsApp" Icon={Check} />
+                        ) : (
+                          <Tag label="Não chegou" tone="danger" Icon={MessageCircleWarning} />
+                        )}
+                      </View>
                     </View>
+                    {action}
                   </View>
-                  {action}
-                </View>
-              );
-            })}
-          </View>
-        </Card>
+                );
+              })}
+            </View>
+          </Card>
+        ) : null}
+        {withoutConsent.length > 0 ? (
+          <Card hoverable={false}>
+            <WithoutConsentGroup
+              items={withoutConsent}
+              school={school}
+              api={api}
+              onSendMessage={(item) => {
+                const failure = withoutConsent.find(
+                  (entry) => entry.guardianId === item.guardianId,
+                )!.failure;
+                void send(failure, item.phone);
+              }}
+            />
+          </Card>
+        ) : null}
       </>
     );
   }
