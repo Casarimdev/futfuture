@@ -139,6 +139,8 @@ export async function sendReminders(
         sent,
         failed,
         skipped: skipped.length,
+        // WhatsApp sem consentimento do responsável (tarefa 17): gravado como 'skipped'.
+        no_whatsapp_consent: skipped.filter((item) => item.reason === 'no_whatsapp_consent').length,
         more: items.length > perRun ? 1 : 0,
       });
       summary.changed += sent;

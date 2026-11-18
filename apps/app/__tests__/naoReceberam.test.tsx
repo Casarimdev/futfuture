@@ -2,12 +2,31 @@ import { renderNotification, whatsAppLink } from '@futfuture/shared';
 import { router } from 'expo-router';
 import { act, fireEvent, screen, within } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
-import { failureDetail, failuresCountLabel } from '../src/finance/NotificationFailures';
+import {
+  failureDetail,
+  failureMessage,
+  failuresCountLabel,
+} from '../src/finance/NotificationFailures';
+import type { NotificationFailure } from '../src/finance/api';
+import { guardianLinkApi } from '../src/students/guardianLinkApi';
 import { useLayoutMode } from '../src/frame/useLayoutMode';
 import { renderApp } from '../test/renderApp';
 import { supabaseMock } from '../test/supabaseMock';
 
 jest.mock('../src/lib/supabase');
+jest.mock('../src/students/guardianLinkApi', () => ({
+  guardianLinkApi: {
+    issueGuardianLink: jest.fn(async () => ({
+      data: {
+        url: 'http://localhost:8081/responsavel#LinkDeTeste',
+        expiresAt: '2026-12-17T13:00:00Z',
+      },
+      error: null,
+    })),
+    revokeGuardianLinks: jest.fn(),
+    openUrl: jest.fn(),
+  },
+}));
 jest.mock('../src/frame/useLayoutMode', () => ({ useLayoutMode: jest.fn(() => 'narrow') }));
 jest.mock('../src/lib/env', () => ({
   ...jest.requireActual('../src/lib/env'),
@@ -118,7 +137,7 @@ describe('lista "quem não recebeu"', () => {
     ).toBeOnTheScreen();
   });
 
-  it('"Mandar pelo WhatsApp" abre a mesma mensagem, sem link, e marca a linha', async () => {
+  it('"Mandar pelo WhatsApp" abre a mesma mensagem, com o link da página, e marca a linha', async () => {
     await openAt('/financeiro/nao-receberam');
     const maria = await screen.findByTestId('failure-resp-maria');
     await fireEvent.press(
@@ -133,9 +152,11 @@ describe('lista "quem não recebeu"', () => {
         dueDate: '2026-11-15',
         amountCents: 15000,
       },
-      null,
+      'http://localhost:8081/responsavel#LinkDeTeste',
     ).text;
+    expect(guardianLinkApi.issueGuardianLink).toHaveBeenCalledWith('resp-maria');
     expect(openURL).toHaveBeenCalledWith(whatsAppLink('+5512991234567', text));
+    expect(text).toContain('http://localhost:8081/responsavel#LinkDeTeste');
     expect(openURL.mock.calls[0]![0]).toMatch(
       /^https:\/\/wa\.me\/5512991234567\?text=Oi%2C%20Maria/,
     );
@@ -203,9 +224,43 @@ describe('textos', () => {
           dueDate: '2026-11-09',
           amountCents: 15000,
           invoiceStatus: 'overdue',
+          reason: 'failed',
         },
         'America/Sao_Paulo',
       ),
     ).toBe('Aluno · 7 dias de atraso · WhatsApp · 16/11');
+  });
+});
+
+describe('link da página na mensagem (tarefa 17)', () => {
+  it('erro ao criar o link: a frase na tela e o WhatsApp não abre', async () => {
+    jest
+      .mocked(guardianLinkApi.issueGuardianLink)
+      .mockResolvedValueOnce({ data: null, error: 'Sem conexão com a internet.' });
+    await openAt('/financeiro/nao-receberam');
+    const maria = await screen.findByTestId('failure-resp-maria');
+    await fireEvent.press(
+      within(maria).getByRole('button', { name: 'Mandar pelo WhatsApp para Maria Teste' }),
+    );
+    expect(await screen.findByText('Sem conexão com a internet.')).toBeOnTheScreen();
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it('o aviso de pago sai sempre sem link', () => {
+    const paid = {
+      guardianId: 'resp-joao',
+      guardianName: 'João Teste',
+      guardianPhone: '+5512990000000',
+      invoiceId: 'c-bia',
+      studentName: 'Bia Teste',
+      kind: 'paid',
+      channels: ['whatsapp'],
+      at: '2026-11-14T15:00:00Z',
+      dueDate: '2026-11-10',
+      amountCents: 13500,
+      invoiceStatus: 'paid',
+      reason: 'failed',
+    } satisfies NotificationFailure;
+    expect(failureMessage(paid, 'Escolinha', 'http://link.test#x')).not.toContain('link.test');
   });
 });

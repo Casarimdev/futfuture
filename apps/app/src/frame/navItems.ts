@@ -5,6 +5,7 @@ import {
   House,
   Layers,
   Megaphone,
+  Settings,
   UserCog,
   Users,
   Wallet,
@@ -35,6 +36,14 @@ export const SIDEBAR_ITEMS: readonly NavItem[] = [
   // Fora da barra do celular (já tem 5 itens): lá, o botão fica no fim do Início.
   { label: 'Comunicados', Icon: Megaphone, href: '/comunicados', bottomNav: false },
   { label: 'Equipe', Icon: UserCog, href: '/equipe', requires: 'manageTeam', bottomNav: false },
+  // Cor e escudo da página dos pais (tarefa 17). No celular, no fim do Início.
+  {
+    label: 'Configurações',
+    Icon: Settings,
+    href: '/configuracoes',
+    requires: 'editSchool',
+    bottomNav: false,
+  },
 ];
 
 /** Itens do menu lateral que o papel do usuário vê. */

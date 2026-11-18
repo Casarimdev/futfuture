@@ -55,6 +55,8 @@ export interface HomeViewProps {
   onSignOut: () => void;
   /** De onde as listas do WhatsApp leem os contatos. Padrão: o banco (só /dev/telas troca). */
   loadContacts?: (ids: string[]) => Promise<Result<StudentContact[]>>;
+  /** Link da página do responsável na cobrança. Padrão: a API (só /dev/telas troca). */
+  linkFor?: (guardianId: string) => Promise<Result<{ url: string }>>;
 }
 
 /**
@@ -71,6 +73,7 @@ export function HomeView({
   retryHistory,
   onSignOut,
   loadContacts,
+  linkFor,
 }: HomeViewProps) {
   const router = useRouter();
   const theme = useTheme();
@@ -199,6 +202,7 @@ export function HomeView({
               finance={finance}
               schoolName={school.name}
               loadContacts={loadContacts}
+              {...(linkFor ? { linkFor } : {})}
             />,
           ]
         : [
@@ -342,6 +346,13 @@ export function HomeView({
       )}
       {wide || !permissions.manageTeam ? null : (
         <Button label="Equipe" variant="secondary" onPress={() => router.push('/equipe')} />
+      )}
+      {wide || !permissions.editSchool ? null : (
+        <Button
+          label="Configurações"
+          variant="secondary"
+          onPress={() => router.push('/configuracoes')}
+        />
       )}
       {wide ? null : (
         <Button label="Meus dados" variant="secondary" onPress={() => router.push('/meus-dados')} />

@@ -14,8 +14,11 @@ export interface WhatsAppItem {
   name: string;
   /** Linha de apoio ("Faltou aos 2 últimos treinos", "Venceu em 10 de outubro · R$ 150,00"). */
   detail: string;
-  /** Texto pronto para o responsável (`null` se não dá para montar). */
-  message: (guardianName: string) => string;
+  /**
+   * Texto pronto para o responsável. `link`: o link da página do responsável, quando o painel
+   * cria um (cobrança, tarefa 17); `null` nos outros.
+   */
+  message: (guardianName: string, link: string | null) => string;
 }
 
 export interface WhatsAppPanelProps {
@@ -28,6 +31,11 @@ export interface WhatsAppPanelProps {
   items: readonly WhatsAppItem[];
   /** De onde vêm os contatos. Padrão: o banco (só a tela /dev/telas troca, com dados fictícios). */
   loadContacts?: (ids: string[]) => Promise<Result<StudentContact[]>>;
+  /**
+   * Cria o link da página do responsável antes de abrir o WhatsApp (cobrança). Sem ele, a
+   * mensagem vai sem link. Erro: a frase na tela, sem abrir o WhatsApp.
+   */
+  linkFor?: (guardianId: string) => Promise<Result<{ url: string }>>;
 }
 
 const loadFromDatabase = (ids: string[]) => getStudentContacts(ids, true);
@@ -59,6 +67,7 @@ function OpenPanel({
   action,
   items,
   loadContacts = loadFromDatabase,
+  linkFor,
 }: WhatsAppPanelProps) {
   const theme = useTheme();
   // Largura da lista: abaixo de `size-content-max`, nome em cima e botão embaixo.
@@ -84,10 +93,19 @@ function OpenPanel({
     };
   }, [idsKey, loadContacts]);
 
-  async function open(item: WhatsAppItem, guardian: { name: string; phone: string }) {
+  async function open(item: WhatsAppItem, guardian: { id: string; name: string; phone: string }) {
     setOpenError(null);
+    let link: string | null = null;
+    if (linkFor) {
+      const issued = await linkFor(guardian.id);
+      if (issued.error !== null) {
+        setOpenError(issued.error);
+        return;
+      }
+      link = issued.data.url;
+    }
     try {
-      await Linking.openURL(whatsAppLink(guardian.phone, item.message(guardian.name)));
+      await Linking.openURL(whatsAppLink(guardian.phone, item.message(guardian.name, link)));
       setOpened((previous) => new Set(previous).add(item.id));
     } catch {
       setOpenError(OPEN_FAILED_MESSAGE);

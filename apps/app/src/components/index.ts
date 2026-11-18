@@ -2,6 +2,7 @@ export { AttendanceChip } from './AttendanceChip';
 export { Avatar } from './Avatar';
 export { Button, type ButtonVariant } from './Button';
 export { Card } from './Card';
+export { CheckboxRow } from './CheckboxRow';
 export { ChoiceList, type ChoiceOption } from './ChoiceList';
 export { ConfirmCard, type ConfirmAction } from './ConfirmCard';
 export { DataHeader, DataRow, visibleColumns, type DataColumn } from './DataRow';

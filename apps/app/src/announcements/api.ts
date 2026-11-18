@@ -98,6 +98,8 @@ export interface Deliveries {
   reached: number;
   inFlight: number;
   notReceived: { guardianId: string; name: string; phone: string }[];
+  /** O WhatsApp não saiu porque ainda não autorizaram (tarefa 17), sem falha de envio. */
+  withoutConsent: { guardianId: string; name: string; phone: string }[];
 }
 
 export async function getDeliveries(id: string): Promise<Result<Deliveries>> {
@@ -108,17 +110,20 @@ export async function getDeliveries(id: string): Promise<Result<Deliveries>> {
     reached: number;
     in_flight: number;
     not_received: { guardian_id: string; name: string; phone: string }[];
+    without_consent?: { guardian_id: string; name: string; phone: string }[];
   };
+  const toGuardian = (g: { guardian_id: string; name: string; phone: string }) => ({
+    guardianId: g.guardian_id,
+    name: g.name,
+    phone: g.phone,
+  });
   return {
     data: {
       total: raw.total,
       reached: raw.reached,
       inFlight: raw.in_flight,
-      notReceived: raw.not_received.map((g) => ({
-        guardianId: g.guardian_id,
-        name: g.name,
-        phone: g.phone,
-      })),
+      notReceived: raw.not_received.map(toGuardian),
+      withoutConsent: (raw.without_consent ?? []).map(toGuardian),
     },
     error: null,
   };

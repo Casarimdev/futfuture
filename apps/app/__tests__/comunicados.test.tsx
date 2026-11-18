@@ -130,6 +130,7 @@ describe('textos', () => {
         total: 23,
         reached: 21,
         inFlight: 0,
+        withoutConsent: [],
         notReceived: [
           { guardianId: 'r1', name: 'Ana', phone: '+5512991234567' },
           { guardianId: 'r2', name: 'Bia', phone: '+5512991234568' },
@@ -310,6 +311,7 @@ describe('detalhe', () => {
     total: 2,
     reached: 1,
     inFlight: 0,
+    withoutConsent: [],
     notReceived: [{ guardianId: 'r2', name: 'Bia Teste', phone: '+5512991234568' }],
   };
 
@@ -321,6 +323,13 @@ describe('detalhe', () => {
     const getDeliveries = jest.fn(async () => ({ data: deliveries, error: null }));
     let current = item;
     const api: AnnouncementDetailApi = {
+      issueGuardianLink: async () => ({
+        data: {
+          url: 'http://localhost:8081/responsavel#LinkDeTeste',
+          expiresAt: '2026-12-17T13:00:00Z',
+        },
+        error: null,
+      }),
       getAnnouncement: async () => ({ data: current, error: null }),
       getDeliveries,
       listClassGroupNames: async () => ({ data: NAMES, error: null }),
@@ -419,6 +428,7 @@ describe('envio em segundo plano e envio guiado', () => {
     total: 23,
     reached: 20,
     inFlight: 0,
+    withoutConsent: [],
     notReceived: [
       { guardianId: 'r1', name: 'Ana Souza', phone: '+5512991230001' },
       { guardianId: 'r2', name: 'Bia Lima', phone: '+5512991230002' },
@@ -430,6 +440,13 @@ describe('envio em segundo plano e envio guiado', () => {
     const item = announcement();
     const openUrl = jest.fn<Promise<void>, [string]>(async () => undefined);
     const api: AnnouncementDetailApi = {
+      issueGuardianLink: async () => ({
+        data: {
+          url: 'http://localhost:8081/responsavel#LinkDeTeste',
+          expiresAt: '2026-12-17T13:00:00Z',
+        },
+        error: null,
+      }),
       getAnnouncement: async () => ({ data: item, error: null }),
       getDeliveries: async () => ({ data: deliveries, error: null }),
       listClassGroupNames: async () => ({ data: NAMES, error: null }),

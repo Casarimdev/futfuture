@@ -14,6 +14,7 @@ import type { FinanceSummary } from '../finance/financeSummary';
 import { useLayoutMode } from '../frame/useLayoutMode';
 import { useTheme } from '../theme';
 import { WhatsAppPanel, type WhatsAppPanelProps } from './WhatsAppPanel';
+import { guardianLinkApi } from '../students/guardianLinkApi';
 
 /** Cartão de resumo: título pequeno em cima e o número grande (docs/design/…-inicio-computador). */
 function SummaryCard({
@@ -227,10 +228,12 @@ export function OverdueCard({
   finance,
   schoolName,
   loadContacts,
+  linkFor = guardianLinkApi.issueGuardianLink,
 }: {
   finance: FinanceSummary;
   schoolName: string;
   loadContacts?: WhatsAppPanelProps['loadContacts'];
+  linkFor?: WhatsAppPanelProps['linkFor'];
 }) {
   const [open, setOpen] = useState(false);
   const count = finance.overdue.length;
@@ -261,15 +264,20 @@ export function OverdueCard({
           id: item.studentId,
           name: item.studentName,
           detail: `Venceu em ${formatDayMonth(item.dueDate)} · ${formatBRL(item.amountCents)}`,
-          message: (guardianName) =>
-            overdueMessage({
-              guardianName,
-              schoolName,
-              studentName: item.studentName,
-              dueDate: item.dueDate,
-              amountCents: item.amountCents,
-            }),
+          message: (guardianName, link) =>
+            overdueMessage(
+              {
+                guardianName,
+                schoolName,
+                studentName: item.studentName,
+                dueDate: item.dueDate,
+                amountCents: item.amountCents,
+              },
+              link,
+            ),
         }))}
+        // Tarefa 17: a cobrança vai com o link da página do responsável, onde está o Pix.
+        linkFor={linkFor}
       />
     </SummaryCard>
   );
