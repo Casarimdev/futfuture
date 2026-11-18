@@ -28,6 +28,7 @@ describe('rolePermissions', () => {
       viewFinance: true,
       viewGuardians: true,
       manageTeam: true,
+      editSchool: true,
       writeAnnouncements: true,
     });
   });
@@ -39,6 +40,7 @@ describe('rolePermissions', () => {
       viewFinance: true,
       viewGuardians: true,
       manageTeam: false,
+      editSchool: false,
       writeAnnouncements: true,
     });
   });

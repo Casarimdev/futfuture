@@ -13,6 +13,11 @@ import {
   type FinanceInvoice,
   type SchoolExportData,
   type TeamMember,
+  GUARDIAN_TERMS_VERSION,
+  GUARDIAN_WHATSAPP_CONSENT_VERSION,
+  SCHOOL_COLOR_PRESETS,
+  type GuardianInvoices,
+  type GuardianPage,
 } from '@futfuture/shared';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { FileSpreadsheet, Pencil, Plus } from 'lucide-react-native';
@@ -38,6 +43,9 @@ import {
   type NotificationFailuresApi,
 } from '../../finance/NotificationFailures';
 import { AppFrame } from '../../frame/AppFrame';
+import { GuardianPageView } from '../../guardianPage/GuardianPageView';
+import type { SchoolBrand, SchoolSettingsApi } from '../../settings/api';
+import { SchoolSettingsView } from '../../settings/SchoolSettingsView';
 import { LayoutModeOverride } from '../../frame/useLayoutMode';
 import { HomeView } from '../../home/HomeView';
 import { WeekScheduleCard } from '../../home/WeekScheduleCard';
@@ -49,6 +57,8 @@ import type {
   StudentContact,
   StudentListItem,
 } from '../../students/api';
+import { GuardianPageCard } from '../../students/GuardianPageCard';
+import type { GuardianLinkApi } from '../../students/guardianLinkApi';
 import { OpenInvoiceList, openInvoicesMessage } from '../../students/OpenInvoiceList';
 import { StudentsList } from '../../students/StudentsList';
 import type { PendingInvite, SelfMember } from '../../team/api';
@@ -140,7 +150,11 @@ const CONTACTS: StudentContact[] = PEOPLE.map(([name, guardianName, , active], i
   id: `aluno-${i}`,
   name,
   active,
-  guardian: { name: guardianName, phone: `+5512990000${String(i).padStart(3, '0')}` },
+  guardian: {
+    id: `responsavel-${i}`,
+    name: guardianName,
+    phone: `+5512990000${String(i).padStart(3, '0')}`,
+  },
 }));
 
 /**
@@ -246,7 +260,224 @@ const SCREENS = {
   comunicadoAgendado: 'Comunicado agendado para as 08:00 (cancelar envio)',
   comunicadoTreinador: 'Comunicado visto pelo treinador (sem envios)',
   comunicadoEnviando: 'Comunicado logo depois de enviar (o envio continua em segundo plano)',
+  responsavel: 'Página do responsável (cobranças com Pix, uma atrasada sem Pix, pagamentos)',
+  responsavelEmDia: 'Página do responsável sem mensalidade em aberto',
+  responsavelTermos: 'Página do responsável no primeiro acesso: aceite dos termos e WhatsApp',
+  responsavelCorClara: 'Página do responsável com cor clara (amarelo: borda no topo e no botão)',
+  configuracoes: 'Configurações: cor e escudo da página dos pais (escolha Amarelo para a borda)',
+  responsavelLinkInvalido:
+    'Página do responsável: link que não vale (errado, vencido ou desativado)',
+  responsavelTentativas: 'Página do responsável: muitas tentativas',
+  responsavelSemConexao: 'Página do responsável: sem conexão',
+  linkResponsavel: 'Ficha do aluno: cartão "Página do responsável" (enviar e desativar o link)',
 } as const;
+type GuardianPageScreen =
+  | 'responsavel'
+  | 'responsavelEmDia'
+  | 'responsavelTermos'
+  | 'responsavelCorClara'
+  | 'responsavelLinkInvalido'
+  | 'responsavelTentativas'
+  | 'responsavelSemConexao';
+const GUARDIAN_PAGE_STATUS = {
+  responsavel: 'ready',
+  responsavelEmDia: 'ready',
+  responsavelTermos: 'ready',
+  responsavelCorClara: 'ready',
+  responsavelLinkInvalido: 'invalid',
+  responsavelTentativas: 'limited',
+  responsavelSemConexao: 'network',
+} as const satisfies Record<GuardianPageScreen, string>;
+
+function isGuardianPageScreen(screen: string): screen is GuardianPageScreen {
+  return screen in GUARDIAN_PAGE_STATUS;
+}
+
+/** A página do responsável com dados fictícios (sem a moldura do app do dono). */
+/**
+ * Cobranças fictícias da página do responsável: uma atrasada do mês passado (sem Pix pronto),
+ * as duas deste mês com o Pix fictício e três pagamentos. Sem cobrança: nada em aberto.
+ */
+function devGuardianInvoices(today: string, screen: GuardianPageScreen): GuardianInvoices {
+  const month = monthStart(today);
+  const last = addMonths(month, -1);
+  const id = (n: number) => `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`;
+  const pix = (n: number) => `FUTFUTURE-PIX-FICTICIO-${id(n)}`;
+  const paid = [1, 2, 3].map((back, i) => ({
+    id: id(10 + i),
+    studentFirstName: i === 2 ? 'Bernardo' : 'Ana',
+    referenceMonth: addMonths(month, -back - 1),
+    amountCents: i === 2 ? 13500 : 15000,
+    paidAt: `${addMonths(month, -back - 1).slice(0, 8)}09T15:00:00Z`,
+  }));
+  if (screen === 'responsavelEmDia') return { today, open: [], paid };
+  return {
+    today,
+    open: [
+      {
+        id: id(1),
+        studentFirstName: 'Ana',
+        referenceMonth: last,
+        dueDate: `${last.slice(0, 8)}10`,
+        amountCents: 15000,
+        status: 'overdue',
+        pixCopyPaste: null,
+        pixExpiresAt: null,
+      },
+      {
+        id: id(2),
+        studentFirstName: 'Ana',
+        referenceMonth: month,
+        dueDate: addDays(addMonths(month, 1), -1),
+        amountCents: 15000,
+        status: 'pending',
+        pixCopyPaste: pix(2),
+        pixExpiresAt: null,
+      },
+      {
+        id: id(3),
+        studentFirstName: 'Bernardo',
+        referenceMonth: month,
+        dueDate: addDays(addMonths(month, 1), -1),
+        amountCents: 13500,
+        status: 'pending',
+        pixCopyPaste: pix(3),
+        pixExpiresAt: null,
+      },
+    ],
+    paid,
+  };
+}
+
+/**
+ * Presença do mês e comunicados fictícios da página do responsável: Ana com chamadas dos
+ * últimos dias (uma falta e uma justificada), Bernardo sem chamada; dois comunicados, um com
+ * texto longo em parágrafos.
+ */
+function devGuardianAttendanceAndAnnouncements(
+  today: string,
+): Pick<GuardianPage, 'attendance' | 'announcements'> {
+  const month = monthStart(today);
+  const days = [6, 4, 2, 0].map((back) => addDays(today, -back)).filter((day) => day >= month);
+  const statuses = ['present', 'absent', 'excused', 'present'] as const;
+  return {
+    attendance: {
+      month,
+      today,
+      children: [
+        {
+          id: '00000000-0000-4000-8000-000000000001',
+          firstName: 'Ana',
+          entries: days.map((date, i) => ({
+            date,
+            classGroupName: i % 2 === 0 ? 'Sub-9 Manhã' : 'Futsal Sub-11 Avançado',
+            status: statuses[i]!,
+          })),
+        },
+        { id: '00000000-0000-4000-8000-000000000002', firstName: 'Bernardo', entries: [] },
+      ],
+    },
+    announcements: {
+      items: [
+        {
+          id: '00000000-0000-4000-8000-000000000201',
+          title: 'Festival de encerramento do semestre no sábado',
+          body:
+            'Oi, famílias!\n\nNo sábado teremos o festival de encerramento, das 8h às 12h, no ' +
+            'campo da escola. Tragam garrafinha de água e protetor solar.\n\n' +
+            'Os treinos da semana seguem normais.',
+          sentAt: new Date(Date.parse(today + 'T15:00:00Z')).toISOString(),
+          classGroupNames: ['Futsal Sub-11 Avançado', 'Sub-9 Manhã'],
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000202',
+          title: 'Feriado na sexta',
+          body: 'Sem treino na sexta-feira por causa do feriado.',
+          sentAt: new Date(Date.parse(addDays(today, -5) + 'T15:00:00Z')).toISOString(),
+          classGroupNames: [],
+        },
+      ],
+    },
+  };
+}
+
+function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date }) {
+  const status = GUARDIAN_PAGE_STATUS[screen];
+  if (status !== 'ready') {
+    return <GuardianPageView state={{ status }} onRetry={() => undefined} />;
+  }
+  return (
+    <GuardianPageView
+      state={{
+        status: 'ready',
+        page: {
+          school: {
+            name: 'Escolinha Bola de Ouro',
+            // Amarelo: a cor clara, com a borda no topo e no botão.
+            brandColor:
+              screen === 'responsavelCorClara'
+                ? SCHOOL_COLOR_PRESETS.find((preset) => preset.name === 'Amarelo')!.value
+                : null,
+            timezone: SCHOOL.timezone,
+            logoUrl: null,
+          },
+          guardian: { firstName: 'Mariana' },
+          children: [
+            { id: '00000000-0000-4000-8000-000000000001', firstName: 'Ana' },
+            { id: '00000000-0000-4000-8000-000000000002', firstName: 'Bernardo' },
+          ],
+          expiresAt: new Date(at.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          consent: {
+            termsVersion: GUARDIAN_TERMS_VERSION,
+            termsAccepted: screen !== 'responsavelTermos',
+            whatsappVersion: GUARDIAN_WHATSAPP_CONSENT_VERSION,
+            whatsappAllowed: false,
+          },
+          ...(screen === 'responsavelTermos'
+            ? { invoices: null, attendance: null, announcements: null }
+            : {
+                invoices: devGuardianInvoices(schoolToday(SCHOOL.timezone, at), screen),
+                ...devGuardianAttendanceAndAnnouncements(schoolToday(SCHOOL.timezone, at)),
+              }),
+        },
+      }}
+      onRetry={() => undefined}
+    />
+  );
+}
+
+/** Configurações em memória: a cor salva só nesta tela; o escudo não sobe para lugar nenhum. */
+const DEV_SETTINGS_API: SchoolSettingsApi = (() => {
+  let brand: SchoolBrand = { brandColor: null, logoPath: null, logoUrl: null };
+  return {
+    getSchoolBrand: async () => ({ data: brand, error: null }),
+    saveSchoolColor: async (_schoolId, color) => {
+      brand = { ...brand, brandColor: color };
+      return { data: null, error: null };
+    },
+    uploadSchoolLogo: async () => ({
+      data: null,
+      error: 'Na tela de desenvolvimento o escudo não sobe. Use a tela de verdade.',
+    }),
+    removeSchoolLogo: async () => {
+      brand = { ...brand, logoPath: null, logoUrl: null };
+      return { data: null, error: null };
+    },
+  };
+})();
+
+/** O link do responsável na ficha: nada vai ao banco nem abre o WhatsApp. */
+const DEV_GUARDIAN_LINK_API: GuardianLinkApi = {
+  issueGuardianLink: async () => ({
+    data: {
+      url: 'http://localhost:8081/responsavel#LinkFicticioSoParaAsTelasDeDesenvolvimento',
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    error: null,
+  }),
+  revokeGuardianLinks: async () => ({ data: { revoked: 3 }, error: null }),
+  openUrl: async () => undefined,
+};
 type ScreenKey = keyof typeof SCREENS;
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -383,15 +614,19 @@ function devSchoolExport(today: string, rows: readonly FinanceInvoice[]): School
 
 /**
  * Quem não recebeu, fictício: nomes longos de propósito, um com os dois canais, um aviso de pago
- * e um sem telefone. "Mandar pelo WhatsApp" não abre nada aqui (só marca a linha).
+ * e um sem telefone; e dois que ainda não autorizaram o WhatsApp. "Mandar pelo WhatsApp" não abre
+ * nada aqui (só marca a linha).
  */
 function devNotificationFailures(today: string): NotificationFailure[] {
   const active = PEOPLE.filter(([, , , isActive]) => isActive);
+  // Os dois últimos: o WhatsApp não saiu porque ainda não autorizaram (tarefa 17).
   const kinds: NotificationFailure['kind'][] = [
     'due_today',
     'overdue_7',
     'paid',
     'reminder_before',
+    'due_today',
+    'overdue_1',
   ];
   return kinds.map((kind, i) => {
     const [studentName, guardianName] = active[i]!;
@@ -412,6 +647,7 @@ function devNotificationFailures(today: string): NotificationFailure[] {
             : today,
       amountCents: 15000,
       invoiceStatus: kind === 'paid' ? 'paid' : 'pending',
+      reason: i >= 4 ? 'without_consent' : 'failed',
     };
   });
 }
@@ -422,6 +658,7 @@ function devFailuresApi(today: string, empty = false): NotificationFailuresApi {
       data: empty ? [] : devNotificationFailures(today),
       error: null,
     }),
+    issueGuardianLink: DEV_GUARDIAN_LINK_API.issueGuardianLink,
     openUrl: async () => undefined,
   };
 }
@@ -672,6 +909,7 @@ function DevScreens() {
         retryHistory={() => undefined}
         onSignOut={() => undefined}
         loadContacts={loadContacts}
+        linkFor={DEV_GUARDIAN_LINK_API.issueGuardianLink}
       />
     );
   } else if (screen === 'alunos') {
@@ -794,6 +1032,21 @@ function DevScreens() {
         api={coachAnnouncementsApi.detail}
       />
     );
+  } else if (isGuardianPageScreen(screen)) {
+    content = <DevGuardianPage screen={screen} at={at} />;
+  } else if (screen === 'configuracoes') {
+    content = <SchoolSettingsView school={SCHOOL} api={DEV_SETTINGS_API} />;
+  } else if (screen === 'linkResponsavel') {
+    content = (
+      <Screen top={<FrameHeader eyebrow="Alunos" title="Aluno" fallbackHref="/alunos" />}>
+        <GuardianPageCard
+          guardian={{ id: 'dev', name: 'Mariana Fictícia Albuquerque', phone: '+5512999990000' }}
+          childrenNames={['Ana Clara Albuquerque', 'Bernardo Albuquerque']}
+          school={{ name: SCHOOL.name, timezone: SCHOOL.timezone }}
+          api={DEV_GUARDIAN_LINK_API}
+        />
+      </Screen>
+    );
   } else if (screen === 'naoReceberamVazio') {
     content = <NotificationFailuresView school={SCHOOL} api={emptyFailuresApi} />;
   } else if (screen === 'cobranca') {
@@ -825,6 +1078,7 @@ function DevScreens() {
         retryHistory={() => undefined}
         onSignOut={() => undefined}
         loadContacts={loadContacts}
+        linkFor={DEV_GUARDIAN_LINK_API.issueGuardianLink}
       />
     );
   } else if (screen === 'semanaEstados') {
@@ -1051,16 +1305,21 @@ function DevScreens() {
         <AuthContext.Provider value={auth}>
           <SearchContext.Provider value={search}>
             <LayoutModeOverride.Provider value={size.mode}>
-              <AppFrame
-                bottomNav={
-                  screen === 'inicio' ||
-                  screen === 'alunos' ||
-                  screen === 'financeiro' ||
-                  screen === 'financeiroVazio'
-                }
-              >
-                {content}
-              </AppFrame>
+              {/* A página do responsável não tem a moldura do app do dono. */}
+              {isGuardianPageScreen(screen) ? (
+                content
+              ) : (
+                <AppFrame
+                  bottomNav={
+                    screen === 'inicio' ||
+                    screen === 'alunos' ||
+                    screen === 'financeiro' ||
+                    screen === 'financeiroVazio'
+                  }
+                >
+                  {content}
+                </AppFrame>
+              )}
             </LayoutModeOverride.Provider>
           </SearchContext.Provider>
         </AuthContext.Provider>

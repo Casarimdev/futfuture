@@ -73,6 +73,14 @@ export function deliveriesLabel(deliveries: Deliveries): string {
   const parts = [`Enviado para ${guardians(deliveries.total)}`];
   const missing = deliveries.notReceived.length;
   if (missing > 0) parts.push(missing === 1 ? '1 não recebeu' : `${missing} não receberam`);
+  const unauthorized = deliveries.withoutConsent.length;
+  if (unauthorized > 0) {
+    parts.push(
+      unauthorized === 1
+        ? '1 ainda não autorizou o WhatsApp'
+        : `${unauthorized} ainda não autorizaram o WhatsApp`,
+    );
+  }
   if (deliveries.inFlight > 0) {
     parts.push(deliveries.inFlight === 1 ? '1 a caminho' : `${deliveries.inFlight} a caminho`);
   }

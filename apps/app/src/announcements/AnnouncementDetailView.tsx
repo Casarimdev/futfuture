@@ -7,6 +7,8 @@ import type { SchoolSummary } from '../auth/AuthProvider';
 import { FormMessage } from '../auth/FormMessage';
 import type { Result } from '../classGroups/api';
 import { Button, Card, ConfirmCard, FrameHeader, Screen, Skeleton, Tag, Text } from '../components';
+import { guardianLinkApi, type GuardianLinkApi } from '../students/guardianLinkApi';
+import { WithoutConsentGroup } from '../students/WithoutConsentGroup';
 import { useTheme } from '../theme';
 import {
   cancelAnnouncement,
@@ -36,6 +38,8 @@ import {
 
 export interface AnnouncementDetailApi {
   getAnnouncement: (id: string) => Promise<Result<Announcement>>;
+  /** Link da página do responsável, para quem ainda não autorizou o WhatsApp (tarefa 17). */
+  issueGuardianLink: GuardianLinkApi['issueGuardianLink'];
   getDeliveries: (id: string) => Promise<Result<Deliveries>>;
   listClassGroupNames: (schoolId: string) => Promise<Result<ReadonlyMap<string, string>>>;
   cancelAnnouncement: (id: string) => Promise<Result<{ id: string }>>;
@@ -45,6 +49,7 @@ export interface AnnouncementDetailApi {
 
 const DEFAULT_API: AnnouncementDetailApi = {
   getAnnouncement,
+  issueGuardianLink: guardianLinkApi.issueGuardianLink,
   getDeliveries,
   listClassGroupNames: listClassGroupNamesDefault,
   cancelAnnouncement,
@@ -304,6 +309,17 @@ export function AnnouncementDetailView({
                 })}
               </View>
             </>
+          ) : null}
+          {deliveries.withoutConsent.length > 0 ? (
+            <WithoutConsentGroup
+              items={deliveries.withoutConsent.map((guardian) => ({
+                ...guardian,
+                childrenNames: [],
+              }))}
+              school={school}
+              api={api}
+              onSendMessage={(item) => void openWhatsApp(item)}
+            />
           ) : null}
         </Card>
       ) : null}
