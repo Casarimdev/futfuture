@@ -39,7 +39,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - [ ] Antes de ligar o WhatsApp real (decisão do Lucas na tarefa 14): cada responsável precisa ter dado consentimento para receber mensagens da escola (exigência da Meta), gravado em `consents`. Sem consentimento, só o `wa.me` pelo dono.
 - [ ] Domínio próprio, verificado no Resend.
 - [ ] Contas de desenvolvedor: Google Play (taxa única) e Apple (anual).
-- [ ] Termos de uso, política de privacidade e contrato de tratamento de dados revisados por advogado.
+- [ ] Termos de uso, política de privacidade e contrato de tratamento de dados revisados por advogado. Inclui os rascunhos da página do responsável (`packages/shared/src/guardianTerms.ts`: termos, privacidade e o texto do consentimento do WhatsApp; versão `rascunho-2026-11-17`, com o selo "Texto provisório" na página) e a regra da tarefa 17 de que o e-mail automático continua saindo para quem não autorizou o WhatsApp. Depois da revisão: versão nova (migração) e `GUARDIAN_TERMS_DRAFT = false`.
 
 ## Resumo
 
@@ -61,7 +61,7 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 | 14 | Notificações e lembretes de cobrança | 9 | feita |
 | 15 | Chamada rápida | 6 | feita |
 | 16 | Comunicados | 14 | feita |
-| 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | a fazer |
+| 17 | Página do responsável (sem instalar nada), cor da escola e consentimento LGPD | 11, 14 | feita |
 | 18 | Onboarding completo em 3 passos | 5, 8, 9 | a fazer |
 | 19 | Testes E2E do fluxo principal | 18 | a fazer |
 | 20 | Acabamento visual da direção A (início completo, busca, telas finais) | 15, 22 | feita |
@@ -351,6 +351,17 @@ A ficha do aluno com foto apareceu numa conversa e fica anotada para a fase 2 (f
 - **Consentimento para mensagens (decisão do Lucas na tarefa 14):** antes de ligar o WhatsApp real, cada responsável precisa ter dado consentimento para receber mensagens da escola (exigência da Meta), gravado em `consents`. Sem consentimento, o envio automático não sai e fica só o `wa.me` pelo dono.
 
 **Pronto quando:** um responsável abre o link no celular, aceita os termos e paga (no provedor fake) em menos de 1 minuto. Link de um responsável não mostra nada de outro (teste). Com uma cor de escola clara (ex.: amarelo), o texto do botão continua legível (teste).
+
+**Feito (17/11/2026), em cinco blocos com parada para revisão do Lucas em cada um.** Migrações (revisadas e aplicadas pelo Lucas): `20261119120000_guardian_links` e a correção `20261119130000_guardian_links_service_grants` (o `revoke from public` tinha tirado o execute das funções internas também da service role; o teste do banco pegou), `20261120120000_guardian_page_invoices`, `20261121120000_guardian_page_attendance_announcements`, `20261122120000_school_logos` e `20261123120000_guardian_consents`.
+- **Link e acesso:** `guardian_links` só com o sha256 do token (32 bytes aleatórios), um link por mensagem, válido por 30 dias, no máximo 50 por responsável; desativar pela ficha do aluno ou automático ao trocar o telefone. O token vai no fragmento (`/responsavel#<token>`) e no corpo do `POST /guardian-page`, nunca na URL, no log ou no Referer (meta e cabeçalho `no-referrer`, `no-store`); o log de requisições da API inteira passou a ter só método e caminho (sem IP). A rota fica em `apps/api/src/system/guardianPage/` e só chama, com a service role, funções que recebem o token (terceiro uso da service role, registrado no CLAUDE.md e na arquitetura). Errado, vencido, desativado e fora do formato: o mesmo 404. Limite (decisão do Lucas): 30 inválidos em 15 min por IP, token válido nunca barrado por esse limite, e 600 pedidos em 15 min por IP no geral. Ficha do aluno: "Enviar link da página" (wa.me com o texto aprovado) e "Desativar links da página".
+- **Cobranças e Pix:** em aberto com selo, valor, vencimento, "Copiar código Pix" (principal só na primeira), o código para copiar à mão sem área de transferência, QR Code (`qrcode-generator` 2.0.4 fixa, aprovada pelo Lucas, desenhado com o `react-native-svg`; visível na web larga, atrás de "Mostrar QR Code" no celular), "Já pagou? Atualizar" e os últimos 12 pagamentos ("Pago" para os dois casos). `paymentLinkFor` ligado (um link por mensagem no `send-reminders`; falha, a mensagem sai sem link); "Cobrar pelo WhatsApp" e "Mandar pelo WhatsApp" do dono com o link.
+- **Presença e comunicados:** presença do mês por filho ativo (resumo e o selo de cada chamada) e os 20 comunicados mais recentes que foram para o responsável (pelo `notification_log`); `announcementLinkFor` ligado (com o cliente de quem envia na rota, com a service role no job).
+- **Cor e escudo:** Configurações (`/configuracoes`, só o owner, permissão `editSchool`) com cores prontas ou código e a prévia; escudo no bucket privado `school-logos` (PNG, JPEG ou WebP até 1 MB, RLS por escola, `logo_path` só na pasta da própria escola), com endereço assinado de 10 minutos na página. Cor clara (menos de 3:1 com `surface-raised`): borda `border-strong` no botão principal e no topo (teste com o amarelo). Rodapé "feito com FUTFuture".
+- **Consentimento:** `consents` (termos e privacidade; WhatsApp), com versão e data, sem IP. A página só mostra os dados depois do aceite na versão atual, e a regra é do banco (`guardian_link_resolve` exige o aceite). WhatsApp opcional e separado no primeiro acesso, e "Receber pelo WhatsApp" / "Parar de receber" depois. Sem consentimento, o WhatsApp automático fica `skipped` (o e-mail segue, decisão do Lucas) e os painéis separam "ainda não autorizaram" das falhas, com o envio guiado do link da página. Componente novo `CheckboxRow` (aprovado). Textos em rascunho para o advogado, com o selo "Texto provisório".
+
+Testes: banco (`guardian-links`, `guardian-page-invoices`, `guardian-page-attendance-announcements`, `school-logos`, `guardian-consents` e `guardian-consents-sending`, mais os das tarefas 14 e 16 com o consentimento dado antes de esperar o WhatsApp), shared, API (rota, limite, log sem token, consentimento) e app. Skills: `design-taste-frontend` só nas regras gerais (feita para sites); `web-design-guidelines` em todas as telas da tarefa no fim do bloco 5 (nos blocos 1 a 4 o GitHub recusou a conexão e a revisão foi à mão): corrigidos o botão genérico "Continuar" (virou "Aceitar e continuar"), o estado de hover da caixa de marcar e o campo do código da cor sem autocompletar nem corretor. Conferência em 390 e 1440 feita pelo Lucas em cada bloco.
+
+**Ficou de fora:** provedor real de Pix e de WhatsApp (tarefas 12 e 13); revisão do advogado (lista "Fora do código"); `aria-expanded` nos textos dos termos que abrem na página (o `TextLink` não repassa o estado); `name`, `autocomplete` e foco no primeiro erro nos campos, `Link` no lugar de botão e o limite por instância atrás de proxy (já anotados na tarefa 25); reduzir a imagem do escudo no aparelho; mostrar a sequência de presença na página dos pais.
 
 ## 18. Onboarding completo em 3 passos
 

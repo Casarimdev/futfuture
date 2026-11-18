@@ -1,10 +1,14 @@
-import { guardianLinkMessage, whatsAppLink } from '@futfuture/shared';
-import { useState } from 'react';
+import { guardianLinkExpiryLabel, guardianLinkMessage, whatsAppLink } from '@futfuture/shared';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { FormMessage } from '../auth/FormMessage';
 import { Button, Card, ConfirmCard, Text, TextLink } from '../components';
 import { useTheme } from '../theme';
-import { guardianLinkApi, type GuardianLinkApi } from './guardianLinkApi';
+import {
+  guardianLinkApi,
+  type GuardianConsentStatus,
+  type GuardianLinkApi,
+} from './guardianLinkApi';
 
 const OPEN_FAILED_MESSAGE =
   'Não deu para abrir o WhatsApp. Confira se ele está instalado e tente de novo.';
@@ -39,6 +43,19 @@ export function GuardianPageCard({
   // O último WhatsApp aberto, para "Abrir de novo" (o navegador pode bloquear a janela que abre
   // depois de esperar a resposta). Só na memória, e some ao desativar.
   const [reopenUrl, setReopenUrl] = useState<string | null>(null);
+  const [consent, setConsent] = useState<GuardianConsentStatus | null>(null);
+
+  // O que o responsável decidiu na página (termos e WhatsApp); erro só esconde as linhas.
+  useEffect(() => {
+    let active = true;
+    void api.getConsentStatus?.(guardian.id).then((result) => {
+      if (active) setConsent(result.error === null ? result.data : null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [api, guardian.id]);
+  const day = (iso: string) => guardianLinkExpiryLabel(iso, school.timezone);
 
   async function open(url: string) {
     try {
@@ -99,6 +116,22 @@ export function GuardianPageCard({
       <Text color="inkMuted">
         Pelo link, o responsável acompanha o aluno sem instalar nada. Cada link vale 30 dias.
       </Text>
+      {consent ? (
+        <View style={{ gap: theme.space[1] }} testID="guardian-consent-status">
+          <Text>
+            {consent.termsAcceptedAt
+              ? `Termos: aceitos em ${day(consent.termsAcceptedAt)}`
+              : 'Termos: ainda não aceitos (o responsável aceita ao abrir a página)'}
+          </Text>
+          <Text>
+            {consent.whatsapp?.allowed
+              ? `WhatsApp automático: autorizado em ${day(consent.whatsapp.at)}`
+              : consent.whatsapp
+                ? `WhatsApp automático: não autorizado (parou em ${day(consent.whatsapp.at)})`
+                : 'WhatsApp automático: não autorizado'}
+          </Text>
+        </View>
+      ) : null}
       {notice ? (
         <View accessibilityLiveRegion="polite" testID="guardian-link-notice">
           <FormMessage message={notice.text} tone={notice.tone} />

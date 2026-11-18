@@ -13,6 +13,8 @@ import {
   type FinanceInvoice,
   type SchoolExportData,
   type TeamMember,
+  GUARDIAN_TERMS_VERSION,
+  GUARDIAN_WHATSAPP_CONSENT_VERSION,
   SCHOOL_COLOR_PRESETS,
   type GuardianInvoices,
   type GuardianPage,
@@ -260,6 +262,7 @@ const SCREENS = {
   comunicadoEnviando: 'Comunicado logo depois de enviar (o envio continua em segundo plano)',
   responsavel: 'Página do responsável (cobranças com Pix, uma atrasada sem Pix, pagamentos)',
   responsavelEmDia: 'Página do responsável sem mensalidade em aberto',
+  responsavelTermos: 'Página do responsável no primeiro acesso: aceite dos termos e WhatsApp',
   responsavelCorClara: 'Página do responsável com cor clara (amarelo: borda no topo e no botão)',
   configuracoes: 'Configurações: cor e escudo da página dos pais (escolha Amarelo para a borda)',
   responsavelLinkInvalido:
@@ -271,6 +274,7 @@ const SCREENS = {
 type GuardianPageScreen =
   | 'responsavel'
   | 'responsavelEmDia'
+  | 'responsavelTermos'
   | 'responsavelCorClara'
   | 'responsavelLinkInvalido'
   | 'responsavelTentativas'
@@ -278,6 +282,7 @@ type GuardianPageScreen =
 const GUARDIAN_PAGE_STATUS = {
   responsavel: 'ready',
   responsavelEmDia: 'ready',
+  responsavelTermos: 'ready',
   responsavelCorClara: 'ready',
   responsavelLinkInvalido: 'invalid',
   responsavelTentativas: 'limited',
@@ -422,8 +427,18 @@ function DevGuardianPage({ screen, at }: { screen: GuardianPageScreen; at: Date 
             { id: '00000000-0000-4000-8000-000000000002', firstName: 'Bernardo' },
           ],
           expiresAt: new Date(at.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          invoices: devGuardianInvoices(schoolToday(SCHOOL.timezone, at), screen),
-          ...devGuardianAttendanceAndAnnouncements(schoolToday(SCHOOL.timezone, at)),
+          consent: {
+            termsVersion: GUARDIAN_TERMS_VERSION,
+            termsAccepted: screen !== 'responsavelTermos',
+            whatsappVersion: GUARDIAN_WHATSAPP_CONSENT_VERSION,
+            whatsappAllowed: false,
+          },
+          ...(screen === 'responsavelTermos'
+            ? { invoices: null, attendance: null, announcements: null }
+            : {
+                invoices: devGuardianInvoices(schoolToday(SCHOOL.timezone, at), screen),
+                ...devGuardianAttendanceAndAnnouncements(schoolToday(SCHOOL.timezone, at)),
+              }),
         },
       }}
       onRetry={() => undefined}
@@ -599,15 +614,19 @@ function devSchoolExport(today: string, rows: readonly FinanceInvoice[]): School
 
 /**
  * Quem não recebeu, fictício: nomes longos de propósito, um com os dois canais, um aviso de pago
- * e um sem telefone. "Mandar pelo WhatsApp" não abre nada aqui (só marca a linha).
+ * e um sem telefone; e dois que ainda não autorizaram o WhatsApp. "Mandar pelo WhatsApp" não abre
+ * nada aqui (só marca a linha).
  */
 function devNotificationFailures(today: string): NotificationFailure[] {
   const active = PEOPLE.filter(([, , , isActive]) => isActive);
+  // Os dois últimos: o WhatsApp não saiu porque ainda não autorizaram (tarefa 17).
   const kinds: NotificationFailure['kind'][] = [
     'due_today',
     'overdue_7',
     'paid',
     'reminder_before',
+    'due_today',
+    'overdue_1',
   ];
   return kinds.map((kind, i) => {
     const [studentName, guardianName] = active[i]!;
@@ -628,6 +647,7 @@ function devNotificationFailures(today: string): NotificationFailure[] {
             : today,
       amountCents: 15000,
       invoiceStatus: kind === 'paid' ? 'paid' : 'pending',
+      reason: i >= 4 ? 'without_consent' : 'failed',
     };
   });
 }

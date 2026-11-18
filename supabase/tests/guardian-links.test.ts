@@ -16,6 +16,7 @@ import {
   type School,
   type Student,
   type TestUser,
+  consentGuardians,
 } from './helpers';
 
 // Tarefa 17, bloco 1: link pessoal do responsável (guardian_links).
@@ -38,7 +39,7 @@ let guardian2: string;
 let guardian3: string;
 
 const NOT_FOUND = 'P0002';
-const PAGE_KEYS = ['children', 'expiresAt', 'guardian', 'school'];
+const PAGE_KEYS = ['children', 'consent', 'expiresAt', 'guardian', 'school'];
 // Vencido por datas fixas no passado: o relógio desta máquina não é o do banco.
 const EXPIRED = { created_at: '2026-01-01T00:00:00Z', expires_at: '2026-01-02T00:00:00Z' };
 
@@ -239,6 +240,12 @@ describe('guardian_links sem acesso pelo app', () => {
 });
 
 describe('guardian_page_access', () => {
+  // Os filhos só aparecem depois do aceite dos termos (tarefa 17, bloco 5).
+  beforeAll(async () => {
+    await consentGuardians(schoolA.id);
+    await consentGuardians(schoolB.id);
+  });
+
   it('devolve só o responsável do link, com primeiros nomes e os filhos ativos', async () => {
     const { token } = await issue(userA.client, guardian1);
     const page = await access(token);

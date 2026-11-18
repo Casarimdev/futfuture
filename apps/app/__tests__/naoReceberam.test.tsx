@@ -224,6 +224,7 @@ describe('textos', () => {
           dueDate: '2026-11-09',
           amountCents: 15000,
           invoiceStatus: 'overdue',
+          reason: 'failed',
         },
         'America/Sao_Paulo',
       ),
@@ -258,6 +259,7 @@ describe('link da página na mensagem (tarefa 17)', () => {
       dueDate: '2026-11-10',
       amountCents: 13500,
       invoiceStatus: 'paid',
+      reason: 'failed',
     } satisfies NotificationFailure;
     expect(failureMessage(paid, 'Escolinha', 'http://link.test#x')).not.toContain('link.test');
   });

@@ -13,7 +13,9 @@ import {
   cleanup,
   createClassGroup,
   createSchool,
+  consentGuardians,
   createStudent,
+  giveGuardianConsent,
   createTestUser,
   currentMonth,
   fakePhone,
@@ -239,6 +241,7 @@ async function kid(
     ...extra,
   });
   guardian[phoneKey] = student.guardian_id;
+  await consentGuardians(schoolA.id);
   return student;
 }
 
@@ -299,6 +302,8 @@ beforeAll(async () => {
 
   await createStudent(userB, schoolB.id, groupB.id, { p_name: 'Aluno B comunicado (teste)' });
   await createStudent(userS, schoolS.id, groupS.id, { p_name: 'Aluno S comunicado (teste)' });
+  // Tarefa 17: o WhatsApp automático só sai com consentimento; estes testes esperam o envio.
+  await Promise.all([schoolA, schoolB, schoolS].map((school) => consentGuardians(school.id)));
 });
 
 afterAll(async () => {
@@ -774,6 +779,7 @@ describe('trava: o comunicado chega uma vez a cada responsável', () => {
     const student = await createStudent(userA, schoolA.id, g3.id, {
       p_name: 'Aluno cobrança comunicado (teste)',
     });
+    await giveGuardianConsent(student.guardian_id, { whatsapp: true });
     const month = currentMonth();
     const plan = await adminInsertPlan(student, { start_month: addMonths(month, -1), due_day: 28 });
     const invoice = await adminInsertInvoice(
@@ -907,6 +913,8 @@ describe('resultado do envio e resumo dos envios', () => {
       reached: 0,
       in_flight: 2,
       not_received: [],
+      // Tarefa 17: o grupo de quem ainda não autorizou o WhatsApp (aqui, ninguém).
+      without_consent: [],
     });
   });
 
@@ -950,6 +958,7 @@ describe('resultado do envio e resumo dos envios', () => {
     const student = await createStudent(userA, schoolA.id, g3.id, {
       p_name: 'Aluno resultado comunicado (teste)',
     });
+    await giveGuardianConsent(student.guardian_id, { whatsapp: true });
     const month = currentMonth();
     const plan = await adminInsertPlan(student, { start_month: addMonths(month, -1), due_day: 28 });
     const invoice = await adminInsertInvoice(
@@ -980,6 +989,7 @@ describe('notification_failures ignora os comunicados', () => {
       p_guardian_name: 'Responsável painel comunicado (teste)',
       p_guardian_phone: phone,
     });
+    await giveGuardianConsent(student.guardian_id, { whatsapp: true });
     const month = currentMonth();
     const plan = await adminInsertPlan(student, { start_month: addMonths(month, -1), due_day: 28 });
     const invoice = await adminInsertInvoice(
@@ -1066,6 +1076,7 @@ describe('volume: 500 alunos, 300 responsáveis', () => {
     );
     const imported = await importStudents(owner, school.id, rows);
     expect(imported.results.filter((r) => r.status === 'created')).toHaveLength(500);
+    await consentGuardians(school.id);
 
     let started = performance.now();
     const count = await owner.client.rpc('announcement_recipient_count', {

@@ -23,6 +23,8 @@ export function readHashToken(): string | null {
 export function useGuardianPage(fetchPage: FetchGuardianPage): {
   state: GuardianPageState;
   retry: () => void;
+  /** O token do endereço (para o aceite dos termos); só em memória. */
+  token: string | null;
 } {
   const [token, setToken] = useState<string | null>(() => readHashToken());
   const [attempt, setAttempt] = useState(0);
@@ -50,14 +52,14 @@ export function useGuardianPage(fetchPage: FetchGuardianPage): {
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   // Sem token no formato certo: a mesma tela do link que não vale, sem chamar a API.
-  if (!token) return { state: { status: 'invalid' }, retry };
+  if (!token) return { state: { status: 'invalid' }, retry, token };
   if (result?.key !== key) {
     // Atualizando a mesma página: a que já está aberta fica na tela.
     const sameToken = result?.key.startsWith(`${token}:`) ?? false;
     if (sameToken && result?.load.status === 'ready') {
-      return { state: { ...result.load, refreshing: true }, retry };
+      return { state: { ...result.load, refreshing: true }, retry, token };
     }
-    return { state: { status: 'loading' }, retry };
+    return { state: { status: 'loading' }, retry, token };
   }
-  return { state: result.load, retry };
+  return { state: result.load, retry, token };
 }

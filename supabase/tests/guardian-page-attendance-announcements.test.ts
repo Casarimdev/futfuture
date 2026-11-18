@@ -18,6 +18,8 @@ import {
   type School,
   type Student,
   type TestUser,
+  consentGuardians,
+  giveGuardianConsent,
 } from './helpers';
 
 // Tarefa 17, bloco 3: presença do mês e comunicados na página do responsável
@@ -192,6 +194,9 @@ beforeAll(async () => {
     await adminBackdateEnrollments(student.id, addDays(today, -7));
   }
   await adminBackdateEnrollments(davi.id, addDays(today, -7));
+  // A página só depois do aceite; e o WhatsApp autorizado, como nos testes da tarefa 16.
+  await consentGuardians(schoolA.id);
+  await consentGuardians(schoolB.id);
 });
 
 afterAll(async () => {
@@ -261,6 +266,7 @@ describe('guardian_page_attendance', () => {
       p_name: 'Eva Sem Chamada',
       p_guardian_name: 'Responsável Sem Chamada',
     });
+    await giveGuardianConsent(student.guardian_id);
     const page = await attendanceFor(await linkFor(student.guardian_id));
     expect(page!.children).toEqual([{ id: student.id, firstName: 'Eva', entries: [] }]);
   });
@@ -325,6 +331,7 @@ describe('guardian_page_announcements', () => {
       p_name: 'Gil Muitos Avisos',
       p_guardian_name: 'Responsável Muitos Avisos',
     });
+    await giveGuardianConsent(student.guardian_id, { whatsapp: true });
     for (let i = 0; i < 21; i += 1) {
       await sendAnnouncement(userB, schoolB.id, `Aviso ${i}`, [groupB.id]);
     }

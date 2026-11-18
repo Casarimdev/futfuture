@@ -175,6 +175,11 @@ export interface NotificationFailure {
   /** No aviso de pago, o valor pago. */
   amountCents: number;
   invoiceStatus: InvoiceStatus;
+  /**
+   * `failed`: algum canal falhou (ou ficou na fila); `without_consent`: o WhatsApp não saiu
+   * porque o responsável ainda não autorizou (tarefa 17), sem falha.
+   */
+  reason: 'failed' | 'without_consent';
 }
 
 interface NotificationFailureRow {
@@ -189,6 +194,7 @@ interface NotificationFailureRow {
   due_date: string;
   amount_cents: number;
   invoice_status: InvoiceStatus;
+  reason?: 'failed' | 'without_consent';
 }
 
 /** `notification_failures` (security invoker, só dono e admin), com o token do usuário. */
@@ -211,6 +217,7 @@ export async function getNotificationFailures(
       dueDate: row.due_date,
       amountCents: row.amount_cents,
       invoiceStatus: row.invoice_status,
+      reason: row.reason === 'without_consent' ? 'without_consent' : 'failed',
     })),
     error: null,
   };

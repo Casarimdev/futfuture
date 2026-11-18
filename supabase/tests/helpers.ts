@@ -749,3 +749,52 @@ export function callImportTuition(
     p_start_month: options.startMonth ?? null,
   });
 }
+
+/**
+ * Consentimento do responsável pelo caminho da página (tarefa 17, bloco 5): emite um link com a
+ * service role e chama guardian_page_consent com a versão atual dos termos. `whatsapp`: true
+ * autoriza o WhatsApp automático, false para, ausente não mexe.
+ */
+export async function giveGuardianConsent(
+  guardianId: string,
+  options: { whatsapp?: boolean } = {},
+): Promise<void> {
+  const link = await admin
+    .rpc('issue_guardian_link', { p_guardian_id: guardianId })
+    .single<{ token: string }>();
+  if (link.error) throw link.error;
+  const version = await admin.rpc('guardian_terms_version');
+  if (version.error) throw version.error;
+  const { error } = await admin.rpc('guardian_page_consent', {
+    p_token: link.data.token,
+    p_terms_version: version.data as string,
+    p_whatsapp: options.whatsapp ?? null,
+  });
+  if (error) throw error;
+}
+
+/**
+ * Aceite dos termos e WhatsApp autorizado para todos os responsáveis da escola que ainda não
+ * autorizaram (pelo caminho da página, de 25 em 25). Os testes das tarefas 14 e 16 esperam o
+ * envio pelo WhatsApp: desde a tarefa 17 ele só sai com consentimento.
+ */
+export async function consentGuardians(schoolId: string): Promise<void> {
+  const guardians = await admin.from('guardians').select('id').eq('school_id', schoolId);
+  if (guardians.error) throw guardians.error;
+  const consented = await admin
+    .from('consents')
+    .select('guardian_id')
+    .eq('school_id', schoolId)
+    .eq('kind', 'whatsapp_messages')
+    .eq('granted', true);
+  if (consented.error) throw consented.error;
+  const done = new Set((consented.data as { guardian_id: string }[]).map((r) => r.guardian_id));
+  const missing = (guardians.data as { id: string }[])
+    .map((g) => g.id)
+    .filter((id) => !done.has(id));
+  for (let i = 0; i < missing.length; i += 25) {
+    await Promise.all(
+      missing.slice(i, i + 25).map((id) => giveGuardianConsent(id, { whatsapp: true })),
+    );
+  }
+}

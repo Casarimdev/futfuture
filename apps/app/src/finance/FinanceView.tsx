@@ -130,12 +130,16 @@ export function FinanceView({ school, api = DEFAULT_API, now }: FinanceViewProps
   const [classGroupId, setClassGroupId] = useState(FINANCE_CLASS_ALL);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [exportState, setExportState] = useState<ExportState>({ status: 'idle' });
-  const [failuresCount, setFailuresCount] = useState(0);
+  const [failuresCount, setFailuresCount] = useState({ failed: 0, withoutConsent: 0 });
 
   const fetchAll = useCallback(async () => {
     // Quem não recebeu não segura o resto da tela: erro só esconde o cartão.
     void api.getNotificationFailures?.(school.id).then((result) => {
-      setFailuresCount(result.error === null ? result.data.length : 0);
+      const items = result.error === null ? result.data : [];
+      setFailuresCount({
+        failed: items.filter((item) => item.reason === 'failed').length,
+        withoutConsent: items.filter((item) => item.reason === 'without_consent').length,
+      });
     });
     const [finance, groups] = await Promise.all([
       api.getFinanceInvoices(school.id, month),
@@ -351,9 +355,10 @@ export function FinanceView({ school, api = DEFAULT_API, now }: FinanceViewProps
           tone={exportState.status === 'error' ? 'error' : 'info'}
         />
       ) : null}
-      {failuresCount > 0 ? (
+      {failuresCount.failed > 0 || failuresCount.withoutConsent > 0 ? (
         <NotificationFailuresCard
-          count={failuresCount}
+          count={failuresCount.failed}
+          withoutConsent={failuresCount.withoutConsent}
           onOpen={() => router.push('/financeiro/nao-receberam')}
         />
       ) : null}

@@ -242,6 +242,8 @@ function BrandForm({
             placeholder={DEFAULT_SCHOOL_COLOR}
             autoCapitalize="characters"
             autoCorrect={false}
+            autoComplete="off"
+            spellCheck={false}
             error={colorError ?? undefined}
           />
         ) : null}
