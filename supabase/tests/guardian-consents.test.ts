@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   GUARDIAN_TERMS_VERSION,
@@ -289,11 +290,34 @@ describe('consents pelo app', () => {
       ['guardian_terms_version', {}],
       ['guardian_whatsapp_consent_version', {}],
     ];
-    for (const client of [userA.client, anonClient()]) {
+    // Todas as funções nos dois clientes (usuário logado e sem login, os dois com a chave
+    // publishable; nunca a service role), sem parar na primeira: o resultado de cada uma fica
+    // na lista e a falha mostra todas as que não deram 42501.
+    const clients: [string, SupabaseClient][] = [
+      ['authenticated', userA.client],
+      ['anon', anonClient()],
+    ];
+    const results: {
+      role: string;
+      fn: string;
+      status: number;
+      code: string | null;
+      data: unknown;
+    }[] = [];
+    for (const [role, client] of clients) {
       for (const [fn, args] of calls) {
-        const { error } = await client.rpc(fn, args);
-        expect(error?.code, fn).toBe(PERMISSION_DENIED);
+        const { data, error, status } = await client.rpc(fn, args);
+        results.push({ role, fn, status, code: error?.code ?? null, data: data ?? null });
       }
     }
+    console.info(
+      results
+        .map(
+          (r) =>
+            `${r.code === PERMISSION_DENIED ? 'ok ' : 'FALHOU'} ${r.role} ${r.fn}: status ${r.status}, code ${r.code}, data ${JSON.stringify(r.data)}`,
+        )
+        .join('\n'),
+    );
+    expect(results.filter((r) => r.code !== PERMISSION_DENIED)).toEqual([]);
   });
 });
