@@ -117,6 +117,7 @@ pnpm --filter @futfuture/api job generate-monthly-invoices --school <id>   # rod
 pnpm --filter @futfuture/api payment:simulate --invoice <id>   # só dev: o provedor fake paga a cobrança pelo webhook local (--amount, --event, --repeat). Precisa do pnpm dev rodando
 pnpm --filter @futfuture/app theme:generate   # regenera apps/app/src/theme/tokens.ts depois de mudar o design/tokens.json
 # Dados de demonstração (só dev): supabase/demo/demo-seed.sql e demo-clear.sql, rodados à mão no SQL Editor; ver supabase/demo/README.md
+# Demonstração no Render (grátis, Supabase de dev, render.yaml): job:demo e payment:simulate:demo leem também o .env.demo (fora do Git) e apontam para lá; ver docs/demo-render.md
 ```
 
 Para rodar um pacote só: `pnpm --filter @futfuture/api test` (ou `@futfuture/app`, `@futfuture/shared`). No celular, rode `pnpm --filter @futfuture/app start` e leia o QR Code com o Expo Go. O catálogo de componentes fica em `/dev/componentes` e as telas com dados fictícios, sem login, em `/dev/telas` (moldura de celular 390 × 844 ou de computador 1440 × 900, para conferir quebra de linha e sobreposição); as duas só em desenvolvimento.

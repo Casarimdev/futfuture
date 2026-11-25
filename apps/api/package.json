@@ -8,7 +8,9 @@
     "start": "tsx --env-file-if-exists=../../.env src/server.ts",
     "test": "vitest run",
     "job": "tsx --env-file-if-exists=../../.env src/system/jobs/run.ts",
+    "job:demo": "tsx --env-file-if-exists=../../.env --env-file=../../.env.demo src/system/jobs/run.ts",
     "payment:simulate": "tsx --env-file-if-exists=../../.env src/system/payments/simulatePayment.ts",
+    "payment:simulate:demo": "tsx --env-file-if-exists=../../.env --env-file=../../.env.demo src/system/payments/simulatePayment.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
