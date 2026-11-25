@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readApiHost, readCorsOrigins, readSupabaseEnv } from '../src/env';
+import { readApiHost, readCorsOrigins, readSupabaseEnv, readTrustProxy } from '../src/env';
 
 describe('readSupabaseEnv', () => {
   it('lê só a URL e a publishable key', () => {
@@ -40,5 +40,17 @@ describe('readApiHost', () => {
   it('padrão: só o próprio computador; 0.0.0.0 quando pedido no .env', () => {
     expect(readApiHost({})).toBe('127.0.0.1');
     expect(readApiHost({ API_HOST: '0.0.0.0' })).toBe('0.0.0.0');
+  });
+});
+
+describe('readTrustProxy', () => {
+  it('padrão: desligado; "true" liga', () => {
+    expect(readTrustProxy({})).toBe(false);
+    expect(readTrustProxy({ TRUST_PROXY: '' })).toBe(false);
+    expect(readTrustProxy({ TRUST_PROXY: 'true' })).toBe(true);
+  });
+
+  it.each(['1', 'yes', 'TRUE', 'false', '10.0.0.0/8'])('recusa %j', (value) => {
+    expect(() => readTrustProxy({ TRUST_PROXY: value })).toThrow(/TRUST_PROXY/);
   });
 });

@@ -3,7 +3,7 @@ import type { GuardianPage } from '@futfuture/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app';
-import { readGuardianPageUrl } from '../src/env';
+import { readGuardianPageUrl, readTrustProxy } from '../src/env';
 import { GuardianPageLimiter } from '../src/system/guardianPage/rateLimit';
 import type { GuardianPageStore } from '../src/system/guardianPage/store';
 import { StoreError } from '../src/system/storeError';
@@ -98,7 +98,13 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-function setup(options: { now?: () => number; rpc?: (fn: string, args: unknown) => unknown } = {}) {
+function setup(
+  options: {
+    now?: () => number;
+    rpc?: (fn: string, args: unknown) => unknown;
+    trustProxy?: boolean;
+  } = {},
+) {
   const store = new MemoryPageStore();
   const limiter = new GuardianPageLimiter(options.now ? { now: options.now } : {});
   const logs: string[] = [];
@@ -121,6 +127,7 @@ function setup(options: { now?: () => number; rpc?: (fn: string, args: unknown) 
     guardianPage: { store, limiter },
     guardianPageUrl: PAGE_URL,
     logger: { level: 'trace', stream },
+    trustProxy: options.trustProxy ?? false,
   });
   apps.push(app);
   return { app, store, logs, rpcCalls };
@@ -189,6 +196,37 @@ describe('POST /guardian-page', () => {
     // Depois de 15 minutos, a janela recomeça.
     now += 15 * 60 * 1000;
     expect((await open(app, WRONG)).statusCode).toBe(404);
+  });
+
+  describe('TRUST_PROXY (atrás do proxy do Render)', () => {
+    /** Todos chegam pela mesma conexão (a do proxy), cada um com o seu X-Forwarded-For. */
+    function viaProxy(app: ReturnType<typeof buildApp>, client: string) {
+      return app.inject({
+        method: 'POST',
+        url: '/guardian-page',
+        payload: { token: WRONG },
+        remoteAddress: '10.9.9.9',
+        headers: { 'x-forwarded-for': client },
+      });
+    }
+
+    it('com TRUST_PROXY=true: cada pessoa tem a sua conta, mesmo pelo mesmo proxy', async () => {
+      const { app } = setup({ trustProxy: readTrustProxy({ TRUST_PROXY: 'true' }) });
+      for (let i = 0; i < 30; i += 1) {
+        expect((await viaProxy(app, '198.51.100.1')).statusCode).toBe(404);
+      }
+      expect((await viaProxy(app, '198.51.100.1')).statusCode).toBe(429);
+      expect((await viaProxy(app, '198.51.100.2')).statusCode).toBe(404);
+    });
+
+    it('sem a variável: o cabeçalho é ignorado e conta o IP da conexão', async () => {
+      const { app } = setup({ trustProxy: readTrustProxy({}) });
+      for (let i = 0; i < 30; i += 1) {
+        expect((await viaProxy(app, `198.51.100.${i}`)).statusCode).toBe(404);
+      }
+      // Trocar o X-Forwarded-For não dá uma conta nova.
+      expect((await viaProxy(app, '198.51.100.200')).statusCode).toBe(429);
+    });
   });
 
   it('o 601º pedido em 15 minutos recebe 429, mesmo com link válido', async () => {

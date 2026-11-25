@@ -86,3 +86,18 @@ export function readGuardianPageUrl(env: NodeJS.ProcessEnv = process.env): strin
   }
   return value.replace(/\/+$/, '');
 }
+
+/**
+ * Atrás de proxy (TRUST_PROXY=true, ex.: a demonstração no Render): o Fastify lê o IP de quem
+ * chamou no X-Forwarded-For, e o limite de tentativas da página do responsável conta cada pessoa,
+ * não o proxy. Vazio: desligado (o IP é o da conexão). Sem proxy na frente, nunca ligar: qualquer
+ * um mandaria o cabeçalho e escolheria o próprio IP.
+ */
+export function readTrustProxy(env: NodeJS.ProcessEnv = process.env): boolean {
+  const value = env.TRUST_PROXY?.trim() ?? '';
+  if (value === '') return false;
+  if (value === 'true') return true;
+  throw new Error(
+    'TRUST_PROXY no .env da raiz aceita só "true" (atrás de proxy) ou vazio (veja o .env.example).',
+  );
+}
