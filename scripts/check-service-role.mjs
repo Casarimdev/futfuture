@@ -19,6 +19,10 @@ export const ALLOWED_DIRS = ['apps/api/src/system/', 'supabase/tests/'];
 export const EXCEPTIONS = new Map([
   ['apps/api/test/env.test.ts', 'prova que a API não lê a SUPABASE_SECRET_KEY'],
   ['apps/app/__tests__/publicEnv.test.ts', 'prova que a SUPABASE_SECRET_KEY nunca vai para o app'],
+  [
+    'render.yaml',
+    'declara o nome da variável da API da demonstração no Render (sem valor: fica só no painel)',
+  ],
   ['scripts/check-service-role.mjs', 'esta checagem'],
   ['scripts/check-service-role.test.mjs', 'testes desta checagem'],
 ]);

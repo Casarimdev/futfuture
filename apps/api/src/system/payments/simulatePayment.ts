@@ -9,9 +9,11 @@ import {
 import { createAdminClient } from '../supabaseAdmin';
 
 // Só desenvolvimento: simula o provedor fake pagando uma cobrança. Monta o evento charge.paid,
-// assina como o provedor e manda para o webhook da API local (pnpm dev rodando):
+// assina como o provedor e manda para o webhook da API local (pnpm dev rodando) ou, com
+// PAYMENT_SIMULATE_API_URL (no .env.demo), para a API da demonstração:
 //   pnpm --filter @futfuture/api payment:simulate --invoice <id> [--amount <centavos>]
 //     [--event <id>] [--repeat]
+//   pnpm --filter @futfuture/api payment:simulate:demo --invoice <id> (lê também o .env.demo)
 // --amount: outro valor (testa a recusa por valor diferente). --event: repete um id de evento.
 // --repeat: manda o mesmo evento duas vezes (a segunda tem de dar duplicate).
 
@@ -50,6 +52,32 @@ export function parseSimulateArgs(argv: readonly string[]): SimulateArgs | strin
     }
   }
   return args.invoiceId ? args : USAGE;
+}
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+/**
+ * Para onde o simulador manda o evento: PAYMENT_SIMULATE_API_URL (só a origem; https, salvo
+ * localhost) ou, vazio, a API local na API_PORT. A assinatura é a mesma nos dois casos.
+ */
+export function readSimulateApiUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const value = env.PAYMENT_SIMULATE_API_URL?.trim() ?? '';
+  if (value === '') return `http://127.0.0.1:${env.API_PORT?.trim() || 3333}`;
+  let url: URL | null;
+  try {
+    url = new URL(value);
+  } catch {
+    url = null;
+  }
+  const secure =
+    url?.protocol === 'https:' || (url?.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname));
+  if (!url || !secure || url.origin !== value) {
+    throw new Error(
+      'Configuração: PAYMENT_SIMULATE_API_URL precisa ser só o endereço da API, com https ' +
+        '(http só para localhost), sem caminho nem barra no fim, ex.: https://futfuture-demo-api.onrender.com.',
+    );
+  }
+  return value;
 }
 
 /** Corpo do charge.paid para a cobrança. */
@@ -111,7 +139,9 @@ async function main() {
       new Date(),
     ),
   );
-  const url = `http://127.0.0.1:${process.env.API_PORT ?? 3333}/webhooks/payments/${FAKE_PROVIDER}`;
+  const apiUrl = readSimulateApiUrl();
+  const url = `${apiUrl}/webhooks/payments/${FAKE_PROVIDER}`;
+  console.log(JSON.stringify({ api: apiUrl }));
 
   for (let round = 1; round <= (args.repeat ? 2 : 1); round += 1) {
     const response = await fetch(url, {

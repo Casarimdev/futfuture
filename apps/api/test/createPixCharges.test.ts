@@ -4,7 +4,11 @@ import { parseJobArgs } from '../src/system/jobs/run';
 import { FakePaymentProvider } from '../src/payments/fakeProvider';
 import type { PixCharge, PixChargeInput } from '../src/payments/provider';
 import { createPixCharges } from '../src/system/payments/createPixCharges';
-import { paidEventBody, parseSimulateArgs } from '../src/system/payments/simulatePayment';
+import {
+  paidEventBody,
+  parseSimulateArgs,
+  readSimulateApiUrl,
+} from '../src/system/payments/simulatePayment';
 import type { ChargeSchool, ChargeStore, InvoiceWithoutCharge } from '../src/system/payments/store';
 import { StoreError } from '../src/system/storeError';
 
@@ -203,6 +207,31 @@ describe('argumentos', () => {
       ['--invoice', A, '--outro'],
     ]) {
       expect(parseSimulateArgs(argv)).toMatch(/^Uso:/);
+    }
+  });
+
+  it('simulador: API local por padrão; outra só com https e só a origem', () => {
+    expect(readSimulateApiUrl({})).toBe('http://127.0.0.1:3333');
+    expect(readSimulateApiUrl({ API_PORT: '4000', PAYMENT_SIMULATE_API_URL: ' ' })).toBe(
+      'http://127.0.0.1:4000',
+    );
+    expect(
+      readSimulateApiUrl({ PAYMENT_SIMULATE_API_URL: 'https://futfuture-demo-api.onrender.com' }),
+    ).toBe('https://futfuture-demo-api.onrender.com');
+    expect(readSimulateApiUrl({ PAYMENT_SIMULATE_API_URL: 'http://localhost:3333' })).toBe(
+      'http://localhost:3333',
+    );
+    for (const value of [
+      'http://futfuture-demo-api.onrender.com',
+      'https://futfuture-demo-api.onrender.com/',
+      'https://futfuture-demo-api.onrender.com/webhooks',
+      'https://futfuture-demo-api.onrender.com?x=1',
+      'ftp://exemplo.com',
+      'futfuture-demo-api.onrender.com',
+    ]) {
+      expect(() => readSimulateApiUrl({ PAYMENT_SIMULATE_API_URL: value })).toThrow(
+        /PAYMENT_SIMULATE_API_URL/,
+      );
     }
   });
 

@@ -1,0 +1,103 @@
+# Ambiente de DEMONSTRAÇÃO no Render (plano gratuito), apontando para o Supabase de dev.
+# Não é a produção (tarefa 25). Passo a passo e avisos em docs/demo-render.md.
+#
+# Aqui só ficam valores fixos que não são segredo. Os com `sync: false` o Render pede no painel
+# na criação do Blueprint; os valores nunca vão para o Git.
+
+services:
+  # API (Fastify). Dorme depois de 15 min sem acesso; a primeira chamada leva ~1 min.
+  - type: web
+    name: futfuture-demo-api
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm install -g pnpm@12.16.1 && pnpm install --frozen-lockfile
+    startCommand: pnpm --filter @futfuture/api start
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - .nvmrc
+        - render.yaml
+    envVars:
+      # O Render põe NODE_ENV=production sozinho, e o provedor fake de pagamento e de mensagens
+      # é recusado em produção (payments/config.ts, notifications/config.ts). Esta é só a
+      # demonstração, com fake de propósito: a trava continua valendo para a produção de verdade.
+      - key: NODE_ENV
+        value: development
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: API_PORT
+        value: '10000'
+      # Atrás do proxy do Render: o limite da página do responsável conta o IP de cada pessoa.
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: PAYMENT_PROVIDER
+        value: fake
+      - key: NOTIFICATION_SENDER
+        value: fake
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      # Um segredo novo, só da demonstração (o mesmo vai no .env.demo do seu computador).
+      - key: PAYMENT_WEBHOOK_SECRET
+        sync: false
+      # https://<site>.onrender.com (só a origem, sem barra no fim)
+      - key: API_CORS_ORIGINS
+        sync: false
+      # https://<site>.onrender.com/responsavel
+      - key: GUARDIAN_PAGE_URL
+        sync: false
+
+  # Site (landing + app + página do responsável), do `expo export`. As EXPO_PUBLIC_ entram no
+  # build: trocou no painel, faça um novo deploy do site.
+  - type: web
+    name: futfuture-demo
+    runtime: static
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm install -g pnpm@12.16.1 && pnpm install --frozen-lockfile && pnpm build:web
+    staticPublishPath: apps/app/dist
+    buildFilter:
+      paths:
+        - apps/app/**
+        - packages/shared/**
+        - design/**
+        - scripts/check-landing-contact.mjs
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - .nvmrc
+        - render.yaml
+    # O app é uma página só (web.output "single"): todo caminho sem arquivo abre o index.html, e o
+    # roteador mostra a tela (link direto e recarregar). Arquivos que existem (JS, fontes,
+    # imagens) são servidos antes, o Render não aplica rewrite onde há arquivo.
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: EXPO_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # https://<api>.onrender.com
+      - key: EXPO_PUBLIC_API_URL
+        sync: false
+      # Financeiro fictício no início. Desligado: a demonstração mostra as cobranças de verdade.
+      - key: EXPO_PUBLIC_DEMO_MODE
+        value: 'false'
+      # Pelo menos um dos dois (sem contato, o pnpm build:web falha).
+      - key: EXPO_PUBLIC_CONTACT_WHATSAPP
+        sync: false
+      - key: EXPO_PUBLIC_CONTACT_EMAIL
+        sync: false
