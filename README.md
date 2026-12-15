@@ -8,7 +8,16 @@
 
 🔗 **Live demo:** https://futfuture-demo.onrender.com/ (free tier: the first load can take about a minute while the server wakes up)
 
-<!-- Screenshots: add 3 or 4 real screens here (owner home, attendance, finance, parent page), e.g. docs/screenshots/*.png -->
+![FUTFuture landing page: attendance in seconds and Pix payments](docs/screenshots/landing-hero.png)
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/landing-features.png" alt="Features: school panel, spreadsheet import, attendance streaks and drop-out alerts"></td>
+    <td><img src="docs/screenshots/landing-roles.png" alt="Each role sees only what it needs: owner, coach and parent"></td>
+  </tr>
+</table>
+
+![Privacy and offline attendance](docs/screenshots/landing-trust.png)
 
 ---
 
